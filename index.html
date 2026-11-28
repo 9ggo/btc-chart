@@ -1524,7 +1524,12 @@ async function changeInterval(iv){
     const data = await fetchKlines(iv);
     if (req !== ivReq) return;                  // 그사이 다른 봉을 골랐으면 버림
     const ivRatio = IV_MIN[ST.interval] / IV_MIN[iv];   // 옛 봉 길이 / 새 봉 길이 → 보던 시간 위치 그대로 옮김
-    ST.interval = iv; noMoreOlder = false; setN(Math.max(ST.dur / IV_MIN[iv], LONG_MIN[iv] || 0), true);   // 일봉 이상은 기간을 맞추면 봉이 너무 적어서 최소 개수 보장
+    ST.interval = iv; noMoreOlder = false;
+    // 보던 기간 유지. 긴 봉은 최소 개수를 보장하고, 그래서 늘어난 기간은 짧은 봉으로 돌아와도 그대로 (단, 짧은 봉에서 너무 무거워지지 않게 1500개까지)
+    let nn = ST.dur / IV_MIN[iv];
+    if (ST.durUp) nn = Math.min(nn, 1500);
+    if ((LONG_MIN[iv] || 0) > nn){ nn = LONG_MIN[iv]; ST.dur = nn * IV_MIN[iv]; ST.durUp = true; }
+    setN(nn, true);
     // 세로로 늘리거나 옮긴 범위(view·span)는 그대로 유지, 가로 이동은 같은 시점이 보이게 환산
     ST.xOff = ST.xOff * ivRatio; autoHalf = 0; autoBucket = 0;
     candles = data; if (candles.length) lastPrice = candles[candles.length - 1].c;
@@ -1651,7 +1656,7 @@ let nHtml = '';
 function setN(n, keepDur){
   ST.nf = Math.max(4, Math.min(MAXN, n));   // 소수까지 보관해서 휠을 조금씩 돌려도 확대가 멈추지 않게
   ST.n = Math.round(ST.nf);
-  if (!keepDur) ST.dur = ST.n * IV_MIN[ST.interval];
+  if (!keepDur){ ST.dur = ST.n * IV_MIN[ST.interval]; ST.durUp = false; }
   const opts = [...new Set([...N_OPTS, ST.n])].sort((a, b) => a - b);
   const html = opts.map(v => `<option value="${v}">${v}</option>`).join('');
   if (html !== nHtml){ $('n').innerHTML = html; nHtml = html; }
@@ -1842,7 +1847,7 @@ $('foldAllBtn').addEventListener('click', foldAll);
 $('legendBtn').addEventListener('click', () => { const f = !$('foot').classList.contains('folded'); store.set('btcFold', f ? '1' : '0'); setFold(f); });
 // 우클릭 메뉴: 분봉은 그대로 두고 차트 관련 설정만 기본값으로
 function chartDefaults(){
-  ST.dur = 900; setN(defN(ST.interval), true);   // 기본 기간(5분×180)에 맞는 봉 개수
+  ST.dur = 900; ST.durUp = false; setN(defN(ST.interval), true);   // 기본 기간(5분×180)에 맞는 봉 개수
   ST.bucket = 0; $('bucket').value = '0';
   ST.range = 0; $('range').value = '0';
   ST.minQty = 0; $('minQty').value = '0';
@@ -1895,7 +1900,7 @@ $('reset').addEventListener('click', () => {
   ST.ichi = false; $('ichiOn').checked = false; store.set('btcIchi', '0');
   ST.bb = false; $('bbOn').checked = false; store.set('btcBB', '0');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
-  ST.dur = 900; $('interval').value = '5m';
+  ST.dur = 900; ST.durUp = false; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
   depthCache = null;
   redraw();
