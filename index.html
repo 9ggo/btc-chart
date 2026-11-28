@@ -95,7 +95,7 @@ footer.folded{display:none}
   <label>최소 규모 $<input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px">M</label>
   <label title="호가 매물대에 바이낸스 현물 호가도 합쳐서 보여줌 (선물은 항상 포함)" style="cursor:pointer"><input id="spotOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">현물 호가</label>
   <label title="추정 청산 매물대(파란·빨간·회색 띠) 표시" style="cursor:pointer"><input id="liqOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 매물대</label>
-  <label title="일목균형표 (9·26·52)" style="cursor:pointer"><input id="ichiOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">일목</label>
+  <label title="일목균형표 구름 (9·26·52)" style="cursor:pointer"><input id="ichiOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">일목</label>
   <label title="실제 청산 삼각형 표시 (끄면 금액 숫자만 남음)" style="cursor:pointer"><input id="triOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 ▲▼</label>
   <button id="reset" type="button">Reset</button>
   <div class="right">
@@ -136,7 +136,7 @@ footer.folded{display:none}
       <div class="row"><dt>최소 규모</dt><dd>입력한 금액보다 작은 매물벽은 숨깁니다.</dd></div>
       <div class="row"><dt>현물 호가</dt><dd>켜면 바이낸스 현물 호가를 선물 호가에 합쳐 보여줍니다.</dd></div>
       <div class="row"><dt>청산 매물대</dt><dd>끄면 추정 청산 띠를 숨깁니다.</dd></div>
-      <div class="row"><dt>일목</dt><dd>일목균형표(9·26·52)를 켭니다. 파랑은 전환선, 진한 빨강은 기준선, 구름은 26봉 앞에 그린 선행스팬, 초록 선은 26봉 뒤에 그린 후행스팬입니다.</dd></div>
+      <div class="row"><dt>일목</dt><dd>일목균형표 구름(9·26·52)을 켭니다. 26봉 앞까지 그려지며, 초록은 양운, 빨강은 음운입니다. 가격이 구름 위면 강세, 아래면 약세, 구름 속은 방향이 불분명한 구간으로 봅니다. 두꺼운 구름일수록 강한 지지·저항입니다.</dd></div>
       <div class="row"><dt>청산 ▲▼</dt><dd>끄면 실제 청산 삼각형을 숨기고 금액 숫자만 남깁니다.</dd></div>
       <div class="row"><dt>가격표 +</dt><dd>십자선 오른쪽 끝 가격표의 + 를 누르면 그 가격이 복사됩니다. + 위에 마우스가 있는 동안은 차트가 위아래로 움직이지 않습니다.</dd></div>
       <div class="row"><dt>휠</dt><dd>커서 위치를 기준으로 시간축을 확대·축소합니다.</dd></div>
@@ -908,19 +908,17 @@ function render(){
     ctx.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yo - yc)));
   };
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
-  // 일목균형표 (기본 9·26·52): 전환선·기준선·선행스팬 1·2(구름, 26봉 앞으로)·후행스팬(26봉 뒤로)
+  // 일목균형표 구름만 (기본 9·26·52): 선행스팬 1·2를 26봉 앞으로. 전환선·기준선·후행스팬은 그리지 않음
   if (ST.ichi && vis.length){
     const g0 = endIdx + ex - vis.length, xg = g => xOf(g - g0);   // 전체 캔들 번호 → 화면 x
     const mid = (g, len) => { if (g - len + 1 < 0 || g >= candles.length) return null; let hh = -Infinity, ll = Infinity; for (let k = g - len + 1; k <= g; k++){ const c = candles[k]; if (c.h > hh) hh = c.h; if (c.l < ll) ll = c.l; } return (hh + ll) / 2; };
     const D = 26, gA = Math.max(0, g0 - D - 1), gB = Math.min(candles.length - 1, g0 + vis.length);
-    const ten = [], kij = [], sa = [], sb = [], chi = [];
+    const sa = [], sb = [];
     for (let g = gA; g <= gB; g++){
       const t9 = mid(g, 9), k26 = mid(g, 26), s52 = mid(g, 52);
-      if (g >= g0 - 1){ if (t9 != null) ten.push([xg(g), t9]); if (k26 != null) kij.push([xg(g), k26]); }
       if (t9 != null && k26 != null) sa.push([xg(g + D), (t9 + k26) / 2]);
       if (s52 != null) sb.push([xg(g + D), s52]);
     }
-    for (let g = g0; g <= gB; g++) chi.push([xg(g - D), candles[g].c]);
     // 구름: 스팬 1이 위면 초록(양운), 아래면 빨강(음운)
     const bm = new Map(sb.map(p => [Math.round(p[0] * 10), p[1]]));
     const pairs = sa.map(p => [p[0], p[1], bm.get(Math.round(p[0] * 10))]).filter(p => p[2] != null && p[0] > -slot && p[0] < cw + slot);
@@ -931,7 +929,6 @@ function render(){
     }
     const ln = (pts, col, w = 1) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let st = false; for (const [x, v] of pts){ if (x < -slot || x > cw + slot){ st = false; continue; } const yy = y(v); if (st) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); st = true; } } ctx.stroke(); ctx.lineWidth = 1; };
     ln(sa, 'rgba(67,160,71,.55)'); ln(sb, 'rgba(229,57,53,.55)');
-    ln(chi, 'rgba(67,160,71,.7)'); ln(ten, '#2962ff'); ln(kij, '#b71c1c');
   }
   if (slot >= 2) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
   else {
