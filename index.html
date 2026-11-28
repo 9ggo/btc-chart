@@ -96,6 +96,7 @@ footer.folded{display:none}
   <label title="호가 매물대에 바이낸스 현물 호가도 합쳐서 보여줌 (선물은 항상 포함)" style="cursor:pointer"><input id="spotOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">현물 호가</label>
   <label title="추정 청산 매물대(파란·빨간·회색 띠) 표시" style="cursor:pointer"><input id="liqOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 매물대</label>
   <label title="일목균형표 구름 (9·26·52)" style="cursor:pointer"><input id="ichiOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">일목</label>
+  <label title="볼린저밴드 (20, 2σ)" style="cursor:pointer"><input id="bbOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">볼린저</label>
   <label title="실제 청산 삼각형 표시 (끄면 금액 숫자만 남음)" style="cursor:pointer"><input id="triOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 ▲▼</label>
   <button id="reset" type="button">Reset</button>
   <div class="right">
@@ -137,6 +138,7 @@ footer.folded{display:none}
       <div class="row"><dt>현물 호가</dt><dd>켜면 바이낸스 현물 호가를 선물 호가에 합쳐 보여줍니다.</dd></div>
       <div class="row"><dt>청산 매물대</dt><dd>끄면 추정 청산 띠를 숨깁니다.</dd></div>
       <div class="row"><dt>일목</dt><dd>일목균형표 구름(9·26·52)을 켭니다. 26봉 앞까지 그려지며, 초록은 양운, 빨강은 음운입니다. 가격이 구름 위면 강세, 아래면 약세, 구름 속은 방향이 불분명한 구간으로 봅니다. 두꺼운 구름일수록 강한 지지·저항입니다.</dd></div>
+      <div class="row"><dt>볼린저</dt><dd>볼린저밴드(20봉 평균 ± 표준편차×2)를 켭니다. 주황 점선은 20봉 평균입니다. 밴드가 좁아지면 곧 큰 움직임이 올 가능성이 높고(방향은 알려주지 않음), 강한 추세에서는 가격이 밴드를 따라 붙어 갑니다.</dd></div>
       <div class="row"><dt>청산 ▲▼</dt><dd>끄면 실제 청산 삼각형을 숨기고 금액 숫자만 남깁니다.</dd></div>
       <div class="row"><dt>가격표 +</dt><dd>십자선 오른쪽 끝 가격표의 + 를 누르면 그 가격이 복사됩니다. + 위에 마우스가 있는 동안은 차트가 위아래로 움직이지 않습니다.</dd></div>
       <div class="row"><dt>휠</dt><dd>커서 위치를 기준으로 시간축을 확대·축소합니다.</dd></div>
@@ -156,7 +158,7 @@ const SAPI = 'https://api.binance.com';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 
-const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
+const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, bb:false, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
 let autoHalf = 0, autoBucket = 0;
 // 하단 지표 패널: 순서·접힘·높이 (브라우저에 기억)
 const PANE_DEF = () => [{ id:'vol', open:true, h:62 }, { id:'rsi', open:true, h:77 }, { id:'cvd', open:true, h:62 }, { id:'oi', open:true, h:32 }, { id:'cbp', open:true, h:32 }];   // 빨리 변하는 지표일수록 위   // 실제 그래프 높이(패널-2px) 75:75:45:45
@@ -909,6 +911,24 @@ function render(){
   };
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
   // 일목균형표 구름만 (기본 9·26·52): 선행스팬 1·2를 26봉 앞으로. 전환선·기준선·후행스팬은 그리지 않음
+  // 볼린저밴드 (20봉 이동평균 ± 표준편차×2)
+  if (ST.bb && vis.length){
+    const g0 = endIdx + ex - vis.length, N = 20, up = [], mdl = [], dn = [];
+    for (let i = 0; i < vis.length; i++){
+      const g = g0 + i; if (g - N + 1 < 0) continue;
+      let sm = 0, sq = 0; for (let k = g - N + 1; k <= g; k++){ const c = candles[k].c; sm += c; sq += c * c; }
+      const m = sm / N, sd = Math.sqrt(Math.max(0, sq / N - m * m)), x = xOf(i);
+      up.push([x, m + 2 * sd]); mdl.push([x, m]); dn.push([x, m - 2 * sd]);
+    }
+    if (up.length > 1){
+      ctx.fillStyle = 'rgba(33,150,243,.07)'; ctx.beginPath();
+      up.forEach(([x, v], k) => k ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)));
+      for (let k = dn.length - 1; k >= 0; k--) ctx.lineTo(dn[k][0], y(dn[k][1]));
+      ctx.closePath(); ctx.fill();
+      const ln = (pts, col, dash) => { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash(dash || []); ctx.beginPath(); pts.forEach(([x, v], k) => k ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v))); ctx.stroke(); ctx.setLineDash([]); };
+      ln(up, 'rgba(33,150,243,.75)'); ln(dn, 'rgba(33,150,243,.75)'); ln(mdl, 'rgba(255,152,0,.8)', [4, 3]);
+    }
+  }
   if (ST.ichi && vis.length){
     const g0 = endIdx + ex - vis.length, xg = g => xOf(g - g0);   // 전체 캔들 번호 → 화면 x
     const mid = (g, len) => { if (g - len + 1 < 0 || g >= candles.length) return null; let hh = -Infinity, ll = Infinity; for (let k = g - len + 1; k <= g; k++){ const c = candles[k]; if (c.h > hh) hh = c.h; if (c.l < ll) ll = c.l; } return (hh + ll) / 2; };
@@ -1809,6 +1829,8 @@ ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq;   // 청산 �
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
 ST.ichi = store.get('btcIchi') === '1'; $('ichiOn').checked = ST.ichi;   // 일목균형표 (기본 꺼짐)
 $('ichiOn').addEventListener('change', e => { ST.ichi = e.target.checked; store.set('btcIchi', ST.ichi ? '1' : '0'); redraw(); });
+ST.bb = store.get('btcBB') === '1'; $('bbOn').checked = ST.bb;   // 볼린저밴드 (기본 꺼짐)
+$('bbOn').addEventListener('change', e => { ST.bb = e.target.checked; store.set('btcBB', ST.bb ? '1' : '0'); redraw(); });
 ST.tri = store.get('btcTri') !== '0'; $('triOn').checked = ST.tri;   // 실제 청산 삼각형 (기본 켜짐)
 $('triOn').addEventListener('change', e => { ST.tri = e.target.checked; store.set('btcTri', ST.tri ? '1' : '0'); redraw(); });
 ST.theme = store.get('btcTheme') === 'dark' ? 'dark' : 'light';   // 기본은 라이트 모드
@@ -1871,6 +1893,7 @@ $('reset').addEventListener('click', () => {
   ST.tri = true; $('triOn').checked = true; store.set('btcTri', '1');
   ST.liq = true; $('liqOn').checked = true; store.set('btcLiq', '1');
   ST.ichi = false; $('ichiOn').checked = false; store.set('btcIchi', '0');
+  ST.bb = false; $('bbOn').checked = false; store.set('btcBB', '0');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
   ST.dur = 900; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
