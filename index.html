@@ -715,8 +715,8 @@ function render(){
   const whole = Math.floor(ST.xOff), frac = ST.xOff - whole;   // 소수 부분만큼 부드럽게 밀어서 그림
   const endIdx = candles.length - whole;
   // 과거로 옮겼을 때 오른쪽 여백(가격 눈금 자리)에 걸친 더 최신 봉도 그려서, 화면 끝에 닿을 때까지 사라지지 않게
-  // 최신 캔들 오른쪽 빈 공간: 일목 선행스팬(26봉 앞)까지 다 보이게 27봉. 많이 확대했을 땐 화면의 일부까지만
-  const padB = Math.min(27, ST.n * 0.4), plotW0 = (cw - 56) * ST.n / (ST.n + padB), rightW = cw - plotW0;
+  // 최신 캔들 오른쪽 빈 공간: 봉 종류·개수와 상관없이 항상 같은 폭 (그림 영역의 13%, 5분봉 180개 기준 약 27봉)
+  const plotW0 = (cw - 56) * 0.87, rightW = cw - plotW0;
   const slot0 = plotW0 / ST.n, bw0 = Math.max(1, slot0 * 0.7);
   const ex = Math.min(whole, Math.max(0, Math.ceil((rightW + slot0 / 2 + bw0 / 2) / slot0 - frac) - 1));
   const P = lastPrice, vis = candles.slice(Math.max(0, endIdx - ST.n - (frac > 0 ? 1 : 0)), endIdx + ex);
