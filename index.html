@@ -1835,21 +1835,23 @@ function render(){
     // 커서가 가리키는 봉: 그 값의 높이에 작은 점, 커서가 이 지표 안에 있을 때만 옆에 숫자
     if (hv != null && hTxt){
       const hx = Math.round(xOf(hIdx)) + .5;   // 세로 점선과 같은 x
+      const px0 = xOf(hIdx);   // 점은 봉의 정확한 x (선의 꼭짓점·다이버전스 점과 같은 자리 → 동심원)
       // 점의 높이: 화면에 그려진 그래프에서 바로 읽음 (선은 꼭짓점 사이를 보간, 거래량은 그 칸 막대 꼭대기)
       let vy = Y(hv);
       if (volCols && volCols.length){ let best = volCols[0]; for (const c of volCols) if (Math.abs(c.x - hx) < Math.abs(best.x - hx)) best = c; vy = Y(best.v); }
       else if (drawn.length){
+        const hx = px0;
         if (hx <= drawn[0][0]) vy = drawn[0][1];
         else if (hx >= drawn[drawn.length - 1][0]) vy = drawn[drawn.length - 1][1];
         else for (let k = 1; k < drawn.length; k++){ const [x1, y1] = drawn[k - 1], [x2, y2] = drawn[k]; if (hx <= x2){ vy = y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); break; } }
       }
       // 점: 배경색 테두리를 둘러 선 위에서도 또렷하게
-      const dot = (yy, col) => { ctx.beginPath(); ctx.arc(hx, yy, 3, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.beginPath(); ctx.arc(hx, yy, 2.2, 0, 7); ctx.fillStyle = col; ctx.fill(); };
-      const yAt = d => { if (!d.length) return null; if (hx <= d[0][0]) return hx < d[0][0] - 2 ? null : d[0][1]; if (hx >= d[d.length - 1][0]) return d[d.length - 1][1]; for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2) return y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); } return null; };
+      const dot = (yy, col) => { ctx.beginPath(); ctx.arc(px0, yy, 3, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.beginPath(); ctx.arc(px0, yy, 2.2, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+      const yAt = d => { const hx = px0; if (!d.length) return null; if (hx <= d[0][0]) return hx < d[0][0] - 2 ? null : d[0][1]; if (hx >= d[d.length - 1][0]) return d[d.length - 1][1]; for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2) return y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); } return null; };
       if (drawnM && drawnM.length) for (const m of drawnM){ const yy = yAt(m.d); if (yy != null) dot(yy, T.inkS); }   // 보조 지표: 선마다 점 (검정/흰색)
       else if (!(volCols && volCols.length)) dot(vy, T.inkS);   // 거래량 막대에는 점 없음
       if (drawnS && drawnS.length){   // CVD 현물 선 위에도 점
-        const d = drawnS; let sy = d[0][1];
+        const d = drawnS, hx = px0; let sy = d[0][1];
         if (hx >= d[d.length - 1][0]) sy = d[d.length - 1][1];
         else if (hx > d[0][0]) for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2){ sy = y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); break; } }
         dot(sy, T.inkS);   // 선물 점과 같은 색이라 분홍 선 위에서도 잘 보임
