@@ -754,11 +754,11 @@ function render(){
   }
   ctx.strokeStyle = T.line; ctx.beginPath(); ctx.moveTo(cw + .5, 0); ctx.lineTo(cw + .5, H); ctx.stroke();
 
-  const plotW = plotW0, slot = plotW / ST.n; viewSlot = slot; const _s = slot, bw = Math.max(1, _s * 0.7), off = ST.n - (vis.length - ex) + frac;
+  const plotW = plotW0, slot = plotW / ST.n; viewSlot = slot; const _s = slot, bw = Math.max(1 / dpr, _s * 0.7), off = ST.n - (vis.length - ex) + frac;
   const xOf = i => (off + i) * slot + slot / 2;
   // 봉이 촘촘할 때 묶는 단위: 전체 캔들 번호 기준 2의 거듭제곱 개씩 → 살짝 확대·축소해도 묶음이 바뀌지 않아 자글거리지 않음
-  const gBase = endIdx + ex - vis.length, grpK = slot >= 2 ? 1 : 2 ** Math.ceil(Math.log2(2 / slot)), grpOf = i => Math.floor((gBase + i) / grpK);
-  viewGrp = { gBase, grpK, slot, x0:xOf(0) };
+  const gBase = endIdx + ex - vis.length, MG = 2 / dpr, grpK = slot >= MG ? 1 : 2 ** Math.ceil(Math.log2(MG / slot)), grpOf = i => Math.floor((gBase + i) / grpK);
+  viewGrp = { gBase, grpK, slot, x0:xOf(0), mg:MG };
   const tStep = vis.length > 1 ? vis[1].t - vis[0].t : 60000, t0 = vis[0].t;
   xsNeedFrom = t0;
   const xT = t => Math.max(0, Math.min(cw, (off + (t - t0) / tStep) * slot));   // 시각 → x
@@ -908,7 +908,11 @@ function render(){
   const drawCandle = (x, c, w) => {
     const up = c.c >= c.o;
     ctx.strokeStyle = ctx.fillStyle = up ? '#26a69a' : '#ef5350';
-    ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, y(c.h)); ctx.lineTo(Math.round(x) + .5, y(c.l)); ctx.stroke();
+    // 촘촘할 땐 심지를 실제 픽셀 1개 두께로 (레티나에서 이웃 봉 심지끼리 겹치지 않게)
+    const thin = slot < 3 && dpr > 1, xs = thin ? (Math.round(x * dpr - .5) + .5) / dpr : Math.round(x) + .5;
+    if (thin) ctx.lineWidth = 1 / dpr;
+    ctx.beginPath(); ctx.moveTo(xs, y(c.h)); ctx.lineTo(xs, y(c.l)); ctx.stroke();
+    if (thin) ctx.lineWidth = 1;
     const yo = y(c.o), yc = y(c.c);
     ctx.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yo - yc)));
   };
@@ -953,11 +957,11 @@ function render(){
     const ln = (pts, col, w = 1) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let st = false; for (const [x, v] of pts){ if (x < -slot || x > cw + slot){ st = false; continue; } const yy = y(v); if (st) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); st = true; } } ctx.stroke(); ctx.lineWidth = 1; };
     ln(sa, 'rgba(67,160,71,.55)'); ln(sb, 'rgba(229,57,53,.55)');
   }
-  if (slot >= 2) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
+  if (slot >= MG) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
   else {
     // 캔들이 1px보다 촘촘하면 같은 픽셀 칸에 들어가는 캔들을 하나로 합쳐 그림 (수만 개도 가볍게)
     let col = null, gk = null, xa = 0, xb = 0;
-    const gw = Math.max(1, grpK * slot * 0.7), out = () => { if (col) drawCandle((xa + xb) / 2, col, gw); };
+    const gw = Math.max(1 / dpr, grpK * slot * 0.7), out = () => { if (col) drawCandle((xa + xb) / 2, col, gw); };
     vis.forEach((c, i) => {
       const k = grpOf(i), x = xOf(i);
       if (k !== gk){ out(); gk = k; xa = x; col = { o:c.o, h:c.h, l:c.l, c:c.c }; }
@@ -1250,10 +1254,10 @@ function render(){
       const cols = [];
       vis.forEach((c, i) => {
         const x = xOf(i); if (x < -2 || x - bw / 2 > cw) return;
-        if (slot >= 2) cols.push({ x, v:c.qv, up:c.c >= c.o, w:bw });
+        if (slot >= MG) cols.push({ x, v:c.qv, up:c.c >= c.o, w:bw });
         else { const k = grpOf(i), lc = cols[cols.length - 1];
           if (lc && lc.k === k){ lc.v += c.qv; lc.net += c.c >= c.o ? c.qv : -c.qv; lc.up = lc.net >= 0; lc.x = (lc.xa + x) / 2; }
-          else cols.push({ k, xa:x, x, v:c.qv, net:c.c >= c.o ? c.qv : -c.qv, up:c.c >= c.o, w:Math.max(1, grpK * slot * 0.7) }); }
+          else cols.push({ k, xa:x, x, v:c.qv, net:c.c >= c.o ? c.qv : -c.qv, up:c.c >= c.o, w:Math.max(1 / dpr, grpK * slot * 0.7) }); }
       });
       lo2 = 0; hi2 = Math.max(1e-9, ...cols.map(c => c.v)); grid();
       for (const c of cols){ ctx.fillStyle = c.up ? 'rgba(38,166,154,.6)' : 'rgba(239,83,80,.6)'; const yy = Y(c.v); ctx.fillRect(c.x - c.w / 2, yy, Math.min(c.w, cw - (c.x - c.w / 2)), bot2 - yy); }
@@ -1709,8 +1713,8 @@ const posOf = e => { const r = cv.getBoundingClientRect(); return { x:e.clientX 
 // (cx, cy) 지점을 고정점으로 확대·축소. ft = 시간축 배율, fp = 가격축 배율 (1보다 크면 축소)
 function zoomAt(ft, fp, cx, cy, sync){
   if (ft !== 1){
-    // 축소 한계: 봉 한 칸이 2px보다 좁아지면(봉이 합쳐져 그려지면) 더 축소하지 않음. 이미 그보다 많으면 늘리지만 않음
-    const n0 = ST.nf || ST.n, nMax = Math.max(n0, Math.floor(viewPlotW / 2));
+    // 축소 한계: 봉 한 칸이 화면 실제 픽셀 2개보다 좁아지면(봉이 합쳐져 그려지면) 더 축소하지 않음. 이미 그보다 많으면 늘리지만 않음
+    const n0 = ST.nf || ST.n, nMax = Math.max(n0, Math.floor(viewPlotW / (viewGrp.mg || 2)));
     setN(ft > 1 ? Math.min(n0 * ft, nMax) : n0 * ft); const n1 = ST.nf;
     if (sync) fp = n1 / n0;   // 봉 개수가 한계(4~1500)에 걸리면 가격축도 같이 멈춰서 납작해지지 않게
     const pw = viewPlotW, xr = Math.max(0, Math.min(pw, cx));
