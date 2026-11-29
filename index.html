@@ -1176,7 +1176,7 @@ function render(){
         boxes.push([x, xr, b0, b1]);
         L.push(() => {
           ctx.textAlign = 'left'; ctx.font = font;
-          ctx.globalAlpha = .7; ctx.fillStyle = T.lbg; ctx.fillRect(x, b0, tw + 8, fs + 4); ctx.globalAlpha = 1;   // 배경은 살짝 비치게
+          ctx.globalAlpha = .5; ctx.fillStyle = T.lbg; ctx.fillRect(x, b0, tw + 8, fs + 4); ctx.globalAlpha = 1;   // 배경은 반쯤 비치게 (뒤의 띠 색이 보이도록)
           ctx.fillStyle = liqText(g.side); ctx.fillText(t, x + 4, ym);
         });
       }
