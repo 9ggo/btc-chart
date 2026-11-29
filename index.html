@@ -1353,7 +1353,7 @@ function render(){
     ctx.restore();
     // 금액 글자: 큰 금액부터 겹치지 않게 맨 앞에 그림 (청산 금액 체크 해제 시 생략)
     if (ST.liqNum) {
-      ctx.font = '700 10px sans-serif';
+      ctx.font = '500 10px sans-serif';
       for (const g of [...list].reverse()){
         // 금액은 모두 표시. 기본 자리가 다른 금액과 겹치면 삼각형 반대편 → 좌우 → 그래도 안 되면 생략
         const x0 = xOf(g.i), yy = y(g.pu / g.usd);
@@ -1367,8 +1367,8 @@ function render(){
         boxes.push([x - tw / 2 - 3, x + tw / 2 + 3, ty - 7, ty + 7]);
         L.push(() => {
           ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널로 넘친 부분은 가림
-          ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillStyle = T.inkS; ctx.fillText(txt, x, ty);
+          ctx.font = '500 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = ST.theme === 'light' ? '#3d434c' : '#c9ccd2'; ctx.fillText(txt, x, ty);   // 순수 검정·흰색보다 살짝 부드러운 회색
           ctx.restore();
         });
       }
