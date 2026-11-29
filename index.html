@@ -1290,6 +1290,8 @@ function render(){
             if (high ? (a > v || b >= v) : (a < v || b <= v)) return false; } return true; };
         for (let i = LB; i < n - LB; i++){ if (isPiv(i, false)) lowP.push(i); if (isPiv(i, true)) highP.push(i); }
         const divs = [];
+        // 선분 끝 동그라미 (확인 중인 끝은 속이 빈 동그라미)
+        const dot = (x, yy, col, hollow) => { ctx.beginPath(); ctx.arc(x, yy, 2.6, 0, Math.PI * 2); if (hollow){ ctx.fillStyle = T.bg || '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke(); ctx.lineWidth = 1; } else { ctx.fillStyle = col; ctx.fill(); } };
         for (let k = 1; k < lowP.length; k++){ const q = lowP[k - 1], p = lowP[k]; if (p - q >= MINR && p - q <= MAXR && rArr[q] < 30 && rArr[p] > rArr[q] && vis[p].l < vis[q].l) divs.push([q, p, true]); }
         for (let k = 1; k < highP.length; k++){ const q = highP[k - 1], p = highP[k]; if (p - q >= MINR && p - q <= MAXR && rArr[q] > 70 && rArr[p] < rArr[q] && vis[p].h > vis[q].h) divs.push([q, p, false]); }
         // 확인 중: 최근 5봉 안의 고점·저점 후보(왼쪽 5봉은 확인됨, 오른쪽은 지금까지 넘지 않음)를 이전 확정 고점·저점과 비교해 점선으로. 오른쪽 5봉이 채워지면 확정, 넘어서면 사라짐
@@ -1308,11 +1310,13 @@ function render(){
           if (!okDiv) continue;
           const col = high ? '#e5322d' : '#0f9d58';
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xOf(q), Y(rArr[q])); ctx.lineTo(xOf(best), Y(rArr[best])); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+          dot(xOf(q), Y(rArr[q]), col); dot(xOf(best), Y(rArr[best]), col, true);
           extra = { txt:`${high ? '하락' : '상승'} 다이버전스 확인 중 ${n - 1 - best}/${LB}봉`, col };
         }
         for (const [q, p, bull] of divs){
           const col = bull ? '#0f9d58' : '#e5322d', x1 = xOf(q), y1 = Y(rArr[q]), x2 = xOf(p), y2 = Y(rArr[p]);
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineWidth = 1;
+          dot(x1, y1, col); dot(x2, y2, col);
         }
       }
       { const r = at(rArr); info = r != null ? r.toFixed(1) : ''; iv = r; }
