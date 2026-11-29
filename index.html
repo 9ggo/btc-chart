@@ -81,6 +81,35 @@ footer.folded{display:none}
 #status{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
 #status.err{color:#ff7b72}
+/* 지표 메뉴 */
+#indBtn{display:inline-flex;align-items:center;gap:5px}
+#indBtn i{font:italic 700 14px/1 Georgia,"Times New Roman",serif;letter-spacing:0}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:12px}
+.sheet[hidden]{display:none}
+.sheet-box{width:min(640px,100%);max-height:min(88vh,860px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.sheet-hd b{font-size:15px}
+.sheet-hd button{border:0;background:transparent;font-size:17px;width:36px;height:36px;padding:0}
+.sheet-bd{overflow:auto;padding:2px 16px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-bd h5{margin:16px 0 4px;font-size:12px;color:var(--dim);font-weight:700}
+.sheet-bd h5 small{font-weight:500;margin-left:6px;font-size:11.5px}
+.ind-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 0;border-top:1px solid var(--line)}
+.ind-on{flex:1 1 230px;min-width:0;align-items:flex-start;gap:10px;color:var(--ink);cursor:pointer;white-space:normal}
+.ind-on input{width:19px;height:19px;margin:1px 0 0;flex:none;cursor:pointer}
+.ind-on span{display:flex;flex-direction:column;gap:2px}
+.ind-on b{font-size:13.5px;margin:0}
+.ind-on small{font-size:11.5px;color:var(--dim);line-height:1.45}
+.prms{display:flex;flex-wrap:wrap;gap:6px 10px;margin-left:auto}
+.prm{gap:5px;font-size:12px}
+.prm .sw{margin:0}
+.sheet-bd .prm input{width:62px;padding:5px 7px;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}   /* 16px 미만이면 아이폰·아이패드가 입력할 때 화면을 확대함 */
+.sheet-ft{display:flex;gap:8px;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line)}
+.sheet-ft button{padding:8px 16px}
+.sheet-ft .pri{background:#2f80ed;border-color:#2f80ed;color:#fff}
+@media (max-width:600px){.sheet{align-items:flex-end;padding:0}.sheet-box{width:100%;max-height:90vh;border-radius:14px 14px 0 0}}
+#toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:inherit;border:1px solid currentColor;padding:3px 10px}
 </style>
 </head>
 <body>
@@ -89,14 +118,13 @@ footer.folded{display:none}
   <label>봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>12h</option><option>1d</option><option>1w</option><option value="1M">1mo</option><option value="1y">1y</option></select></label>
   <label>봉 개수 <select id="n"></select></label>
   <span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;opacity:.75;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span>
+  <button id="indBtn" type="button" aria-haspopup="dialog"><i>ƒx</i>지표</button>
   <label>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)">청산 퍼짐 <select id="spread"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option><option value="0.2">±0.2%</option></select></label>
   <label>범위 <select id="range"><option value="0" selected>자동</option><option value="0.5">±0.5%</option><option value="1">±1%</option><option value="2">±2%</option><option value="3">±3%</option><option value="5">±5%</option></select></label>
   <label>최소 규모 $<input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px">M</label>
   <label title="호가 매물대에 바이낸스 현물 호가도 합쳐서 보여줌 (선물은 항상 포함)" style="cursor:pointer"><input id="spotOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">현물 호가</label>
   <label title="추정 청산 매물대(파란·빨간·회색 띠) 표시" style="cursor:pointer"><input id="liqOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 매물대</label>
-  <label title="일목균형표 구름 (9·26·52)" style="cursor:pointer"><input id="ichiOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">일목</label>
-  <label title="볼린저밴드 (20, 2σ)" style="cursor:pointer"><input id="bbOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">볼린저</label>
   <label title="실제 청산 삼각형 표시" style="cursor:pointer"><input id="triOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 ▲▼</label>
   <label title="실제 청산 금액 숫자 표시" style="cursor:pointer"><input id="liqNumOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 금액</label>
   <button id="reset" type="button">Reset</button>
@@ -107,7 +135,14 @@ footer.folded{display:none}
     <label class="switch" title="다크 / 라이트"><span style="display:flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><input id="theme" type="checkbox" role="switch" aria-label="라이트 모드"><i></i><span style="display:flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span></label>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="ctx" class="ctxmenu" hidden><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="ctx" class="ctxmenu" hidden><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
+  <div class="sheet-box">
+    <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
+    <div class="sheet-bd" id="indBody"></div>
+    <div class="sheet-ft"><button id="indRec" type="button">추천 화면으로</button><button id="indDone" type="button" class="pri">완료</button></div>
+  </div>
+</div>
 <footer id="foot">
   <div class="legend">
     <section><h4>화면 구성</h4><dl>
@@ -126,6 +161,17 @@ footer.folded{display:none}
       <div class="row"><dt>미결제약정 OI</dt><dd>아직 정리되지 않은 선물 포지션 총액입니다. 괄호 안 %는 화면 왼쪽 끝 대비 변화율입니다.</dd></div>
       <div class="row"><dt>CVD</dt><dd>정해진 시각부터 누적한 시장가 매수 − 시장가 매도 금액입니다. 1시간 미만 봉은 매일 오전 9시, 1~4시간 봉은 매주 월요일 9시, 12시간·1일 봉은 매월 1일, 그 이상은 매년 다시 0부터 시작합니다.</dd></div>
       <div class="row"><dt>CB 프리미엄</dt><dd>코인베이스와 바이낸스 현물의 가격 차이(%)입니다.</dd></div>
+      <div class="row"><dt>EMA · MA</dt><dd>지수이동평균·단순이동평균선입니다. 왼쪽 위에 기간과 값이 나옵니다. 가격이 선 위에 있으면 그 기간의 평균보다 비싸게 거래되는 중입니다.</dd></div>
+      <div class="row"><dt>볼린저밴드</dt><dd>평균선 ± 표준편차×배수입니다. 주황 점선은 평균선입니다. 밴드가 좁아지면 곧 큰 움직임이 올 가능성이 높고(방향은 알려주지 않음), 강한 추세에서는 가격이 밴드를 따라 붙어 갑니다.</dd></div>
+      <div class="row"><dt>VWAP</dt><dd>거래량을 가중한 평균 가격입니다. CVD와 같은 시각에 다시 시작합니다.</dd></div>
+      <div class="row"><dt>슈퍼트렌드</dt><dd>ATR(평균 변동폭)로 만든 추세선입니다. 초록은 상승 추세, 빨강은 하락 추세이며, 종가가 선을 넘으면 색이 바뀝니다.</dd></div>
+      <div class="row"><dt>일목 구름</dt><dd>선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그립니다. 초록은 양운, 빨강은 음운입니다. 가격이 구름 위면 강세, 아래면 약세, 구름 속은 방향이 불분명한 구간으로 봅니다.</dd></div>
+      <div class="row"><dt>MACD</dt><dd>빠른 EMA − 느린 EMA(파랑)와 그 시그널선(주황)입니다. 막대는 둘의 차이로, 옅어지면 힘이 줄고 있다는 뜻입니다.</dd></div>
+      <div class="row"><dt>스토캐스틱 · Stoch RSI</dt><dd>최근 고가·저가 범위 안에서 지금 값의 위치(0~100)입니다. 80 위는 과열, 20 아래는 침체로 봅니다. Stoch RSI는 RSI에 한 번 더 적용해 더 민감합니다.</dd></div>
+      <div class="row"><dt>ADX · DMI</dt><dd>ADX는 추세의 세기, +DI(초록)·−DI(빨강)는 방향입니다. ADX가 25 위면 추세장, 아래면 횡보장으로 봅니다.</dd></div>
+      <div class="row"><dt>ATR</dt><dd>봉 하나의 평균 변동폭(달러)입니다. 괄호 안은 가격 대비 비율입니다.</dd></div>
+      <div class="row"><dt>OBV</dt><dd>오른 봉의 거래대금은 더하고 내린 봉은 빼서 누적한 값입니다. 가격보다 먼저 방향을 바꾸는지 봅니다.</dd></div>
+      <div class="row"><dt>MFI</dt><dd>거래대금을 반영한 RSI입니다. 80 위는 과열, 20 아래는 침체로 봅니다.</dd></div>
       <div class="row"><dt>ETF</dt><dd>미국 비트코인 현물 ETF 전체의 최근 거래일 순유입(+)·유출(−)입니다.</dd></div>
       <div class="row"><dt>호가 수신 경계</dt><dd>확인된 호가 범위의 끝입니다. 가격이 움직일수록 넓어집니다.</dd></div>
     </dl></section>
@@ -138,8 +184,8 @@ footer.folded{display:none}
       <div class="row"><dt>최소 규모</dt><dd>입력한 금액보다 작은 매물벽은 숨깁니다.</dd></div>
       <div class="row"><dt>현물 호가</dt><dd>켜면 바이낸스 현물 호가를 선물 호가에 합쳐 보여줍니다.</dd></div>
       <div class="row"><dt>청산 매물대</dt><dd>끄면 추정 청산 띠를 숨깁니다.</dd></div>
-      <div class="row"><dt>일목</dt><dd>일목균형표 구름(9·26·52)을 켭니다. 26봉 앞까지 그려지며, 초록은 양운, 빨강은 음운입니다. 가격이 구름 위면 강세, 아래면 약세, 구름 속은 방향이 불분명한 구간으로 봅니다. 두꺼운 구름일수록 강한 지지·저항입니다.</dd></div>
-      <div class="row"><dt>볼린저</dt><dd>볼린저밴드(20봉 평균 ± 표준편차×2)를 켭니다. 주황 점선은 20봉 평균입니다. 밴드가 좁아지면 곧 큰 움직임이 올 가능성이 높고(방향은 알려주지 않음), 강한 추세에서는 가격이 밴드를 따라 붙어 갑니다.</dd></div>
+      <div class="row"><dt>ƒx 지표</dt><dd>메인 차트 지표와 아래 패널 지표를 켜고 끄고, 기간을 바꿉니다. 오른쪽 호가창도 여기서 끄고 켭니다. "추천 화면으로"는 EMA 20·50·200, 거래량·RSI·MACD·CVD·OI 패널, 호가창 켜기로 맞춥니다.</dd></div>
+      <div class="row"><dt>패널 ▲ ▼ · 접기 · ×</dt><dd>아래 패널의 순서를 바꾸고, 접고(값은 제목줄에 계속 나옴), 뺍니다. 뺀 직후 아래 알림에서 되돌릴 수 있고, 지표 메뉴에서 다시 넣을 수 있습니다.</dd></div>
       <div class="row"><dt>청산 ▲▼</dt><dd>실제 청산 삼각형을 켜고 끕니다.</dd></div>
       <div class="row"><dt>청산 금액</dt><dd>실제 청산 금액 숫자를 켜고 끕니다.</dd></div>
       <div class="row"><dt>가격표 +</dt><dd>십자선 오른쪽 끝 가격표의 + 를 누르면 그 가격이 복사됩니다. + 위에 마우스가 있는 동안은 차트가 위아래로 움직이지 않습니다.</dd></div>
@@ -162,17 +208,152 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 
 const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, bb:false, liqNum:true, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
 let autoHalf = 0, autoBucket = 0;
-// 하단 지표 패널: 순서·접힘·높이 (브라우저에 기억)
-const PANE_DEF = () => [{ id:'vol', open:true, h:62 }, { id:'rsi', open:true, h:77 }, { id:'cvd', open:true, h:62 }, { id:'oi', open:true, h:32 }, { id:'cbp', open:true, h:32 }];   // 빨리 변하는 지표일수록 위   // 실제 그래프 높이(패널-2px) 75:75:45:45
-const PANE_NAME = { vol:'거래량', rsi:'RSI 14', oi:'미결제약정 OI', cbp:'CB 프리미엄', cvd:'CVD' };
+// ---------- 지표 정의: 메인 차트(오버레이) · 아래 패널(보조 지표) ----------
+// prm: [이름, 기본값, 최소, 최대, 간격(없으면 1)]   cols: 선마다 색   h: 패널 기본 높이
+const OV_DEF = {
+  ema:  { full:'지수이동평균 EMA', desc:'최근 가격에 더 무게를 둔 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다', prm:[['기간', 20, 0, 1000], ['기간', 50, 0, 1000], ['기간', 200, 0, 1000]], cols:['#e8a317', '#2f80ed', '#a23cc9'] },
+  sma:  { full:'단순이동평균 MA', desc:'최근 N개 봉 종가의 단순 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다', prm:[['기간', 20, 0, 1000], ['기간', 60, 0, 1000], ['기간', 120, 0, 1000]], cols:['#d9480f', '#0c8599', '#5c940d'] },
+  bb:   { full:'볼린저밴드', desc:'평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요', prm:[['기간', 20, 2, 500], ['배수', 2, 0.5, 5, 0.1]] },
+  vwap: { full:'VWAP', desc:'거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요' },
+  st:   { full:'슈퍼트렌드', desc:'ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세', prm:[['ATR', 10, 1, 200], ['배수', 3, 0.5, 10, 0.1]] },
+  ichi: { full:'일목균형표 구름', desc:'선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요', prm:[['전환', 9, 1, 200], ['기준', 26, 1, 200], ['선행', 52, 2, 400]] },
+};
+const SUB_DEF = {
+  vol:  { full:'거래량', desc:'봉마다 거래된 금액', h:62 },
+  rsi:  { full:'RSI', nm:'RSI', desc:'상승·하락 강도. 70 위 과매수, 30 아래 과매도. 다이버전스 표시', prm:[['기간', 14, 2, 200]], h:77 },
+  macd: { full:'MACD', desc:'빠른·느린 EMA의 차이와 시그널선. 막대는 둘의 차이', prm:[['빠른', 12, 1, 200], ['느린', 26, 2, 400], ['시그널', 9, 1, 200]], h:62 },
+  stoch:{ full:'스토캐스틱', nm:'Stoch', desc:'최근 고가·저가 범위 안에서 종가의 위치. 80 위 과열, 20 아래 침체', prm:[['%K', 14, 1, 200], ['K 평활', 3, 1, 50], ['%D', 3, 1, 50]], h:62 },
+  srsi: { full:'스토캐스틱 RSI', nm:'Stoch RSI', desc:'RSI에 스토캐스틱을 한 번 더 적용해 더 민감하게', prm:[['RSI', 14, 2, 200], ['기간', 14, 1, 200], ['K', 3, 1, 50], ['D', 3, 1, 50]], h:62 },
+  adx:  { full:'ADX · DMI', nm:'ADX', desc:'추세의 세기(ADX)와 방향(+DI·−DI). ADX 25 위면 추세장', prm:[['DI', 14, 1, 200], ['ADX', 14, 1, 200]], h:62 },
+  atr:  { full:'ATR', desc:'봉 하나의 평균 변동폭(달러). 손절폭 잡을 때 참고', prm:[['기간', 14, 1, 200]], h:45 },
+  obv:  { full:'OBV', desc:'오른 봉 거래대금은 더하고 내린 봉은 빼서 누적', h:45 },
+  mfi:  { full:'MFI', desc:'거래대금을 반영한 RSI. 80 위 과열, 20 아래 침체', prm:[['기간', 14, 2, 200]], h:62 },
+  cvd:  { full:'CVD', desc:'시장가 매수 − 시장가 매도 누적 (선물·현물)', h:62 },
+  oi:   { full:'미결제약정 OI', desc:'아직 정리되지 않은 선물 포지션 총액', h:32 },
+  cbp:  { full:'CB 프리미엄', desc:'코인베이스와 바이낸스 현물의 가격 차이(%)', h:32 },
+};
+// 추천 기본 화면: 추세는 EMA 20·50·200, 아래는 거래량 → 모멘텀(RSI·MACD) → 수급(CVD·OI) 순
+const REC = { ov:{ ema:true }, panes:['vol', 'rsi', 'macd', 'cvd', 'oi'] };
+const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
+const IND = { on:{}, p:indDefP() };
+const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
 let panes = PANE_DEF();
-try { const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
-  if (Array.isArray(sv) && sv.length){
-    const ok = sv.filter(p => PANE_DEF().some(d => d.id === p.id)).map(p => ({ id:p.id, open:!!p.open, h:Math.max(30, Math.min(400, +p.h || 56)) }));
-    // 새로 생긴 지표는 기본 위치에 끼워 넣음 (저장된 순서·높이는 유지)
-    PANE_DEF().forEach((d, i) => { if (!ok.some(p => p.id === d.id)) ok.splice(Math.min(i, ok.length), 0, d); });
-    if (ok.length) panes = ok;
-  } } catch (e){}
+const savePanes = () => { try { localStorage.setItem('btcPanes', JSON.stringify(panes)); } catch (e){} };
+const saveInd = () => { try { localStorage.setItem('btcInd', JSON.stringify(IND)); } catch (e){} };
+function setRecommended(){
+  IND.on = { ...REC.ov }; IND.p = indDefP(); panes = PANE_DEF(); ST.book = true;
+  saveInd(); savePanes(); try { localStorage.setItem('btcBook', '1'); } catch (e){}
+}
+const prmDef = k => (OV_DEF[k] || SUB_DEF[k]).prm;
+const clampPrm = (k, j, v) => { const [, def, mn, mx, st = 1] = prmDef(k)[j]; if (!isFinite(v)) return def; v = Math.max(mn, Math.min(mx, v)); return st < 1 ? +(Math.round(v / st) * st).toFixed(2) : Math.round(v); };
+try {
+  const si = JSON.parse(localStorage.getItem('btcInd') || 'null');
+  if (si && si.on){   // 지표 메뉴가 생긴 뒤 저장된 설정
+    for (const k in OV_DEF) IND.on[k] = !!si.on[k];
+    for (const k in IND.p){ const a = si.p && si.p[k]; if (Array.isArray(a)) IND.p[k] = IND.p[k].map((v, j) => a[j] == null ? v : clampPrm(k, j, +a[j])); }
+    const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
+    if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
+                                     .map(p => ({ id:p.id, open:!!p.open, h:Math.max(30, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
+  } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
+} catch (e){ IND.on = { ...REC.ov }; }
+try { ST.book = localStorage.getItem('btcBook') !== '0'; } catch (e){ ST.book = true; }   // 오른쪽 호가창 (기본 켜짐)
+const indP = k => IND.p[k] || [];
+const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };
+// 메인 차트 지표가 안정된 값을 내려면 보이는 구간 앞쪽에 필요한 봉 수 (과거 캔들을 그만큼 더 받아 둠)
+const indWarm = () => Math.min(3000, Math.max(500,
+  IND.on.ema ? Math.max(0, ...indP('ema')) * 5 : 0, IND.on.sma ? Math.max(0, ...indP('sma')) : 0,
+  IND.on.st ? indP('st')[0] * 10 : 0, IND.on.bb ? indP('bb')[0] : 0));
+
+// ---------- 지표 계산 도우미: 배열(앞쪽 null 허용) → 같은 길이 배열 ----------
+const ser = (g0, g1, f) => { const o = new Array(Math.max(0, g1 - g0)); for (let g = g0; g < g1; g++) o[g - g0] = f(candles[g]); return o; };
+const TA = {
+  sma(a, p){ const o = new Array(a.length).fill(null); let s = 0, n = 0;
+    for (let i = 0; i < a.length; i++){ const v = a[i]; if (v == null){ s = 0; n = 0; continue; } s += v; n++; if (n > p){ s -= a[i - p]; n = p; } if (n === p) o[i] = s / p; }
+    return o; },
+  // 첫 값은 p개 단순평균으로 시작 (트레이딩뷰와 같은 방식)
+  ema(a, p, k = 2 / (p + 1)){ const o = new Array(a.length).fill(null); let e = null, s = 0, n = 0;
+    for (let i = 0; i < a.length; i++){ const v = a[i]; if (v == null) continue; if (e == null){ s += v; if (++n === p){ e = s / p; o[i] = e; } } else o[i] = e = e + (v - e) * k; }
+    return o; },
+  rma(a, p){ return TA.ema(a, p, 1 / p); },   // 와일더 평균 (RSI·ATR·ADX)
+  stdev(a, p){ const o = new Array(a.length).fill(null); let s = 0, q = 0, n = 0;
+    for (let i = 0; i < a.length; i++){ const v = a[i]; if (v == null){ s = q = n = 0; continue; } s += v; q += v * v; n++; if (n > p){ const w = a[i - p]; s -= w; q -= w * w; n = p; }
+      if (n === p){ const m = s / p; o[i] = Math.sqrt(Math.max(0, q / p - m * m)); } }
+    return o; },
+  // 최근 p개 중 최댓값(max=true)·최솟값 — 덱으로 한 번에
+  ext(a, p, max){ const o = new Array(a.length).fill(null), dq = []; let run = 0;
+    for (let i = 0; i < a.length; i++){ const v = a[i]; if (v == null){ dq.length = 0; run = 0; continue; } run++;
+      while (dq.length && (max ? a[dq[dq.length - 1]] <= v : a[dq[dq.length - 1]] >= v)) dq.pop();
+      dq.push(i); if (dq[0] <= i - p) dq.shift(); if (run >= p) o[i] = a[dq[0]]; }
+    return o; },
+  rsi(c, p){ const o = new Array(c.length).fill(null); let ag = 0, al = 0;
+    for (let i = 1; i < c.length; i++){ const d = c[i] - c[i - 1], g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
+      if (i <= p){ ag += g / p; al += l / p; if (i < p) continue; } else { ag = (ag * (p - 1) + g) / p; al = (al * (p - 1) + l) / p; }
+      o[i] = al === 0 ? (ag === 0 ? 50 : 100) : 100 - 100 / (1 + ag / al); }
+    return o; },
+  tr(H, L, C){ return H.map((h, i) => i ? Math.max(h - L[i], Math.abs(h - C[i - 1]), Math.abs(L[i] - C[i - 1])) : h - L[i]); },
+  // 스토캐스틱 원값: 범위가 0이면(고가=저가) 바로 앞 값을 이어 씀 → 0·100으로 튀지 않게
+  stoch(src, hh, ll){ let prev = 50; return src.map((v, i) => { if (v == null || hh[i] == null) return null; const r = hh[i] - ll[i]; if (r > 0) prev = (v - ll[i]) / r * 100; return prev; }); },
+};
+// CVD·VWAP 누적 기준 시각: 1시간 미만=매일 09시(KST), 1~4시간=매주 월요일 09시, 12시간·1일=매월 1일, 1주 이상=매년, 1년봉=처음부터
+const ANCHOR = t => { const ivm = IV_MIN[ST.interval], d = Math.floor(t / 864e5);
+  if (ST.interval === '1y') return 0; if (ivm < 60) return d * 864e5; if (ivm <= 240) return (d - (d + 3) % 7) * 864e5;
+  const D = new Date(t); return ivm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
+// 숫자 표시: 가격 차이(MACD 등)는 크기에 맞춰 자릿수 조절, 음수는 진짜 빼기 기호
+const fPx = v => { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return sg + (a >= 1000 ? Math.round(a).toLocaleString('en-US') : a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a >= 1 ? a.toFixed(2) : a.toFixed(a ? 3 : 0)); };
+const fSUsd = v => (v < 0 ? '−' : '') + fu(Math.abs(v));
+// 보조 지표 계산: (보이는 첫 봉 번호 s, 끝 e(포함 안 함), 설정값) → 보이는 봉마다의 값
+// lines: 그리는 순서(마지막이 주 지표 — 커서 점이 그 위에 찍힘), hist: 0 기준 막대
+const subWin = (s, e, warm) => { const g0 = Math.max(0, s - warm);
+  return { cut:a => a.slice(s - g0, e - g0), H:ser(g0, e, c => c.h), L:ser(g0, e, c => c.l), C:ser(g0, e, c => c.c), V:ser(g0, e, c => c.qv) }; };
+const OSC = lines => ({ osc:true, levels:[20, 80], band:[20, 80], fmt:v => v.toFixed(0), hf:v => v.toFixed(1), vc:v => v > 80 ? '#e5322d' : v < 20 ? '#0f9d58' : T.ink, lines });
+const SUBC = {
+  macd(s, e, [f, sl, sg]){
+    const w = subWin(s, e, Math.max(f, sl) * 6 + sg * 5);
+    const ef = TA.ema(w.C, f), es = TA.ema(w.C, sl), m = ef.map((v, i) => v != null && es[i] != null ? v - es[i] : null);
+    const sig = TA.ema(m, sg), h = m.map((v, i) => v != null && sig[i] != null ? v - sig[i] : null);
+    // 막대 색: 0 위 초록·아래 빨강, 앞 막대보다 작아지면(힘이 줄면) 옅게
+    const hc = h.map((v, i) => v == null ? null : v >= 0 ? (h[i - 1] != null && v < h[i - 1] ? 'rgba(38,166,154,.4)' : 'rgba(38,166,154,.85)') : (h[i - 1] != null && v > h[i - 1] ? 'rgba(239,83,80,.4)' : 'rgba(239,83,80,.85)'));
+    return { zero:true, fmt:fPx, hist:{ a:w.cut(h), c:w.cut(hc), nm:'막대' }, lines:[{ a:w.cut(sig), col:'#f08c00', nm:'시그널' }, { a:w.cut(m), col:'#2962ff', nm:'MACD' }] };
+  },
+  stoch(s, e, [k, sk, d]){
+    const w = subWin(s, e, k + sk + d + 10);
+    const K = TA.sma(TA.stoch(w.C, TA.ext(w.H, k, true), TA.ext(w.L, k, false)), sk), D = TA.sma(K, d);
+    return OSC([{ a:w.cut(D), col:'#f08c00', nm:'%D' }, { a:w.cut(K), col:'#2962ff', nm:'%K' }]);
+  },
+  srsi(s, e, [r, k, sk, d]){
+    const w = subWin(s, e, 500 + k + sk + d), R = TA.rsi(w.C, r);
+    const K = TA.sma(TA.stoch(R, TA.ext(R, k, true), TA.ext(R, k, false)), sk), D = TA.sma(K, d);
+    return OSC([{ a:w.cut(D), col:'#f08c00', nm:'%D' }, { a:w.cut(K), col:'#2962ff', nm:'%K' }]);
+  },
+  adx(s, e, [p, sm]){
+    const w = subWin(s, e, (p + sm) * 10 + 50), n = w.C.length, pd = new Array(n).fill(0), md = new Array(n).fill(0);
+    for (let i = 1; i < n; i++){ const up = w.H[i] - w.H[i - 1], dn = w.L[i - 1] - w.L[i]; if (up > dn && up > 0) pd[i] = up; if (dn > up && dn > 0) md[i] = dn; }
+    const tr = TA.rma(TA.tr(w.H, w.L, w.C), p), pr = TA.rma(pd, p), mr = TA.rma(md, p);
+    const pdi = tr.map((t, i) => t ? 100 * pr[i] / t : t == null ? null : 0), mdi = tr.map((t, i) => t ? 100 * mr[i] / t : t == null ? null : 0);
+    const dx = pdi.map((v, i) => v == null ? null : v + mdi[i] ? 100 * Math.abs(v - mdi[i]) / (v + mdi[i]) : 0), adx = TA.rma(dx, sm);
+    return { min0:true, hiMin:50, levels:[25], fmt:v => v.toFixed(0), hf:v => v.toFixed(1),
+      lines:[{ a:w.cut(mdi), col:'#e5322d', nm:'−DI' }, { a:w.cut(pdi), col:'#0f9d58', nm:'+DI' }, { a:w.cut(adx), col:T.inkS, nm:'ADX', w:1.6 }] };
+  },
+  atr(s, e, [p]){
+    const w = subWin(s, e, p * 10 + 20);
+    return { min0:true, pct:true, fmt:v => '$' + fPx(v), lines:[{ a:w.cut(TA.rma(TA.tr(w.H, w.L, w.C), p)), col:'#e8590c', nm:'' }] };
+  },
+  obv(s, e){   // 받아 둔 첫 캔들부터 누적 (과거 캔들을 더 받으면 전체가 같은 만큼 옮겨질 뿐 모양은 같음)
+    const o = new Array(e).fill(0);
+    for (let g = 1; g < e; g++){ const c = candles[g], d = c.c - candles[g - 1].c; o[g] = o[g - 1] + (d > 0 ? c.qv : d < 0 ? -c.qv : 0); }
+    return { fmt:fSUsd, lines:[{ a:o.slice(s, e), col:'#1098ad', nm:'' }] };
+  },
+  mfi(s, e, [p]){
+    const w = subWin(s, e, p + 5), n = w.C.length, tp = w.H.map((h, i) => (h + w.L[i] + w.C[i]) / 3), o = new Array(n).fill(null);
+    let pos = 0, neg = 0; const pf = new Array(n).fill(0), nf = new Array(n).fill(0);
+    for (let i = 1; i < n; i++){
+      if (tp[i] > tp[i - 1]) pf[i] = w.V[i]; else if (tp[i] < tp[i - 1]) nf[i] = w.V[i];
+      pos += pf[i]; neg += nf[i]; if (i > p){ pos -= pf[i - p]; neg -= nf[i - p]; }
+      if (i >= p) o[i] = pos + neg <= 0 ? 50 : neg <= 0 ? 100 : 100 - 100 / (1 + pos / neg);
+    }
+    return OSC([{ a:w.cut(o), col:'#0b8a6f', nm:'' }]);
+  },
+};
 let foldMemo = null;
 function foldAll(){   // 지표 전체 접기 ↔ 접기 전 상태로 되돌리기
       if (panes.some(p => p.open)){ foldMemo = panes.filter(p => p.open).map(p => p.id); panes.forEach(p => { p.open = false; }); }
@@ -181,7 +362,6 @@ function foldAll(){   // 지표 전체 접기 ↔ 접기 전 상태로 되돌리
 }
 const wallBoxes = [];   // 오른쪽 매물벽 라벨 자리 (취소·체결 표시가 피해 가도록)
 const cvdR = { iv:'', f:null, s:null };   // CVD 표시 범위(선물·현물) — 천천히 좁히려고 기억   // 전체 접기 직전에 펼쳐져 있던 지표
-const savePanes = () => { try { localStorage.setItem('btcPanes', JSON.stringify(panes)); } catch (e){} };
 let paneHits = [];
 let hover = null;
 let priceTag = null, priceBox = null, copiedAt = 0, freezeY = null;   // 가격표의 + 버튼(복사) / 가격표 전체 / 복사 시각 / 가격표 위에 있는 동안 고정할 세로 범위   // 커서(또는 탭) 위치 {x, y}: 그 시점의 시가·고가·저가·종가와 지표 값 표시      // 렌더할 때 채움: 제목줄·버튼 클릭 영역
@@ -600,7 +780,7 @@ async function pollOI(){
 /* ---------------- 그리기 ---------------- */
 const nice = x => { const e = 10 ** Math.floor(Math.log10(x)); for (const m of [1,2,2.5,5,10]) if (m * e >= x) return m * e; return 10 * e; };
 const fq = q => q >= 100 ? q.toFixed(0) : q >= 10 ? q.toFixed(1) : q.toFixed(2);
-const fu = u => u >= 1e9 ? '$' + (u / 1e9).toFixed(2) + 'B' : u >= 1e6 ? '$' + (u / 1e6).toFixed(1) + 'M' : u >= 1e3 ? '$' + (u / 1e3).toFixed(0) + 'K' : '$' + Math.round(u);
+const fu = u => u >= 1e12 ? '$' + (u / 1e12).toFixed(2) + 'T' : u >= 1e9 ? '$' + (u / 1e9).toFixed(2) + 'B' : u >= 1e6 ? '$' + (u / 1e6).toFixed(1) + 'M' : u >= 1e3 ? '$' + (u / 1e3).toFixed(0) + 'K' : '$' + Math.round(u);
 /* ---------------- 매물벽 유지 시간 추적 ----------------
    구간별로 '최고치의 50% 이상'을 연속 유지한 시간을 잰다.
    절반 아래로 빠지거나 사라지면, 큰 벽이었던 경우 가격 도달 여부로 체결/취소를 판정. */
@@ -678,16 +858,17 @@ function overlaps(list, a, b){ for (const [x, y] of list) if (a < y && b > x) re
 
 function render(){
   const dpr = window.devicePixelRatio || 1;
-  const W = cv.clientWidth, H = cv.clientHeight, now0 = Date.now();
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const W = cv.clientWidth, Hc = cv.clientHeight, now0 = Date.now();
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hc * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   T = THEMES[ST.theme];
-  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, Hc);
+  const H = Hc - (ST.book ? 0 : 24);   // 호가창을 끄면 맨 아래 줄은 설명 버튼·시계 자리 (오른쪽 칸이 좁아져서)
   updateStatus();
   if (!candles.length || !lastPrice){
     ctx.fillStyle = T.mute; ctx.font = '14px sans-serif'; ctx.fillText('데이터 불러오는 중…', 16, 30); return;
   }
-  const panelW = Math.round(Math.min(320, Math.max(150, W * 0.36)));
+  const panelW = ST.book ? Math.round(Math.min(320, Math.max(150, W * 0.36))) : 82;   // 호가창 끄면 가격표·지표 눈금 칸만
   const AX = 18;   // 하단 시간축 높이 (한 줄로 최소화, 연도는 해가 바뀌는 눈금에 붙여 씀)
   // 지표 패널 높이: 메인 차트가 최소 160px은 남도록 필요하면 비율대로 줄임
   const HDR = 18, nOpen = panes.filter(p => p.open).length;
@@ -712,7 +893,7 @@ function render(){
     }
     if (b.hidden === show) b.hidden = !show;
     if (show){ b.style.right = (panelW + 12) + 'px'; b.style.bottom = (H - bot + 12) + 'px'; } }
-  { const need = ST.n + Math.ceil(ST.xOff) + 50; if (need > candles.length) ensureHistory(need + 1500); }
+  { const need = ST.n + Math.ceil(ST.xOff) + 50 + indWarm(); if (need > candles.length) ensureHistory(need + 1500); }
   ST.xOff = Math.max(0, Math.min(ST.xOff, candles.length - 4));
   const whole = Math.floor(ST.xOff), frac = ST.xOff - whole;   // 소수 부분만큼 부드럽게 밀어서 그림
   const endIdx = candles.length - whole;
@@ -765,6 +946,75 @@ function render(){
   xsNeedFrom = t0;
   const xT = t => Math.max(0, Math.min(cw, (off + (t - t0) / tStep) * slot));   // 시각 → x
   const hIdx = hover && hover.x >= 0 && hover.x <= cw ? Math.max(0, Math.min(vis.length - 1, Math.round((hover.x - slot / 2) / slot - off))) : -1;
+  // ---------- 메인 차트 지표: 값을 먼저 계산하고 왼쪽 위 범례 자리를 잡아 둠 (청산 라벨·금액이 범례를 피해 감). 선은 캔들 바로 뒤에 그림 ----------
+  const gV0 = endIdx + ex - vis.length, gV1 = endIdx + ex, nV = vis.length;   // 보이는 봉의 전체 캔들 번호 범위
+  const ovs = [];   // { lines:[{ a(보이는 봉마다 값), col, w, dash, brk(새로 시작하는 봉) }], fill:[위, 아래, 색], leg:[[[글자, 색], …], …] }
+  if (nV){
+    const fpx = v => v == null || !isFinite(v) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
+    const li = hIdx >= 0 ? hIdx : nV - 1;   // 범례 값: 커서가 있으면 그 봉, 없으면 보이는 마지막 봉
+    const win = warm => { const g0 = Math.max(0, gV0 - warm); return { g0, C:ser(g0, gV1, c => c.c), cut:a => a.slice(gV0 - g0) }; };
+    const lc = ST.theme === 'light';
+    for (const k of Object.keys(OV_DEF)){
+      if (!IND.on[k]) continue;
+      const P_ = indP(k);
+      if (k === 'ema' || k === 'sma'){
+        const ps = P_.map(v => +v || 0), mx = Math.max(0, ...ps); if (!mx) continue;
+        const w = win(k === 'ema' ? mx * 5 : mx + 1), lines = [], leg = [];
+        ps.forEach((p, j) => { if (p < 1) return; const a = w.cut(TA[k](w.C, p)), col = OV_DEF[k].cols[j];
+          lines.push({ a, col, w:1.3 }); leg.push([[`${k === 'ema' ? 'EMA' : 'MA'} ${p} `, col], [fpx(a[li]) + '   ', T.inkS]]); });
+        ovs.push({ lines, leg });
+      } else if (k === 'bb'){
+        const [p, m] = P_, w = win(p + 1), md = TA.sma(w.C, p), sd = TA.stdev(w.C, p);
+        const up = w.cut(md.map((v, i) => v == null ? null : v + m * sd[i])), dn = w.cut(md.map((v, i) => v == null ? null : v - m * sd[i])), mid = w.cut(md);
+        const col = lc ? '#1565c0' : '#42a5f5';
+        ovs.push({ fill:[up, dn, 'rgba(33,150,243,.07)'], lines:[{ a:up, col:'rgba(33,150,243,.75)' }, { a:dn, col:'rgba(33,150,243,.75)' }, { a:mid, col:'rgba(255,152,0,.8)', dash:[4, 3] }],
+          leg:[[[`BB ${p} ${m} `, col], [`${fpx(up[li])} · ${fpx(mid[li])} · ${fpx(dn[li])}   `, T.inkS]]] });
+      } else if (k === 'vwap'){
+        // 기준 시각(CVD와 같음)부터 누적: 보이는 첫 봉이 속한 구간의 시작까지 거슬러 올라가서 계산
+        let j = gV0; const a0 = ANCHOR(candles[gV0].t); while (j > 0 && ANCHOR(candles[j - 1].t) === a0) j--;
+        const a = new Array(nV).fill(null), brk = new Set(); let pv = 0, vv = 0, cur = null;
+        for (let g = j; g < gV1; g++){ const c = candles[g], A = ANCHOR(c.t);
+          if (A !== cur){ pv = 0; vv = 0; if (cur != null && g > gV0) brk.add(g - gV0); cur = A; }
+          pv += (c.h + c.l + c.c) / 3 * (c.v || 0); vv += c.v || 0; if (g >= gV0) a[g - gV0] = vv > 0 ? pv / vv : null; }
+        const col = lc ? '#00796b' : '#26c6b4';
+        ovs.push({ lines:[{ a, col, w:1.5, brk }], leg:[[['VWAP ', col], [fpx(a[li]) + '   ', T.inkS]]] });
+      } else if (k === 'st'){
+        // 슈퍼트렌드: ATR(와일더) 밴드, 종가가 반대쪽 밴드를 넘으면 방향 전환 (트레이딩뷰와 같은 규칙)
+        const [p, m] = P_, g0 = Math.max(0, gV0 - Math.max(500, p * 10));
+        const Hh = ser(g0, gV1, c => c.h), Ll = ser(g0, gV1, c => c.l), Cc = ser(g0, gV1, c => c.c), atr = TA.rma(TA.tr(Hh, Ll, Cc), p);
+        const up = new Array(nV).fill(null), dn = new Array(nV).fill(null); let fU = null, fL = null, dir = 0, vLi = null, dLi = 0;
+        for (let i = 0; i < Cc.length; i++){
+          if (atr[i] == null) continue;
+          const hl = (Hh[i] + Ll[i]) / 2, bu = hl + m * atr[i], bl = hl - m * atr[i], pc = Cc[i - 1];
+          const nu = fU == null || bu < fU || pc > fU ? bu : fU, nl = fL == null || bl > fL || pc < fL ? bl : fL;
+          if (!dir) dir = -1; else if (dir === -1 && Cc[i] > nu) dir = 1; else if (dir === 1 && Cc[i] < nl) dir = -1;
+          fU = nu; fL = nl;
+          const v = dir === 1 ? nl : nu, k2 = i - (gV0 - g0);
+          if (k2 >= 0){ (dir === 1 ? up : dn)[k2] = v; if (k2 === li){ vLi = v; dLi = dir; } }
+        }
+        const cu = lc ? '#0a8f5a' : '#22c07a', cd = lc ? '#d32f2f' : '#ff5c5c';
+        ovs.push({ lines:[{ a:up, col:cu, w:1.6 }, { a:dn, col:cd, w:1.6 }], leg:[[[`ST ${p} ${m} `, dLi === 1 ? cu : cd], [(vLi == null ? '—' : fpx(vLi)) + '   ', T.inkS]]] });
+      } else if (k === 'ichi'){
+        ovs.push({ ichi:true, leg:[[[`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
+      }
+    }
+  }
+  // 범례 줄 배치: 왼쪽 위(시가·고가 줄 바로 아래)부터, 넘치면 다음 줄
+  const legLines = [];
+  {
+    const items = ovs.flatMap(o => o.leg);
+    if (items.length){
+      ctx.font = '600 11px sans-serif';
+      const maxW = Math.max(140, cw - 72); let x = 8, yL = top + 34, cur = [];
+      for (const segs of items){
+        const w = segs.reduce((a, [t]) => a + ctx.measureText(t).width, 0);
+        if (cur.length && x + w > maxW){ legLines.push({ y:yL, items:cur, w:x }); yL += 16; x = 8; cur = []; }
+        cur.push({ x, segs }); x += w;
+      }
+      if (cur.length) legLines.push({ y:yL, items:cur, w:x });
+      for (const ln of legLines) boxes.push([4, ln.w, ln.y - 8, ln.y + 8]);
+    }
+  }
 
   const tickXs = [];
   // 하단 시간축: 캔들 시각이 눈금 경계를 넘는 첫 캔들에 라벨 (4시간봉처럼 경계와 어긋난 봉도 표시)
@@ -918,47 +1168,65 @@ function render(){
     const yo = y(c.o), yc = y(c.c);
     ctx.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yo - yc)));
   };
+  // 메인 차트 지표 그리기: 캔들 뒤, 메인 차트 영역 안에서만
+  if (ovs.length){
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
+    // 선: 봉이 1px보다 촘촘하면 같은 픽셀 칸의 점은 하나만 → 수만 개 봉도 가볍게
+    const ovLine = (a, col, w = 1.2, dash, brk) => {
+      const pts = []; let lcol = null;
+      for (let i = 0; i < a.length; i++){
+        const v = a[i];
+        if (v == null || !isFinite(v) || (brk && brk.has(i))){ if (pts.length && pts[pts.length - 1]) pts.push(null); lcol = null; if (v == null || !isFinite(v)) continue; }
+        const x = xOf(i), c = slot < 1 ? Math.floor(x) : i;
+        if (c === lcol && pts[pts.length - 1]) pts[pts.length - 1] = [x, v]; else pts.push([x, v]);
+        lcol = c;
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []); ctx.beginPath(); let st = false;
+      for (const q of pts){ if (!q){ st = false; continue; } const yy = y(q[1]); if (st) ctx.lineTo(q[0], yy); else { ctx.moveTo(q[0], yy); st = true; } }
+      ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; ctx.lineJoin = 'miter';
+    };
+    // 일목 구름 (선행스팬 1·2를 기준선 기간만큼 앞으로). 전환선·기준선·후행스팬은 그리지 않음
+    if (IND.on.ichi && vis.length){
+      const [pT, pK, pS] = indP('ichi'), g0 = gV0, xg = g => xOf(g - g0);   // 전체 캔들 번호 → 화면 x
+      const mid = (g, len) => { if (g - len + 1 < 0 || g >= candles.length) return null; let hh = -Infinity, ll = Infinity; for (let k = g - len + 1; k <= g; k++){ const c = candles[k]; if (c.h > hh) hh = c.h; if (c.l < ll) ll = c.l; } return (hh + ll) / 2; };
+      const D = pK, gA = Math.max(0, g0 - D - 1), gB = Math.min(candles.length - 1, g0 + vis.length);
+      const sa = [], sb = [];
+      for (let g = gA; g <= gB; g++){
+        const t9 = mid(g, pT), k26 = mid(g, pK), s52 = mid(g, pS);
+        if (t9 != null && k26 != null) sa.push([xg(g + D), (t9 + k26) / 2]);
+        if (s52 != null) sb.push([xg(g + D), s52]);
+      }
+      // 구름: 스팬 1이 위면 초록(양운), 아래면 빨강(음운)
+      const bm = new Map(sb.map(p => [Math.round(p[0] * 10), p[1]]));
+      const pairs = sa.map(p => [p[0], p[1], bm.get(Math.round(p[0] * 10))]).filter(p => p[2] != null && p[0] > -slot && p[0] < cw + slot);
+      for (let k = 1; k < pairs.length; k++){
+        const [x1, a1, b1] = pairs[k - 1], [x2, a2, b2] = pairs[k];
+        ctx.fillStyle = (a1 + a2 >= b1 + b2) ? 'rgba(67,160,71,.16)' : 'rgba(229,57,53,.14)';
+        ctx.beginPath(); ctx.moveTo(x1, y(a1)); ctx.lineTo(x2, y(a2)); ctx.lineTo(x2, y(b2)); ctx.lineTo(x1, y(b1)); ctx.closePath(); ctx.fill();
+      }
+      const ln = (pts, col, w = 1) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let st = false; for (const [x, v] of pts){ if (x < -slot || x > cw + slot){ st = false; continue; } const yy = y(v); if (st) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); st = true; } } ctx.stroke(); ctx.lineWidth = 1; };
+      ln(sa, 'rgba(67,160,71,.55)'); ln(sb, 'rgba(229,57,53,.55)');
+    }
+    for (const o of ovs){
+      if (o.fill){   // 볼린저 밴드 안쪽 채우기
+        const [u, d, col] = o.fill, back = []; let st = false;
+        ctx.fillStyle = col; ctx.beginPath();
+        for (let i = 0; i < u.length; i++){ if (u[i] == null) continue; const x = xOf(i); if (st) ctx.lineTo(x, y(u[i])); else { ctx.moveTo(x, y(u[i])); st = true; } back.push([x, d[i]]); }
+        for (let k = back.length - 1; k >= 0; k--) ctx.lineTo(back[k][0], y(back[k][1]));
+        if (st){ ctx.closePath(); ctx.fill(); }
+      }
+      for (const l of o.lines || []) ovLine(l.a, l.col, l.w, l.dash, l.brk);
+    }
+    ctx.restore();
+  }
+  if (legLines.length) L.push(() => {   // 범례: 반투명 배경 위에 '이름 기간'은 선 색, 값은 진한 글자
+    ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const ln of legLines){
+      ctx.globalAlpha = .75; ctx.fillStyle = T.lbg; ctx.fillRect(4, ln.y - 8, ln.w - 6, 16); ctx.globalAlpha = 1;
+      for (const it of ln.items){ let x = it.x; for (const [t, c] of it.segs){ ctx.fillStyle = c; ctx.fillText(t, x, ln.y + 1); x += ctx.measureText(t).width; } }
+    }
+  });
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
-  // 일목균형표 구름만 (기본 9·26·52): 선행스팬 1·2를 26봉 앞으로. 전환선·기준선·후행스팬은 그리지 않음
-  // 볼린저밴드 (20봉 이동평균 ± 표준편차×2)
-  if (ST.bb && vis.length){
-    const g0 = endIdx + ex - vis.length, N = 20, up = [], mdl = [], dn = [];
-    for (let i = 0; i < vis.length; i++){
-      const g = g0 + i; if (g - N + 1 < 0) continue;
-      let sm = 0, sq = 0; for (let k = g - N + 1; k <= g; k++){ const c = candles[k].c; sm += c; sq += c * c; }
-      const m = sm / N, sd = Math.sqrt(Math.max(0, sq / N - m * m)), x = xOf(i);
-      up.push([x, m + 2 * sd]); mdl.push([x, m]); dn.push([x, m - 2 * sd]);
-    }
-    if (up.length > 1){
-      ctx.fillStyle = 'rgba(33,150,243,.07)'; ctx.beginPath();
-      up.forEach(([x, v], k) => k ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)));
-      for (let k = dn.length - 1; k >= 0; k--) ctx.lineTo(dn[k][0], y(dn[k][1]));
-      ctx.closePath(); ctx.fill();
-      const ln = (pts, col, dash) => { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash(dash || []); ctx.beginPath(); pts.forEach(([x, v], k) => k ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v))); ctx.stroke(); ctx.setLineDash([]); };
-      ln(up, 'rgba(33,150,243,.75)'); ln(dn, 'rgba(33,150,243,.75)'); ln(mdl, 'rgba(255,152,0,.8)', [4, 3]);
-    }
-  }
-  if (ST.ichi && vis.length){
-    const g0 = endIdx + ex - vis.length, xg = g => xOf(g - g0);   // 전체 캔들 번호 → 화면 x
-    const mid = (g, len) => { if (g - len + 1 < 0 || g >= candles.length) return null; let hh = -Infinity, ll = Infinity; for (let k = g - len + 1; k <= g; k++){ const c = candles[k]; if (c.h > hh) hh = c.h; if (c.l < ll) ll = c.l; } return (hh + ll) / 2; };
-    const D = 26, gA = Math.max(0, g0 - D - 1), gB = Math.min(candles.length - 1, g0 + vis.length);
-    const sa = [], sb = [];
-    for (let g = gA; g <= gB; g++){
-      const t9 = mid(g, 9), k26 = mid(g, 26), s52 = mid(g, 52);
-      if (t9 != null && k26 != null) sa.push([xg(g + D), (t9 + k26) / 2]);
-      if (s52 != null) sb.push([xg(g + D), s52]);
-    }
-    // 구름: 스팬 1이 위면 초록(양운), 아래면 빨강(음운)
-    const bm = new Map(sb.map(p => [Math.round(p[0] * 10), p[1]]));
-    const pairs = sa.map(p => [p[0], p[1], bm.get(Math.round(p[0] * 10))]).filter(p => p[2] != null && p[0] > -slot && p[0] < cw + slot);
-    for (let k = 1; k < pairs.length; k++){
-      const [x1, a1, b1] = pairs[k - 1], [x2, a2, b2] = pairs[k];
-      ctx.fillStyle = (a1 + a2 >= b1 + b2) ? 'rgba(67,160,71,.16)' : 'rgba(229,57,53,.14)';
-      ctx.beginPath(); ctx.moveTo(x1, y(a1)); ctx.lineTo(x2, y(a2)); ctx.lineTo(x2, y(b2)); ctx.lineTo(x1, y(b1)); ctx.closePath(); ctx.fill();
-    }
-    const ln = (pts, col, w = 1) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let st = false; for (const [x, v] of pts){ if (x < -slot || x > cw + slot){ st = false; continue; } const yy = y(v); if (st) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); st = true; } } ctx.stroke(); ctx.lineWidth = 1; };
-    ln(sa, 'rgba(67,160,71,.55)'); ln(sb, 'rgba(229,57,53,.55)');
-  }
   if (slot >= MG) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
   else {
     // 캔들이 1px보다 촘촘하면 같은 픽셀 칸에 들어가는 캔들을 하나로 합쳐 그림 (수만 개도 가볍게)
@@ -1047,6 +1315,8 @@ function render(){
   // 호가 매물대 (미체결 주문만)
   // 호가 패널은 DEPTH_MS(0.5초)마다만 다시 계산 — 캔들/현재가는 계속 실시간
   const now = now0;
+  wallBoxes.length = 0;
+  if (ST.book){   // 호가창을 끄면 매물대 막대·매물벽 선과 라벨·취소/체결·수신 경계를 모두 생략
   const flags = `${ST.fut}${ST.spot}${ST.minQty}`;
   let rows, bars, mx;
   {
@@ -1152,6 +1422,7 @@ function render(){
     }
   }
   ctx.setLineDash([]);
+  }
 
   // 현재가
   const yp = y(P);
@@ -1184,8 +1455,9 @@ function render(){
   { // 시간축 줄 오른쪽(호가 패널 아래): 지표 전체 접기·펼치기 버튼 — 설명 버튼과 같은 일반 버튼이라 글자 위치가 똑같이 맞음
     const b = $('foldAllBtn'), t = panes.some(p => p.open) ? '지표 모두 접기' : '지표 펼치기';
     if (b.textContent !== t) b.textContent = t;
-    if (b.hidden) b.hidden = false;   // 차트를 처음 그릴 때 자리 잡고 보이게
-    b.style.left = Math.round(cw + (W - cw) / 2 - b.offsetWidth / 2) + 'px'; b.style.top = Math.round(axTop + AX / 2 - b.offsetHeight / 2) + 'px';
+    const show = panes.length > 0;
+    if (b.hidden === show) b.hidden = !show;   // 차트를 처음 그릴 때 자리 잡고 보이게 (지표 패널이 하나도 없으면 숨김)
+    if (show){ const bw2 = b.offsetWidth; b.style.left = Math.round(Math.max(4, Math.min(cw + (W - cw) / 2 - bw2 / 2, W - bw2 - 4))) + 'px'; b.style.top = Math.round(axTop + AX / 2 - b.offsetHeight / 2) + 'px'; }
   }
   let py = axTop + AX;
   panes.forEach((pn, pi) => {
@@ -1194,11 +1466,12 @@ function render(){
     ctx.fillStyle = T.lbg; ctx.fillRect(0, y0, W, HDR);
     ctx.strokeStyle = T.line; ctx.beginPath(); ctx.moveTo(0, y0 + .5); ctx.lineTo(W, y0 + .5); ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '700 11px sans-serif'; ctx.fillStyle = T.inkS;
-    ctx.fillText(PANE_NAME[pn.id], 8, y0 + HDR / 2 + 1);
-    const nameW = ctx.measureText(PANE_NAME[pn.id]).width;
+    const pName = paneName(pn.id);
+    ctx.fillText(pName, 8, y0 + HDR / 2 + 1);
+    const nameW = ctx.measureText(pName).width;
     // 오른쪽 끝 버튼: ▲ ▼ 순서 변경, ▾/▸ 접기·펼치기
     ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
-    [['▲', 'up', cw - 68], ['▼', 'down', cw - 44], ['', 'fold', cw - 20]].forEach(([g, act, bx]) => {
+    [['▲', 'up', cw - 92], ['▼', 'down', cw - 68], ['', 'fold', cw - 44], ['', 'del', cw - 20]].forEach(([g, act, bx]) => {
       const dis = (act === 'up' && pi === 0) || (act === 'down' && pi === panes.length - 1);
       if (act === 'fold'){
         // 접기·펼치기 아이콘: 펼쳐져 있으면 안쪽으로 모이는 화살표(><를 90° 돌린 모양), 접혀 있으면 바깥으로 벌어지는 화살표(<>를 90° 돌린 모양)
@@ -1207,10 +1480,15 @@ function render(){
         if (pn.open){ ctx.moveTo(bx - w, cy - g2 - hgt); ctx.lineTo(bx, cy - g2); ctx.lineTo(bx + w, cy - g2 - hgt); ctx.moveTo(bx - w, cy + g2 + hgt); ctx.lineTo(bx, cy + g2); ctx.lineTo(bx + w, cy + g2 + hgt); }
         else { ctx.moveTo(bx - w, cy - g2); ctx.lineTo(bx, cy - g2 - hgt); ctx.lineTo(bx + w, cy - g2); ctx.moveTo(bx - w, cy + g2); ctx.lineTo(bx, cy + g2 + hgt); ctx.lineTo(bx + w, cy + g2); }
         ctx.stroke(); ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      } else if (act === 'del'){   // × 빼기
+        const cy = y0 + HDR / 2, r = 3.5;
+        ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath();
+        ctx.moveTo(bx - r, cy - r); ctx.lineTo(bx + r, cy + r); ctx.moveTo(bx + r, cy - r); ctx.lineTo(bx - r, cy + r); ctx.stroke();
+        ctx.lineWidth = 1; ctx.lineCap = 'butt';
       } else { ctx.fillStyle = dis ? T.grid : T.ink; ctx.fillText(g, bx, y0 + HDR / 2 + 1); }
       if (!dis) paneHits.push({ x0:bx - 11, x1:bx + 11, y0, y1, act, id:pn.id });
     });
-    paneHits.push({ x0:0, x1:cw - 80, y0:y0 - 3, y1, act:'head', id:pn.id });
+    paneHits.push({ x0:0, x1:cw - 104, y0:y0 - 3, y1, act:'head', id:pn.id });
     py = y1;
     // 접힌 지표도 값은 계산해서 제목줄에 표시: 보이지 않는 가상 영역에 그리고(잘라내서 안 보임) 값만 씀
     const folded = !h;
@@ -1221,12 +1499,12 @@ function render(){
     let info = '', lo2 = 0, hi2 = 1, fmt = v => fu(Math.abs(v)).replace('$', v < 0 ? '-$' : '$');
     const at = arr => arr[arr.length - 1];   // 제목줄은 항상 최신 값
     let hv = null, hTxt = '';                 // 커서가 가리키는 봉의 값 (커서 옆에 표시)
-    let iv = null, vc = () => T.ink, hNone = false, extra = null, iSegs = null, hSegs = null;   // iSegs·hSegs: 색을 나눠 쓰는 제목줄 (최신값·커서값)   // extra: 제목줄 값 뒤에 붙는 추가 문구   // hNone: 커서 봉에 기록이 없음          // 제목줄 숫자 색: 지표마다 값에 따라 (기본 검정)
+    let noAxis = false, iv = null, vc = () => T.ink, hNone = false, extra = null, iSegs = null, hSegs = null;   // iSegs·hSegs: 색을 나눠 쓰는 제목줄 (최신값·커서값)   // extra: 제목줄 값 뒤에 붙는 추가 문구   // hNone: 커서 봉에 기록이 없음          // 제목줄 숫자 색: 지표마다 값에 따라 (기본 검정)
     const Y = v => bot2 - (v - lo2) / (hi2 - lo2 || 1) * (bot2 - top2 - 3);
     // 패널이 충분히 높으면 가로 눈금선(그래프 뒤)과 참고 숫자 — 각 지표의 범위를 정한 직후, 그래프보다 먼저 그림
     const ph2 = bot2 - top2, yt = [];
     const grid = () => {
-      if (pn.id === 'rsi'){ const st = ph2 >= 120 ? 10 : ph2 >= 70 ? 20 : 0; if (st) for (let v = st; v < 100; v += st) yt.push(v); }
+      if (pn.id === 'rsi' || (lo2 === 0 && hi2 === 100)){ const st = ph2 >= 120 ? 10 : ph2 >= 70 ? 20 : 0; if (st) for (let v = st; v < 100; v += st) yt.push(v); }
       else if (ph2 >= 60 && hi2 > lo2){ const st = nice((hi2 - lo2) / Math.floor(ph2 / 30)); for (let v = Math.ceil(lo2 / st) * st; v <= hi2; v += st) yt.push(v); }
       ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
       for (const v of yt){ const yy = Math.round(Y(v)) + .5; if (yy < top2 + 4 || yy > bot2 - 2) continue; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); }
@@ -1271,12 +1549,12 @@ function render(){
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length, warm = Math.max(1, startI - 500);
       // 다이버전스는 화면 가장자리에서도 같은 결과가 나오게 보이는 구간 앞뒤(앞 65봉, 뒤 5봉)까지 계산
       const endG = Math.min(candles.length, endI + 5);
-      let ag = 0, al = 0, n0 = 0; const pts = [], rArr = [], rG = new Map();
+      let ag = 0, al = 0, n0 = 0; const pts = [], rArr = [], rG = new Map(), RL = indP('rsi')[0] || 14;
       for (let i = warm; i < endG; i++){
         const d = candles[i].c - candles[i - 1].c, g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
-        if (n0 < 14){ ag += g / 14; al += l / 14; n0++; }
-        else { ag = (ag * 13 + g) / 14; al = (al * 13 + l) / 14; }
-        if (n0 >= 14 && i >= startI - 65){ const r = al === 0 ? 100 : 100 - 100 / (1 + ag / al); rG.set(i, r);
+        if (n0 < RL){ ag += g / RL; al += l / RL; n0++; }
+        else { ag = (ag * (RL - 1) + g) / RL; al = (al * (RL - 1) + l) / RL; }
+        if (n0 >= RL && i >= startI - 65){ const r = al === 0 ? (ag === 0 ? 50 : 100) : 100 - 100 / (1 + ag / al); rG.set(i, r);
           if (i >= startI && i < endI){ pts.push([xOf(i - startI), r]); rArr[i - startI] = r; } }
       }
       lo2 = 0; hi2 = 100; grid();
@@ -1332,7 +1610,7 @@ function render(){
           dot(x1, y1, col); dot(x2, y2, col);
         }
       }
-      { const r = at(rArr); info = r != null ? r.toFixed(1) : ''; iv = r; }
+      { const r = at(rArr); info = r != null ? r.toFixed(1) : '봉이 모자라 계산할 수 없어요'; iv = r; if (r == null && !pts.length) noAxis = true; }
       vc = v => v == null ? T.ink : v > 70 ? '#e5322d' : v < 30 ? '#0f9d58' : T.ink;   // 과매수 빨강, 과매도 초록
       if (hIdx >= 0 && rArr[hIdx] != null){ hv = rArr[hIdx]; hTxt = hv.toFixed(1); }
       fmt = v => v.toFixed(0);
@@ -1419,20 +1697,74 @@ function render(){
       const segs = (f, sp) => [['선물 ', '#1f77d0'], [sg(f), T.ink], ...(sp === undefined ? [] : [[' · ', T.mute], ['현물 ', '#d81b60'], [sp == null ? '…' : sg(sp), T.ink]])];
       { const v = at(cArr), vs = sArr.length ? at(sArr) : null; info = `${anchorName} 선물 ${sg(v)} · 현물 ${vs == null ? '…' : sg(vs)}`; iSegs = [[anchorName + ' ', T.mute], ...segs(v, vs)]; }
       if (hIdx >= 0 && cArr[hIdx] != null){ hv = cArr[hIdx]; hTxt = `선물 ${sg(hv)}` + (sArr[hIdx] != null ? ` · 현물 ${sg(sArr[hIdx])}` : ''); hSegs = segs(hv, sArr[hIdx] != null ? sArr[hIdx] : undefined); }
+    } else if (SUBC[pn.id]){
+      // 보조 지표 공통: 보이는 구간 앞쪽까지 넉넉히 계산해 시작값을 안정화하고, 보이는 봉만 그림
+      const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length;
+      const R = SUBC[pn.id](startI, endI, indP(pn.id)), main = R.lines[R.lines.length - 1];
+      if (R.osc){ lo2 = 0; hi2 = 100; }
+      else {
+        let mn = Infinity, mx2 = -Infinity;
+        for (const a of [...R.lines.map(l => l.a), R.hist ? R.hist.a : []]) for (const v of a) if (v != null && isFinite(v)){ if (v < mn) mn = v; if (v > mx2) mx2 = v; }
+        if (mn <= mx2){
+          if (R.zero){ mn = Math.min(0, mn); mx2 = Math.max(0, mx2); }
+          if (R.min0) mn = 0;
+          if (R.hiMin) mx2 = Math.max(mx2, R.hiMin);
+          const pad = (mx2 - mn) * .08 || Math.abs(mx2) * .01 || 1;
+          lo2 = R.min0 ? 0 : mn - pad; hi2 = mx2 + pad;
+        }
+      }
+      if (R.fmt) fmt = R.fmt;
+      const has = main.a.some(v => v != null && isFinite(v));
+      if (!has) R.levels = R.band = null;   // 계산할 봉이 모자라면 기준선도 그리지 않음
+      grid();
+      if (R.band){ ctx.fillStyle = 'rgba(142,91,214,.04)'; ctx.fillRect(0, Y(R.band[1]), cw, Y(R.band[0]) - Y(R.band[1])); }
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = T.mute; ctx.globalAlpha = .6;
+      for (const lv of R.levels || []){ if (lv <= lo2 || lv >= hi2) continue; const yy = Math.round(Y(lv)) + .5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (R.zero && lo2 < 0 && hi2 > 0){ const yy = Math.round(Y(0)) + .5; ctx.strokeStyle = T.mute; ctx.globalAlpha = .5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (R.hist){   // 0 기준 막대. 1px보다 촘촘하면 같은 칸에서 절댓값이 가장 큰 것만
+        const y0v = Y(0), cols = [];
+        R.hist.a.forEach((v, i) => {
+          if (v == null) return; const x = xOf(i); if (x < -2 || x - bw / 2 > cw) return;
+          if (slot >= MG) cols.push({ x, v, c:R.hist.c[i], w:bw });
+          else { const k = grpOf(i), lc = cols[cols.length - 1];
+            if (lc && lc.k === k){ if (Math.abs(v) > Math.abs(lc.v)){ lc.v = v; lc.c = R.hist.c[i]; } lc.x = (lc.xa + x) / 2; }
+            else cols.push({ k, xa:x, x, v, c:R.hist.c[i], w:Math.max(1 / dpr, grpK * slot * 0.7) }); }
+        });
+        for (const c of cols){ const yy = Y(c.v); ctx.fillStyle = c.c; ctx.fillRect(c.x - c.w / 2, Math.min(yy, y0v), Math.min(c.w, cw - (c.x - c.w / 2)), Math.max(1, Math.abs(y0v - yy))); }
+      }
+      for (const l of R.lines) line(l.a.map((v, i) => [xOf(i), v != null && isFinite(v) ? v : null]), l.col, l.w || 1.3);   // 마지막(주 지표) 선이 커서 점 기준
+      // 제목줄: 주 지표부터 '이름(선 색) 값' 나열
+      const hf = R.hf || fmt;
+      const segsAt = i => { const out = [];
+        const add = (nm, col, v) => { if (out.length) out.push(['  ', T.mute]); if (nm) out.push([nm + ' ', col]); out.push([v == null || !isFinite(v) ? '—' : hf(v), R.vc && v != null ? R.vc(v) : T.ink]); };
+        for (const l of [...R.lines].reverse()) add(l.nm, l.col, l.a[i]);
+        if (R.hist && R.hist.nm) add(R.hist.nm, T.mute, R.hist.a[i]);
+        const v = main.a[i]; if (R.pct && v != null && vis[i]) out.push([` (${(v / vis[i].c * 100).toFixed(2)}%)`, T.mute]);
+        return out; };
+      const lastI = vis.length - 1;
+      if (!has){ noAxis = true; info = '봉이 모자라 계산할 수 없어요 (기간을 줄이거나 더 짧은 봉으로)'; vc = () => T.mute; }
+      else {
+      iSegs = segsAt(lastI); info = iSegs.map(q => q[0]).join(''); iv = main.a[lastI];
+      if (hIdx >= 0 && main.a[hIdx] != null){ hv = main.a[hIdx]; hSegs = segsAt(hIdx); hTxt = hSegs.map(q => q[0]).join(''); }
+      }
     }
     ctx.restore();
     const headTxt = hNone ? '이 시점 기록 없음' : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
       ctx.textAlign = 'left'; ctx.font = '600 11px sans-serif';
       if (segsNow){ let x = 16 + nameW; for (const [t, c] of segsNow){ ctx.fillStyle = c; ctx.fillText(t, x, y0 + HDR / 2 + 1); x += ctx.measureText(t).width; } }
       else { ctx.fillStyle = headCol; ctx.fillText(headTxt, 16 + nameW, y0 + HDR / 2 + 1); }
+      ctx.restore();
     };
-    const drawExtra = () => { if (!extra) return; const w0 = ctx.measureText(headTxt).width; ctx.fillStyle = extra.col; ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); };
+    const drawExtra = () => { if (!extra) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip(); const w0 = ctx.measureText(headTxt).width; ctx.fillStyle = extra.col; ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); ctx.restore(); };
     if (folded){ drawHead(); drawExtra(); return; }
     // 오른쪽 축 값과 제목줄의 현재 값
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = T.mute;
-    if (yt.length){ for (const v of yt){ const yy = Y(v); if (yy < top2 + 4 || yy > bot2 - 2) continue; ctx.fillText(fmt(v), cw + 4, yy); } }
+    if (noAxis){}
+    else if (yt.length){ for (const v of yt){ const yy = Y(v); if (yy < top2 + 4 || yy > bot2 - 2) continue; ctx.fillText(fmt(v), cw + 4, yy); } }
     else { ctx.fillText(fmt(hi2), cw + 4, top2 + 7); ctx.fillText(fmt(lo2), cw + 4, bot2 - 5); }
     // 제목줄: 커서가 차트·지표 위에 있으면 그 봉의 값, 밖이면 최신 값
     drawHead(); drawExtra();
@@ -1763,6 +2095,7 @@ cv.addEventListener('pointerdown', e => {
     try { cv.setPointerCapture(e.pointerId); } catch (_){}
     const i = panes.findIndex(p => p.id === hp.id);
     if (hp.act === 'fold'){ panes[i].open = !panes[i].open; savePanes(); redraw(); return; }
+    if (hp.act === 'del'){ removePane(hp.id); return; }
     if (hp.act === 'up' || hp.act === 'down'){
       const j = hp.act === 'up' ? i - 1 : i + 1; [panes[i], panes[j]] = [panes[j], panes[i]]; savePanes(); redraw(); return;
     }
@@ -1863,10 +2196,65 @@ ST.spot = store.get('btcSpot') === '1'; $('spotOn').checked = ST.spot;   // 선�
 $('spotOn').addEventListener('change', e => { ST.spot = e.target.checked; store.set('btcSpot', ST.spot ? '1' : '0'); depthCache = null; redraw(); });
 ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq;   // 청산 매물대 (기본 켜짐)
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
-ST.ichi = store.get('btcIchi') === '1'; $('ichiOn').checked = ST.ichi;   // 일목균형표 (기본 꺼짐)
-$('ichiOn').addEventListener('change', e => { ST.ichi = e.target.checked; store.set('btcIchi', ST.ichi ? '1' : '0'); redraw(); });
-ST.bb = store.get('btcBB') === '1'; $('bbOn').checked = ST.bb;   // 볼린저밴드 (기본 꺼짐)
-$('bbOn').addEventListener('change', e => { ST.bb = e.target.checked; store.set('btcBB', ST.bb ? '1' : '0'); redraw(); });
+// ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
+const dlg = $('indDlg');
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+function buildMenu(){
+  const prms = (k, d) => (d.prm || []).map((q, j) => { const [nm, , mn, mx, st = 1] = q, v = indP(k)[j];
+    return `<label class="prm">${d.cols ? `<i class="sw" style="background:${d.cols[j]}"></i>` : ''}<span>${escH(nm)}</span><input type="number" inputmode="decimal" data-k="${k}" data-j="${j}" min="${mn}" max="${mx}" step="${st}" value="${v ? v : mn === 0 ? '' : v}" aria-label="${escH(d.full + ' ' + nm)}"></label>`; }).join('');
+  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : ''}</div>`;
+  $('indBody').innerHTML =
+    `<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
+    `<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
+    `<h5>화면</h5>${row('book', 'book', { full:'호가창', desc:'오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요' }, ST.book)}`;
+}
+function syncMenu(){ if (!dlg.hidden) buildMenu(); }
+function openInd(){ buildMenu(); dlg.hidden = false; hideMenu(); $('indDone').focus({ preventScroll:true }); }
+function closeInd(){ if (dlg.hidden) return; dlg.hidden = true; $('indBtn').focus({ preventScroll:true }); }
+$('indBtn').addEventListener('click', openInd);
+$('indClose').addEventListener('click', closeInd);
+$('indDone').addEventListener('click', closeInd);
+dlg.addEventListener('click', e => { if (e.target === dlg) closeInd(); });   // 바깥 어두운 곳을 누르면 닫힘
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInd(); });
+$('indRec').addEventListener('click', () => { setRecommended(); buildMenu(); depthCache = null; redraw(); toast('추천 화면으로 맞췄어요'); });
+$('indBody').addEventListener('change', e => {
+  const t = e.target, k = t.dataset.k;
+  if (t.type === 'checkbox'){
+    const g = t.dataset.grp;
+    if (g === 'ov'){ IND.on[k] = t.checked; saveInd(); }
+    else if (g === 'sub'){ const i = panes.findIndex(p => p.id === k);
+      if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0) panes.splice(i, 1);
+      savePanes(); }
+    else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; }
+    redraw(); return;
+  }
+  if (t.type === 'number') applyPrm(t, true);
+});
+$('indBody').addEventListener('input', e => { if (e.target.type === 'number') applyPrm(e.target, false); });
+// 기간 입력: 치는 동안에도 범위 안 값이면 바로 반영, 입력을 마치면(엔터·다른 곳 누름) 범위 밖·빈칸을 고쳐서 칸에도 표시
+function applyPrm(t, final){
+  const k = t.dataset.k, j = +t.dataset.j, [, def, mn] = prmDef(k)[j];
+  const raw = t.value.trim().replace(',', '.');
+  let v = raw === '' ? (mn === 0 ? 0 : NaN) : +raw;
+  if (!isFinite(v)){ if (!final) return; v = def; }
+  v = clampPrm(k, j, v);
+  if (final) t.value = v ? v : mn === 0 ? '' : v;
+  if (IND.p[k][j] === v) return;
+  IND.p[k][j] = v; saveInd(); redraw();
+}
+// 아래 패널 빼기 (× 버튼) + 몇 초 동안 되돌리기
+function removePane(id){
+  const i = panes.findIndex(p => p.id === id); if (i < 0) return;
+  const was = panes[i]; panes.splice(i, 1); savePanes(); syncMenu(); redraw();
+  toast(`${paneName(id)} 패널을 뺐어요`, '되돌리기', () => { if (!panes.some(p => p.id === id)){ panes.splice(Math.min(i, panes.length), 0, was); savePanes(); syncMenu(); redraw(); } });
+}
+let toastT = 0;
+function toast(msg, act, fn){
+  const el = $('toast'); el.textContent = '';
+  const sp = document.createElement('span'); sp.textContent = msg; el.append(sp);
+  if (act){ const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.addEventListener('click', () => { el.hidden = true; fn(); }); el.append(b); }
+  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 5000);
+}
 ST.liqNum = store.get('btcLiqNum') !== '0'; $('liqNumOn').checked = ST.liqNum;   // 실제 청산 금액 (기본 켜짐)
 $('liqNumOn').addEventListener('change', e => { ST.liqNum = e.target.checked; store.set('btcLiqNum', ST.liqNum ? '1' : '0'); redraw(); });
 ST.tri = store.get('btcTri') !== '0'; $('triOn').checked = ST.tri;   // 실제 청산 삼각형 (기본 켜짐)
@@ -1922,7 +2310,7 @@ $('theme').addEventListener('change', e => { ST.theme = e.target.checked ? 'ligh
 // 설정 초기화: 모든 선택을 기본값으로
 $('reset').addEventListener('click', () => {
   // 다크/라이트 모드, 설명 접기·펼치기는 유지
-  panes = PANE_DEF(); savePanes();
+  setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
   ST.bucket = 0; $('bucket').value = '0';
   ST.range = 0; $('range').value = '0';
   ST.minQty = 0; $('minQty').value = '0';
@@ -1931,8 +2319,6 @@ $('reset').addEventListener('click', () => {
   ST.tri = true; $('triOn').checked = true; store.set('btcTri', '1');
   ST.liqNum = true; $('liqNumOn').checked = true; store.set('btcLiqNum', '1');
   ST.liq = true; $('liqOn').checked = true; store.set('btcLiq', '1');
-  ST.ichi = false; $('ichiOn').checked = false; store.set('btcIchi', '0');
-  ST.bb = false; $('bbOn').checked = false; store.set('btcBB', '0');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
   ST.dur = 900; ST.durUp = false; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
