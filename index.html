@@ -1135,41 +1135,31 @@ function render(){
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
       const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
       const minN = Math.max(1, Math.ceil(MINH / hb));   // 라벨 하나 높이 이하로 비어 있으면 같은 띠로 봄
+      // 라벨은 오른쪽 끝(라벨 자리)에 실제로 그려진 띠만 셈: 차트를 과거로 옮겼을 때 그 뒤에 생긴 추정치는 화면 오른쪽에 띠가 없으니 제외
+      const xrL = cw - axW - 12, vu = new Map();
+      for (const o of arr){ let v = 0; for (const e of o.es) if (xT(e.t) <= xrL) v += e.usd; if (v > 0) vu.set(o.side + o.k, v); }
+      const vuOf = (side, k) => vu.get(side + k) || 0;
       const groups = [];
       for (const side of ['L', 'S']){
-        const ks = arr.filter(o => o.side === side && o.u > 0).map(o => o.k).sort((a, b) => a - b);
-        const uOf = k => (act.get(side + k) || { u:0 }).u;
+        const ks = arr.filter(o => o.side === side && vuOf(side, o.k) > 0).map(o => o.k).sort((a, b) => a - b);
+        const uOf = k => vuOf(side, k);
         const split = (a, b) => {   // [a, b] 칸 묶음 → 라벨 묶음들
           const n = b - a + 1;
-          if (n < minN * 2){ groups.push({ side, a, b, run }); return; }
+          if (n < minN * 2){ groups.push({ side, a, b }); return; }
           let cut = -1, cu = Infinity;   // 양쪽이 모두 minN칸 이상 남는 자리 중 물량이 가장 적은 칸 경계
           for (let k = a + minN - 1; k <= b - minN; k++){ const v = uOf(k) + uOf(k + 1); if (v < cu){ cu = v; cut = k; } }
-          if (n < minN * 3 && cu > 0.35 * Math.max(...Array.from({ length:n }, (_, i) => uOf(a + i))) * 2){ groups.push({ side, a, b, run }); return; }   // 짧은데 뚜렷한 골짜기가 없으면 하나로
+          if (n < minN * 3 && cu > 0.35 * Math.max(...Array.from({ length:n }, (_, i) => uOf(a + i))) * 2){ groups.push({ side, a, b }); return; }   // 짧은데 뚜렷한 골짜기가 없으면 하나로
           split(a, cut); split(cut + 1, b);
         };
-        let st = null, prev = null, run = 0;
+        let st = null, prev = null;
         for (const k of ks){
           if (st == null){ st = prev = k; continue; }
-          if (k - prev - 1 <= minN) prev = k; else { split(st, prev); run++; st = prev = k; }
+          if (k - prev - 1 <= minN) prev = k; else { split(st, prev); st = prev = k; }
         }
         if (st != null) split(st, prev);
       }
-      for (const g of groups){ g.su = 0; for (let k = g.a; k <= g.b; k++) g.su += (act.get(g.side + k) || { u:0 }).u; }
-      {   // 띠 양 끝(또는 띠 전체)이 가장 큰 묶음의 10%도 안 되면 라벨 없이 둠. 큰 묶음 사이에 낀 작은 묶음은 남겨서 진한 띠 중간이 비지 않게
-        const big = Math.max(0, ...groups.map(g => g.su)) * 0.1, keep = [];
-        for (const side of ['L', 'S']){
-          const byRun = new Map();
-          for (const g of groups) if (g.side === side){ if (!byRun.has(g.run)) byRun.set(g.run, []); byRun.get(g.run).push(g); }
-          for (const rg of byRun.values()){
-            rg.sort((p, q) => p.a - q.a); let i = 0, j = rg.length - 1;
-            while (i <= j && rg[i].su < big) i++;
-            while (j >= i && rg[j].su < big) j--;
-            for (let k = i; k <= j; k++) keep.push(rg[k]);
-          }
-        }
-        groups.length = 0; groups.push(...keep);
-      }
       for (const g of groups){
+        g.su = 0; for (let k = g.a; k <= g.b; k++) g.su += vuOf(g.side, k);
         // 묶음이 라벨보다 낮으면(짧은 띠) 가운데 기준으로 위아래를 넓혀 범위를 보여 줌
         const need = Math.max(0, minN - (g.b - g.a + 1)); g.a -= Math.floor(need / 2); g.b += Math.ceil(need / 2);
       }
