@@ -935,6 +935,7 @@ function render(){
     ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
     ctx.fillStyle = T.mute; ctx.fillText(fp(p), cw - 4, yy - 7);
   }
+  const axW = ctx.measureText(fp(hi)).width;   // 차트 안 오른쪽 가격 눈금 글자 폭 (청산 라벨이 그 바로 왼쪽에서 끝나게)
   ctx.strokeStyle = T.line; ctx.beginPath(); ctx.moveTo(cw + .5, 0); ctx.lineTo(cw + .5, H); ctx.stroke();
 
   const plotW = plotW0, slot = plotW / ST.n; viewSlot = slot; const _s = slot, bw = Math.max(1 / dpr, _s * 0.7), off = ST.n - (vis.length - ex) + frac;
@@ -1132,6 +1133,9 @@ function render(){
       }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
+      // 캔들 자리 (라벨이 캔들을 가리지 않게): 오른쪽 절반의 보이는 캔들 고가~저가
+      const cBoxes = [];
+      vis.forEach((c, i) => { const xc = xOf(i); if (xc > cw * 0.4 && xc < cw) cBoxes.push([xc - Math.max(bw, 1) / 2 - 2, xc + Math.max(bw, 1) / 2 + 2, y(c.h) - 2, y(c.l) + 2]); });
       const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
       const minN = Math.max(1, Math.ceil(MINH / hb));   // 라벨 하나 높이 이하로 비어 있으면 같은 띠로 봄
       const groups = [];
@@ -1170,9 +1174,14 @@ function render(){
         const t = `청산 ${g.side === 'L' ? '롱' : '숏'} ${fp(g.a * B)}-${fp((g.b + 1) * B)}  ${fu(g.su)}`;
         const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
-        const tw = ctx.measureText(t).width, xr = cw * 0.83, x = Math.max(2, xr - tw - 8);   // 가로 83% 지점에서 끝나게
-        const b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
-        if (hit(x, xr, b0, b1)) continue;
+        const tw = ctx.measureText(t).width, b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
+        // 오른쪽 빈 공간(가격 눈금 바로 왼쪽)에서 끝나게. 최근 캔들과 겹치면 캔들 왼쪽으로 비켜 감
+        let xr = cw - axW - 12, x = xr - tw - 8;
+        for (let g2 = 0; g2 < 8; g2++){
+          const cb = cBoxes.find(q => x < q[1] && xr > q[0] && b0 < q[3] && b1 > q[2]); if (!cb) break;
+          xr = cb[0] - 3; x = xr - tw - 8;
+        }
+        if (x < 2 || hit(x, xr, b0, b1)) continue;
         boxes.push([x, xr, b0, b1]);
         L.push(() => {
           ctx.textAlign = 'left'; ctx.font = font;
