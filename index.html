@@ -1131,8 +1131,8 @@ function render(){
         if (r > 0.75 && !SPR){ ctx.fillStyle = col(o.side, 1, 1.2); ctx.fillRect(o.x0, y0, cw - o.x0, 1); ctx.fillRect(o.x0, y0 + h - 1, cw - o.x0, 1); }
       }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
-      // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(15px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
-      const MINH = 15, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
+      // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
+      const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
       const minN = Math.max(1, Math.ceil(MINH / hb));   // 라벨 하나 높이 이하로 비어 있으면 같은 띠로 봄
       const groups = [];
       for (const side of ['L', 'S']){
@@ -1165,10 +1165,10 @@ function render(){
         const yA = y((g.b + 1) * B), yB = y(g.a * B);   // 묶음의 위·아래 끝
         if (yB < top || yA > bot) continue;
         const r = g.su / gMax, gh = yB - yA;
-        const fs = Math.max(9, Math.min(Math.round(9 + 7 * r), Math.floor(gh - 4), 16));
+        const fs = Math.max(10, Math.min(Math.round(10 + 6 * r), Math.floor(gh - 4), 16));   // 작은 라벨도 10px 이상
         const ym = Math.max(top + fs / 2 + 3, Math.min(bot - fs / 2 - 3, (Math.max(yA, top) + Math.min(yB, bot)) / 2));
         const t = `청산 ${g.side === 'L' ? '롱' : '숏'} ${fp(g.a * B)}-${fp((g.b + 1) * B)}  ${fu(g.su)}`;
-        const font = `${r > .6 ? 700 : 500} ${fs}px sans-serif`;
+        const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
         const tw = ctx.measureText(t).width, xr = cw * 0.83, x = Math.max(2, xr - tw - 8);   // 가로 83% 지점에서 끝나게
         const b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
