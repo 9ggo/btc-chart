@@ -1223,7 +1223,7 @@ function render(){
     let drawn = [], volCols = null, drawnS = null;   // 실제로 그린 선의 꼭짓점(화면 좌표) / 거래량 막대 — 커서 점을 그래프 위에 정확히 얹는 데 씀
     const line = (pts, col, w = 1.3) => {   // pts: [x, v]
       // 같은 픽셀 칸에 여러 점이 몰리면 처음·최저·최고·마지막만 이어서, 꼭짓점(고점·저점)이 빠지지 않게 → 채우기·다이버전스 선과 정확히 맞음
-      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let started = false, buf = [], bx = null; drawn = [];
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); let started = false, buf = [], bx = null; drawn = [];
       const put = (x, yy) => { if (!started){ ctx.moveTo(x, yy); started = true; } else ctx.lineTo(x, yy); drawn.push([x, yy]); };
       const flush = () => {
         if (!buf.length) return;
@@ -1238,7 +1238,7 @@ function render(){
         if (c !== bx){ flush(); bx = c; }
         buf.push([x, Y(v)]);
       }
-      flush(); ctx.stroke(); ctx.lineWidth = 1;
+      flush(); ctx.stroke(); ctx.lineWidth = 1; ctx.lineJoin = 'miter';
     };
     if (pn.id === 'vol'){
       // 거래량: 캔들 색, 1px보다 촘촘하면 같은 칸끼리 합침
@@ -1258,12 +1258,15 @@ function render(){
     } else if (pn.id === 'rsi'){
       // RSI 14 (와일더 방식), 보이는 구간 앞쪽 500개로 미리 계산해 시작값을 안정화
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length, warm = Math.max(1, startI - 500);
-      let ag = 0, al = 0, n0 = 0; const pts = [], rArr = [];
-      for (let i = warm; i < endI; i++){
+      // 다이버전스는 화면 가장자리에서도 같은 결과가 나오게 보이는 구간 앞뒤(앞 65봉, 뒤 5봉)까지 계산
+      const endG = Math.min(candles.length, endI + 5);
+      let ag = 0, al = 0, n0 = 0; const pts = [], rArr = [], rG = new Map();
+      for (let i = warm; i < endG; i++){
         const d = candles[i].c - candles[i - 1].c, g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
         if (n0 < 14){ ag += g / 14; al += l / 14; n0++; }
         else { ag = (ag * 13 + g) / 14; al = (al * 13 + l) / 14; }
-        if (i >= startI && n0 >= 14){ const r = al === 0 ? 100 : 100 - 100 / (1 + ag / al); pts.push([xOf(i - startI), r]); rArr[i - startI] = r; }
+        if (n0 >= 14 && i >= startI - 65){ const r = al === 0 ? 100 : 100 - 100 / (1 + ag / al); rG.set(i, r);
+          if (i >= startI && i < endI){ pts.push([xOf(i - startI), r]); rArr[i - startI] = r; } }
       }
       lo2 = 0; hi2 = 100; grid();
       ctx.setLineDash([3, 3]); ctx.strokeStyle = T.mute; ctx.globalAlpha = .6;
@@ -1284,37 +1287,36 @@ function render(){
       }
       line(pts, '#8e5bd6');
       // 다이버전스 (일반형): RSI 저점·고점(좌우 5봉 기준)을 이전 것과 비교. 첫 시점이 30 아래(상승)·70 위(하락)일 때만. 가격은 더 낮은 저점인데 RSI는 더 높은 저점 → 상승, 가격은 더 높은 고점인데 RSI는 더 낮은 고점 → 하락
-      { const LB = 5, MINR = 5, MAXR = 60, n = vis.length, lowP = [], highP = [];
-        const isPiv = (i, high) => { const v = rArr[i]; if (v == null) return false;
-          for (let k = 1; k <= LB; k++){ const a = rArr[i - k], b = rArr[i + k]; if (a == null || b == null) return false;
+      { const LB = 5, MINR = 5, MAXR = 60, lowP = [], highP = [], L = endG, X = g => xOf(g - startI);
+        const isPiv = (g, high) => { const v = rG.get(g); if (v == null) return false;
+          for (let k = 1; k <= LB; k++){ const a = rG.get(g - k), b = rG.get(g + k); if (a == null || b == null) return false;
             if (high ? (a > v || b >= v) : (a < v || b <= v)) return false; } return true; };
-        for (let i = LB; i < n - LB; i++){ if (isPiv(i, false)) lowP.push(i); if (isPiv(i, true)) highP.push(i); }
+        for (let g = startI - 60; g < L - LB; g++){ if (isPiv(g, false)) lowP.push(g); if (isPiv(g, true)) highP.push(g); }
         const divs = [];
         // 선분 끝 동그라미 (확인 중인 끝은 속이 빈 동그라미)
         const dot = (x, yy, col, hollow) => { ctx.beginPath(); ctx.arc(x, yy, 2.6, 0, Math.PI * 2); if (hollow){ ctx.fillStyle = T.bg || '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke(); ctx.lineWidth = 1; } else { ctx.fillStyle = col; ctx.fill(); } };
-        for (let k = 1; k < lowP.length; k++){ const q = lowP[k - 1], p = lowP[k]; if (p - q >= MINR && p - q <= MAXR && rArr[q] < 30 && rArr[p] > rArr[q] && vis[p].l < vis[q].l) divs.push([q, p, true]); }
-        for (let k = 1; k < highP.length; k++){ const q = highP[k - 1], p = highP[k]; if (p - q >= MINR && p - q <= MAXR && rArr[q] > 70 && rArr[p] < rArr[q] && vis[p].h > vis[q].h) divs.push([q, p, false]); }
+        for (let k = 1; k < lowP.length; k++){ const q = lowP[k - 1], p = lowP[k]; if (p >= startI && q < endI && p - q >= MINR && p - q <= MAXR && rG.get(q) < 30 && rG.get(p) > rG.get(q) && candles[p].l < candles[q].l) divs.push([q, p, true]); }
+        for (let k = 1; k < highP.length; k++){ const q = highP[k - 1], p = highP[k]; if (p >= startI && q < endI && p - q >= MINR && p - q <= MAXR && rG.get(q) > 70 && rG.get(p) < rG.get(q) && candles[p].h > candles[q].h) divs.push([q, p, false]); }
         // 확인 중: 최근 5봉 안의 고점·저점 후보(왼쪽 5봉은 확인됨, 오른쪽은 지금까지 넘지 않음)를 이전 확정 고점·저점과 비교해 점선으로. 오른쪽 5봉이 채워지면 확정, 넘어서면 사라짐
-        const live = n && vis[n - 1].t === candles[candles.length - 1].t;
-        if (live) for (const high of [false, true]){
+        if (L === candles.length && endI >= L - LB) for (const high of [false, true]){
           const P = high ? highP : lowP, q = P[P.length - 1]; if (q == null) continue;
           let best = -1;
-          for (let i = Math.max(LB, n - LB); i <= n - 2; i++){
-            const v = rArr[i]; if (v == null) continue; let ok = true;
-            for (let k = 1; k <= LB && ok; k++){ const a = rArr[i - k]; if (a == null || (high ? a > v : a < v)) ok = false; }
-            for (let k = i + 1; k < n && ok; k++){ const b = rArr[k]; if (b == null || (high ? b >= v : b <= v)) ok = false; }
+          for (let i = L - LB; i <= L - 2; i++){
+            const v = rG.get(i); if (v == null) continue; let ok = true;
+            for (let k = 1; k <= LB && ok; k++){ const a = rG.get(i - k); if (a == null || (high ? a > v : a < v)) ok = false; }
+            for (let k = i + 1; k < L && ok; k++){ const b = rG.get(k); if (b == null || (high ? b >= v : b <= v)) ok = false; }
             if (ok) best = i;
           }
           if (best < 0 || best - q < MINR || best - q > MAXR) continue;
-          const okDiv = high ? (rArr[q] > 70 && rArr[best] < rArr[q] && vis[best].h > vis[q].h) : (rArr[q] < 30 && rArr[best] > rArr[q] && vis[best].l < vis[q].l);
+          const okDiv = high ? (rG.get(q) > 70 && rG.get(best) < rG.get(q) && candles[best].h > candles[q].h) : (rG.get(q) < 30 && rG.get(best) > rG.get(q) && candles[best].l < candles[q].l);
           if (!okDiv) continue;
           const col = high ? '#e5322d' : '#0f9d58';
-          ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(xOf(q), Y(rArr[q])); ctx.lineTo(xOf(best), Y(rArr[best])); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
-          dot(xOf(q), Y(rArr[q]), col); dot(xOf(best), Y(rArr[best]), col, true);
-          extra = { txt:`${high ? '하락' : '상승'} 다이버전스 확인 중 ${n - 1 - best}/${LB}봉`, col };
+          ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(q), Y(rG.get(q))); ctx.lineTo(X(best), Y(rG.get(best))); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+          dot(X(q), Y(rG.get(q)), col); dot(X(best), Y(rG.get(best)), col, true);
+          extra = { txt:`${high ? '하락' : '상승'} 다이버전스 확인 중 ${L - 1 - best}/${LB}봉`, col };
         }
         for (const [q, p, bull] of divs){
-          const col = bull ? '#0f9d58' : '#e5322d', x1 = xOf(q), y1 = Y(rArr[q]), x2 = xOf(p), y2 = Y(rArr[p]);
+          const col = bull ? '#0f9d58' : '#e5322d', x1 = X(q), y1 = Y(rG.get(q)), x2 = X(p), y2 = Y(rG.get(p));
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineWidth = 1;
           dot(x1, y1, col); dot(x2, y2, col);
         }
