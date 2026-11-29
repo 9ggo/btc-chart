@@ -1709,7 +1709,9 @@ const posOf = e => { const r = cv.getBoundingClientRect(); return { x:e.clientX 
 // (cx, cy) 지점을 고정점으로 확대·축소. ft = 시간축 배율, fp = 가격축 배율 (1보다 크면 축소)
 function zoomAt(ft, fp, cx, cy, sync){
   if (ft !== 1){
-    const n0 = ST.nf || ST.n; setN(n0 * ft); const n1 = ST.nf;
+    // 축소 한계: 봉 한 칸이 2px보다 좁아지면(봉이 합쳐져 그려지면) 더 축소하지 않음. 이미 그보다 많으면 늘리지만 않음
+    const n0 = ST.nf || ST.n, nMax = Math.max(n0, Math.floor(viewPlotW / 2));
+    setN(ft > 1 ? Math.min(n0 * ft, nMax) : n0 * ft); const n1 = ST.nf;
     if (sync) fp = n1 / n0;   // 봉 개수가 한계(4~1500)에 걸리면 가격축도 같이 멈춰서 납작해지지 않게
     const pw = viewPlotW, xr = Math.max(0, Math.min(pw, cx));
     ST.xOff = Math.max(0, ST.xOff + (pw - xr) * (n0 - n1) / pw);   // 커서 아래 캔들이 제자리에 남도록
