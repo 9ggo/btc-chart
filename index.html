@@ -132,6 +132,7 @@ footer.folded{display:none}
   <span class="mk" id="mkUsdt">USDT ₩—</span>
     <span class="mk" id="mkEtf" >ETF —</span>
     <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
+    <select id="lang" aria-label="Language" title="Language / 언어"><option value="en">EN</option><option value="ko">한국어</option></select>
     <label class="switch" title="다크 / 라이트"><span style="display:flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><input id="theme" type="checkbox" role="switch" aria-label="라이트 모드"><i></i><span style="display:flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span></label>
   </div>
 </header>
@@ -199,6 +200,36 @@ footer.folded{display:none}
 </footer>
 
 <script>
+// ---------- 언어: 기본 영어, 한국어 선택 (바꾸면 새로고침해서 화면 전체를 그 언어로 다시 만듦) ----------
+const LANG = (() => { try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+const LOC = LANG === 'en' ? 'en-US' : 'ko-KR';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EN = {"지수이동평균 EMA":"Exponential MA (EMA)","최근 가격에 더 무게를 둔 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다":"Average that weights recent prices more. Leave a length blank or 0 to hide that line","기간":"Length","단순이동평균 MA":"Simple MA","최근 N개 봉 종가의 단순 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다":"Plain average of the last N closes. Leave a length blank or 0 to hide that line","볼린저밴드":"Bollinger Bands","평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요":"Average ± standard deviation × multiplier. A tight squeeze often comes before a big move","배수":"Mult","거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요":"Volume-weighted average price. Resets at the same time as CVD","슈퍼트렌드":"Supertrend","ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세":"ATR-based trend line. Green = uptrend, red = downtrend","일목균형표 구름":"Ichimoku Cloud","선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요":"Cloud from Leading Spans A and B, shifted forward by the Base Line length","전환":"Conv","기준":"Base","선행":"Span B","거래량":"Volume","봉마다 거래된 금액":"Dollar volume traded per bar","상승·하락 강도. 70 위 과매수, 30 아래 과매도. 다이버전스 표시":"Strength of up vs. down moves. Above 70 overbought, below 30 oversold. Shows divergences","빠른·느린 EMA의 차이와 시그널선. 막대는 둘의 차이":"Fast EMA − slow EMA with a signal line. Bars show the gap between them","빠른":"Fast","느린":"Slow","시그널":"Signal","스토캐스틱":"Stochastic","최근 고가·저가 범위 안에서 종가의 위치. 80 위 과열, 20 아래 침체":"Where the close sits in the recent high–low range. Above 80 overheated, below 20 oversold","K 평활":"K smooth","스토캐스틱 RSI":"Stochastic RSI","RSI에 스토캐스틱을 한 번 더 적용해 더 민감하게":"Stochastic applied to RSI, for a faster signal","추세의 세기(ADX)와 방향(+DI·−DI). ADX 25 위면 추세장":"Trend strength (ADX) and direction (+DI/−DI). ADX above 25 = trending market","봉 하나의 평균 변동폭(달러). 손절폭 잡을 때 참고":"Average range of one bar in dollars. Handy for sizing stops","오른 봉 거래대금은 더하고 내린 봉은 빼서 누적":"Running total: add volume on up bars, subtract on down bars","거래대금을 반영한 RSI. 80 위 과열, 20 아래 침체":"RSI weighted by dollar volume. Above 80 overheated, below 20 oversold","시장가 매수 − 시장가 매도 누적 (선물·현물)":"Cumulative market buys − market sells (futures and spot)","미결제약정 OI":"Open Interest","아직 정리되지 않은 선물 포지션 총액":"Total value of open futures positions","CB 프리미엄":"Coinbase Premium","코인베이스와 바이낸스 현물의 가격 차이(%)":"Price gap between Coinbase and Binance spot (%)","막대":"Hist","선물":"Futures","현물":"Spot"," 호가 스냅샷 실패: ":" order book snapshot failed: ","캔들 HTTP ":"Candles HTTP ","청산 모델 데이터 실패: ":"Liquidation model data failed: ","체결":"Filled","취소":"Pulled","데이터 불러오는 중…":"Loading data…","분":"m","시간":"h","일":"d","개월":"mo","년":"y","현재로 이동":"Go to now","차트 기본값으로":"Reset chart","자동 (${})":"Auto (${0})","일목 {}   ":"Ichimoku {0}   ","롱":"long","숏":"short","청산 {} {}-{}  {}":"Liq {0} {1}-{2}  {3}","{} ({} 유지)":"{0} (held {1})"," 호가 수신 경계":" book data edge","이동·확대 중 · 두 번 탭/더블클릭으로 현재가 복귀":"Panned/zoomed · double-tap/double-click to return to now","확대 비율 유지 중 · 한 번 더 두 번 탭/더블클릭하면 차트 기본값으로":"Keeping zoom · double-tap/double-click again to reset the chart","{} 봉 불러오는 중…":"Loading {0} candles…","과거 캔들 불러오는 중… ({}개)":"Loading older candles… ({0})","지표 모두 접기":"Collapse all","지표 펼치기":"Expand all","하락":"Bearish","상승":"Bullish","{} 다이버전스 확인 중 {}/{}봉":"{0} divergence confirming {1}/{2} bars","봉이 모자라 계산할 수 없어요":"Not enough bars to calculate","이 구간 기록 없음 (최근 약 30일까지만 제공)":"No data for this range (only the last ~30 days are available)","불러오는 중…":"Loading…","오늘 09시부터":"Since 00:00 UTC","이번 주":"This week","이번 달":"This month","전체":"All","올해":"This year","선물 ":"Futures ","현물 ":"Spot ","{} 선물 {} · 현물 {}":"{0} Futures {1} · Spot {2}","선물 {}":"Futures {0}"," · 현물 {}":" · Spot {0}","봉이 모자라 계산할 수 없어요 (기간을 줄이거나 더 짧은 봉으로)":"Not enough bars to calculate (use a shorter length or a smaller timeframe)","이 시점 기록 없음":"No data at this time","복사됨 ✓":"Copied ✓","시":"O","고":"H","저":"L","종":"C","전일 종가 ₩{}\n<span class=\"{}\">{}₩{} ({}{}%)</span>":"Prev close ₩{0}\n<span class=\"{1}\">{2}₩{3} ({4}{5}%)</span>","그리기 오류: ":"Render error: ","<h5>메인 차트</h5>{}":"<h5>Main chart</h5>{0}","<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>{}":"<h5>Lower panes<small>Added at the bottom in the order you check them. You can also remove one with × on its title bar</small></h5>{0}","호가창":"Order book","오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요":"Order book depth and wall labels on the right. Turn off for a wider chart","<h5>화면</h5>{}":"<h5>Display</h5>{0}","추천 화면으로 맞췄어요":"Recommended layout applied","{} 패널을 뺐어요":"{0} pane removed","되돌리기":"Undo","설명 보기":"Show guide","설명 접기":"Hide guide","BTC 선물 매물대 차트":"BTC Futures Order Book & Liquidation Chart","바이낸스 USDⓈ-M 선물 BTCUSDT 무기한 계약":"Binance USDⓈ-M Futures BTCUSDT Perpetual","봉":"Interval","봉 개수":"Bars","지금 화면에 보이는 기간":"Time span currently on screen","≈ 15시간":"≈ 15h","지표":"Indicators","구간":"Bucket","자동":"Auto","추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)":"How widely to spread each estimated liquidation around its price (real leverage and entries vary)","청산 퍼짐":"Liq spread","점":"Point","범위":"Range","최소 규모 $":"Min size $","호가 매물대에 바이낸스 현물 호가도 합쳐서 보여줌 (선물은 항상 포함)":"Add Binance spot orders to the order book depth (futures always included)","현물 호가":"Spot book","추정 청산 매물대(파란·빨간·회색 띠) 표시":"Show estimated liquidation bands (blue, red, gray)","청산 매물대":"Liq bands","실제 청산 삼각형 표시":"Show actual liquidation triangles","청산 ▲▼":"Liq ▲▼","실제 청산 금액 숫자 표시":"Show actual liquidation amounts","청산 금액":"Liq amounts","다크 / 라이트":"Dark / Light","라이트 모드":"Light mode","연결 중…":"Connecting…","닫기":"Close","추천 화면으로":"Recommended layout","완료":"Done","화면 구성":"What you see","진한 초록·빨강 막대":"Solid green/red bars","선물 호가의 매수벽·매도벽입니다.":"Bid and ask walls in the futures order book.","옅은 초록·빨강 막대":"Faint green/red bars","현물 호가의 매수벽·매도벽입니다.":"Bid and ask walls in the spot order book.","파란 띠":"Blue bands","롱 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.":"Prices where long liquidations are estimated to cluster.","빨간 띠":"Red bands","숏 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.":"Prices where short liquidations are estimated to cluster.","회색 띠":"Gray bands","가격이 닿아 소진된 청산 물량입니다. 시간이 지나면 옅어지다 사라집니다.":"Liquidations already hit by price. They fade out over time.","▼ ▲ 삼각형":"▼ ▲ triangles","실제로 체결된 롱(▼)·숏(▲) 청산입니다.":"Actual long (▼) and short (▲) liquidations.","점선·실선 매물벽":"Dashed/solid walls","매수·매도 쪽마다 가장 큰 매물벽 3개입니다. 2분 이상 유지되면 실선과 테두리로 바뀝니다.":"The 3 largest walls on each side. They turn solid with a border after holding for 2 minutes.","유지 시간":"Hold time","매물벽이 유지된 시간입니다. 1분 넘게 버틴 벽에만 표시합니다.":"How long a wall has stayed. Shown only for walls older than 1 minute.","가격이 닿기 전에 사라진 큰 벽입니다.":"A large wall that disappeared before price reached it.","가격이 닿아 실제로 소화된 큰 벽입니다.":"A large wall that was actually eaten by price.","봉마다 거래된 금액입니다.":"Dollar volume traded in each bar.","최근 14개 봉의 상승·하락 강도입니다. 70 위는 과매수, 30 아래는 과매도 구간으로 봅니다.":"Strength of up vs. down moves over the last 14 bars. Above 70 is overbought, below 30 oversold.","아직 정리되지 않은 선물 포지션 총액입니다. 괄호 안 %는 화면 왼쪽 끝 대비 변화율입니다.":"Total value of open futures positions. The % in brackets is the change since the left edge of the screen.","정해진 시각부터 누적한 시장가 매수 − 시장가 매도 금액입니다. 1시간 미만 봉은 매일 오전 9시, 1~4시간 봉은 매주 월요일 9시, 12시간·1일 봉은 매월 1일, 그 이상은 매년 다시 0부터 시작합니다.":"Market buys − market sells accumulated from a reset time. Resets daily at 00:00 UTC for timeframes under 1h, weekly on Monday 00:00 UTC for 1h–4h, monthly for 12h/1d, and yearly for longer ones.","코인베이스와 바이낸스 현물의 가격 차이(%)입니다.":"Price gap between Coinbase and Binance spot (%).","지수이동평균·단순이동평균선입니다. 왼쪽 위에 기간과 값이 나옵니다. 가격이 선 위에 있으면 그 기간의 평균보다 비싸게 거래되는 중입니다.":"Exponential and simple moving averages. Lengths and values appear at the top left. Price above a line means it trades above that period's average.","평균선 ± 표준편차×배수입니다. 주황 점선은 평균선입니다. 밴드가 좁아지면 곧 큰 움직임이 올 가능성이 높고(방향은 알려주지 않음), 강한 추세에서는 가격이 밴드를 따라 붙어 갑니다.":"Average ± standard deviation × multiplier; the orange dashed line is the average. A tight squeeze often comes before a big move (direction unknown), and in strong trends price rides along a band.","거래량을 가중한 평균 가격입니다. CVD와 같은 시각에 다시 시작합니다.":"Volume-weighted average price. Resets at the same time as CVD.","ATR(평균 변동폭)로 만든 추세선입니다. 초록은 상승 추세, 빨강은 하락 추세이며, 종가가 선을 넘으면 색이 바뀝니다.":"Trend line built from ATR (average range). Green is an uptrend, red a downtrend; it flips when a close crosses the line.","일목 구름":"Ichimoku Cloud","선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그립니다. 초록은 양운, 빨강은 음운입니다. 가격이 구름 위면 강세, 아래면 약세, 구름 속은 방향이 불분명한 구간으로 봅니다.":"Cloud from Leading Spans A and B, drawn ahead by the Base Line length. Green is bullish, red bearish. Price above the cloud is strong, below is weak, inside is undecided.","빠른 EMA − 느린 EMA(파랑)와 그 시그널선(주황)입니다. 막대는 둘의 차이로, 옅어지면 힘이 줄고 있다는 뜻입니다.":"Fast EMA − slow EMA (blue) and its signal line (orange). Bars show the gap; faded bars mean momentum is fading.","스토캐스틱 · Stoch RSI":"Stochastic · Stoch RSI","최근 고가·저가 범위 안에서 지금 값의 위치(0~100)입니다. 80 위는 과열, 20 아래는 침체로 봅니다. Stoch RSI는 RSI에 한 번 더 적용해 더 민감합니다.":"Where the current value sits in the recent high–low range (0–100). Above 80 is overheated, below 20 oversold. Stoch RSI applies it to RSI for a faster signal.","ADX는 추세의 세기, +DI(초록)·−DI(빨강)는 방향입니다. ADX가 25 위면 추세장, 아래면 횡보장으로 봅니다.":"ADX is trend strength; +DI (green) and −DI (red) show direction. ADX above 25 means trending, below means ranging.","봉 하나의 평균 변동폭(달러)입니다. 괄호 안은 가격 대비 비율입니다.":"Average range of one bar in dollars. The bracket shows it as % of price.","오른 봉의 거래대금은 더하고 내린 봉은 빼서 누적한 값입니다. 가격보다 먼저 방향을 바꾸는지 봅니다.":"Running total adding volume on up bars and subtracting it on down bars. Watch whether it turns before price does.","거래대금을 반영한 RSI입니다. 80 위는 과열, 20 아래는 침체로 봅니다.":"RSI weighted by dollar volume. Above 80 is overheated, below 20 oversold.","미국 비트코인 현물 ETF 전체의 최근 거래일 순유입(+)·유출(−)입니다.":"Net inflow (+) / outflow (−) of all US spot Bitcoin ETFs on the latest trading day.","호가 수신 경계":"Book data edge","확인된 호가 범위의 끝입니다. 가격이 움직일수록 넓어집니다.":"Edge of the order book range received so far. It widens as price moves.","조작 방법":"Controls","캔들 하나의 시간 길이입니다.":"Time length of one candle.","화면에 보이는 캔들 수입니다. 옆의 ≈ 시간은 지금 화면에 보이는 기간입니다.":"Number of candles on screen. The ≈ value next to it is the time span shown.","매물대와 청산 띠를 묶는 가격 폭입니다. 자동은 확대 정도에 맞춰 바뀝니다.":"Price step used to group order book levels and liquidation bands. Auto follows the zoom level.","추정 청산을 가격 앞뒤로 퍼뜨려 그리는 폭입니다. 점은 추정 가격 한 곳에만 그립니다.":"How widely each estimated liquidation is spread around its price. Point draws it at a single price.","현재가 위아래로 최소한 보여줄 가격 폭입니다. 자동은 보이는 캔들에 맞춥니다.":"Minimum price range shown around the current price. Auto fits the visible candles.","최소 규모":"Min size","입력한 금액보다 작은 매물벽은 숨깁니다.":"Hides walls smaller than this amount.","켜면 바이낸스 현물 호가를 선물 호가에 합쳐 보여줍니다.":"Adds Binance spot orders to the futures order book.","끄면 추정 청산 띠를 숨깁니다.":"Hides the estimated liquidation bands.","ƒx 지표":"ƒx Indicators","메인 차트 지표와 아래 패널 지표를 켜고 끄고, 기간을 바꿉니다. 오른쪽 호가창도 여기서 끄고 켭니다. \"추천 화면으로\"는 EMA 20·50·200, 거래량·RSI·MACD·CVD·OI 패널, 호가창 켜기로 맞춥니다.":"Turn main-chart and lower-pane indicators on or off and change their lengths. The order book on the right is toggled here too. \"Recommended layout\" sets EMA 20/50/200, the Volume/RSI/MACD/CVD/OI panes, and the order book on.","패널 ▲ ▼ · 접기 · ×":"Pane ▲ ▼ · collapse · ×","아래 패널의 순서를 바꾸고, 접고(값은 제목줄에 계속 나옴), 뺍니다. 뺀 직후 아래 알림에서 되돌릴 수 있고, 지표 메뉴에서 다시 넣을 수 있습니다.":"Reorder, collapse (values stay on the title bar) or remove lower panes. Undo from the notice right after removing, or add it back from the Indicators menu.","실제 청산 삼각형을 켜고 끕니다.":"Toggles the actual liquidation triangles.","실제 청산 금액 숫자를 켜고 끕니다.":"Toggles the actual liquidation amounts.","가격표 +":"Price tag +","십자선 오른쪽 끝 가격표의 + 를 누르면 그 가격이 복사됩니다. + 위에 마우스가 있는 동안은 차트가 위아래로 움직이지 않습니다.":"Click + on the crosshair price tag to copy that price. The chart won't move up or down while the mouse is over +.","휠":"Wheel","커서 위치를 기준으로 시간축을 확대·축소합니다.":"Zooms the time axis around the cursor.","Ctrl + 휠":"Ctrl + wheel","가격축만 확대·축소합니다.":"Zooms the price axis only.","더블클릭":"Double-click","차트의 비율을 유지한 채 현재가로 돌아옵니다. 한 번 더 하면 차트 기본값으로 돌아갑니다.":"Returns to the current price while keeping the zoom. Do it again to reset the chart.","우클릭":"Right-click","\"현재로 이동\"은 확대 비율을 유지한 채 최신 캔들로, \"차트 기본값으로\"는 봉 개수·가격축·구간·범위·최소 규모를 기본값으로 되돌립니다.":"\"Go to now\" jumps to the latest candle keeping the zoom; \"Reset chart\" restores bars, price axis, bucket, range and min size to defaults.","이 사이트는 바이낸스·업비트·빗썸·코인베이스의 공개 데이터와 Farside Investors의 ETF 집계를 보여주는 참고용 도구이며 투자 조언이 아닙니다. 청산 매물대는 추정치이고, ETF 수치는 집계 시점에 따라 늦거나 바뀔 수 있습니다. Join OKX·Join Gate는 레퍼럴 링크입니다.":""};
+const tr = s => LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s;
+// 템플릿 문자열: `청산 ${a} ${b}` → 키 '청산 {} {}' 를 찾아 영어 문장의 {0} {1} 자리에 값을 넣음 (어순이 달라도 됨)
+const TT = (strs, ...v) => {
+  const k = strs.join('{}');
+  if (LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, k)) return EN[k].replace(/\{(\d+)\}/g, (_, i) => v[+i]);
+  let o = strs[0]; for (let i = 0; i < v.length; i++) o += v[i] + strs[i + 1]; return o;
+};
+// 페이지의 고정 글자(HTML): 글자 조각·title·aria-label을 사전에서 찾아 바꿈
+(function localizeHtml(){
+  document.documentElement.lang = LANG;
+  if (LANG !== 'en') return;
+  document.title = tr(document.title);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes){
+    const raw = n.nodeValue, t = raw.trim(); if (!t || !/[가-힣]/.test(t)) continue;
+    const e = tr(t);
+    if (e === '' ){ const nx = n.nextSibling; if (nx && nx.nodeName === 'BR') nx.remove(); n.remove(); continue; }   // 영어일 땐 한국어 문단만 지움 (면책 문구는 영어 문단이 따로 있음)
+    n.nodeValue = raw.replace(t, e);
+  }
+  for (const el of document.querySelectorAll('[title],[aria-label],[placeholder]')) for (const a of ['title', 'aria-label', 'placeholder']){ const v = el.getAttribute(a); if (v && /[가-힣]/.test(v)) el.setAttribute(a, tr(v)); }
+  const md = document.querySelector('meta[name="description"]'); if (md) md.content = tr(md.content);
+})();
+{ const ls = document.getElementById('lang'); ls.value = LANG; ls.addEventListener('change', () => { try { localStorage.setItem('btcLang', ls.value); } catch (e){} location.reload(); }); }
+
 {
 const SYM = 'BTCUSDT', sym = 'btcusdt';
 const FAPI = 'https://fapi.binance.com';
@@ -211,26 +242,26 @@ let autoHalf = 0, autoBucket = 0;
 // ---------- 지표 정의: 메인 차트(오버레이) · 아래 패널(보조 지표) ----------
 // prm: [이름, 기본값, 최소, 최대, 간격(없으면 1)]   cols: 선마다 색   h: 패널 기본 높이
 const OV_DEF = {
-  ema:  { full:'지수이동평균 EMA', desc:'최근 가격에 더 무게를 둔 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다', prm:[['기간', 20, 0, 1000], ['기간', 50, 0, 1000], ['기간', 200, 0, 1000]], cols:['#e8a317', '#2f80ed', '#a23cc9'] },
-  sma:  { full:'단순이동평균 MA', desc:'최근 N개 봉 종가의 단순 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다', prm:[['기간', 20, 0, 1000], ['기간', 60, 0, 1000], ['기간', 120, 0, 1000]], cols:['#d9480f', '#0c8599', '#5c940d'] },
-  bb:   { full:'볼린저밴드', desc:'평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요', prm:[['기간', 20, 2, 500], ['배수', 2, 0.5, 5, 0.1]] },
-  vwap: { full:'VWAP', desc:'거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요' },
-  st:   { full:'슈퍼트렌드', desc:'ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세', prm:[['ATR', 10, 1, 200], ['배수', 3, 0.5, 10, 0.1]] },
-  ichi: { full:'일목균형표 구름', desc:'선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요', prm:[['전환', 9, 1, 200], ['기준', 26, 1, 200], ['선행', 52, 2, 400]] },
+  ema:  { full:tr('지수이동평균 EMA'), desc:tr('최근 가격에 더 무게를 둔 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다'), prm:[[tr('기간'), 20, 0, 1000], [tr('기간'), 50, 0, 1000], [tr('기간'), 200, 0, 1000]], cols:['#e8a317', '#2f80ed', '#a23cc9'] },
+  sma:  { full:tr('단순이동평균 MA'), desc:tr('최근 N개 봉 종가의 단순 평균선. 기간을 비우거나 0이면 그 선만 꺼집니다'), prm:[[tr('기간'), 20, 0, 1000], [tr('기간'), 60, 0, 1000], [tr('기간'), 120, 0, 1000]], cols:['#d9480f', '#0c8599', '#5c940d'] },
+  bb:   { full:tr('볼린저밴드'), desc:tr('평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요'), prm:[[tr('기간'), 20, 2, 500], [tr('배수'), 2, 0.5, 5, 0.1]] },
+  vwap: { full:'VWAP', desc:tr('거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요') },
+  st:   { full:tr('슈퍼트렌드'), desc:tr('ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세'), prm:[['ATR', 10, 1, 200], [tr('배수'), 3, 0.5, 10, 0.1]] },
+  ichi: { full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
 const SUB_DEF = {
-  vol:  { full:'거래량', desc:'봉마다 거래된 금액', h:62 },
-  rsi:  { full:'RSI', nm:'RSI', desc:'상승·하락 강도. 70 위 과매수, 30 아래 과매도. 다이버전스 표시', prm:[['기간', 14, 2, 200]], h:77 },
-  macd: { full:'MACD', desc:'빠른·느린 EMA의 차이와 시그널선. 막대는 둘의 차이', prm:[['빠른', 12, 1, 200], ['느린', 26, 2, 400], ['시그널', 9, 1, 200]], h:62 },
-  stoch:{ full:'스토캐스틱', nm:'Stoch', desc:'최근 고가·저가 범위 안에서 종가의 위치. 80 위 과열, 20 아래 침체', prm:[['%K', 14, 1, 200], ['K 평활', 3, 1, 50], ['%D', 3, 1, 50]], h:62 },
-  srsi: { full:'스토캐스틱 RSI', nm:'Stoch RSI', desc:'RSI에 스토캐스틱을 한 번 더 적용해 더 민감하게', prm:[['RSI', 14, 2, 200], ['기간', 14, 1, 200], ['K', 3, 1, 50], ['D', 3, 1, 50]], h:62 },
-  adx:  { full:'ADX · DMI', nm:'ADX', desc:'추세의 세기(ADX)와 방향(+DI·−DI). ADX 25 위면 추세장', prm:[['DI', 14, 1, 200], ['ADX', 14, 1, 200]], h:62 },
-  atr:  { full:'ATR', desc:'봉 하나의 평균 변동폭(달러). 손절폭 잡을 때 참고', prm:[['기간', 14, 1, 200]], h:45 },
-  obv:  { full:'OBV', desc:'오른 봉 거래대금은 더하고 내린 봉은 빼서 누적', h:45 },
-  mfi:  { full:'MFI', desc:'거래대금을 반영한 RSI. 80 위 과열, 20 아래 침체', prm:[['기간', 14, 2, 200]], h:62 },
-  cvd:  { full:'CVD', desc:'시장가 매수 − 시장가 매도 누적 (선물·현물)', h:62 },
-  oi:   { full:'미결제약정 OI', desc:'아직 정리되지 않은 선물 포지션 총액', h:32 },
-  cbp:  { full:'CB 프리미엄', desc:'코인베이스와 바이낸스 현물의 가격 차이(%)', h:32 },
+  vol:  { full:tr('거래량'), desc:tr('봉마다 거래된 금액'), h:62 },
+  rsi:  { full:'RSI', nm:'RSI', desc:tr('상승·하락 강도. 70 위 과매수, 30 아래 과매도. 다이버전스 표시'), prm:[[tr('기간'), 14, 2, 200]], h:77 },
+  macd: { full:'MACD', desc:tr('빠른·느린 EMA의 차이와 시그널선. 막대는 둘의 차이'), prm:[[tr('빠른'), 12, 1, 200], [tr('느린'), 26, 2, 400], [tr('시그널'), 9, 1, 200]], h:62 },
+  stoch:{ full:tr('스토캐스틱'), nm:'Stoch', desc:tr('최근 고가·저가 범위 안에서 종가의 위치. 80 위 과열, 20 아래 침체'), prm:[['%K', 14, 1, 200], [tr('K 평활'), 3, 1, 50], ['%D', 3, 1, 50]], h:62 },
+  srsi: { full:tr('스토캐스틱 RSI'), nm:'Stoch RSI', desc:tr('RSI에 스토캐스틱을 한 번 더 적용해 더 민감하게'), prm:[['RSI', 14, 2, 200], [tr('기간'), 14, 1, 200], ['K', 3, 1, 50], ['D', 3, 1, 50]], h:62 },
+  adx:  { full:'ADX · DMI', nm:'ADX', desc:tr('추세의 세기(ADX)와 방향(+DI·−DI). ADX 25 위면 추세장'), prm:[['DI', 14, 1, 200], ['ADX', 14, 1, 200]], h:62 },
+  atr:  { full:'ATR', desc:tr('봉 하나의 평균 변동폭(달러). 손절폭 잡을 때 참고'), prm:[[tr('기간'), 14, 1, 200]], h:45 },
+  obv:  { full:'OBV', desc:tr('오른 봉 거래대금은 더하고 내린 봉은 빼서 누적'), h:45 },
+  mfi:  { full:'MFI', desc:tr('거래대금을 반영한 RSI. 80 위 과열, 20 아래 침체'), prm:[[tr('기간'), 14, 2, 200]], h:62 },
+  cvd:  { full:'CVD', desc:tr('시장가 매수 − 시장가 매도 누적 (선물·현물)'), h:62 },
+  oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:32 },
+  cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
 // 추천 기본 화면: 추세는 EMA 20·50·200, 아래는 거래량 → 모멘텀(RSI·MACD) → 수급(CVD·OI) 순
 const REC = { ov:{ ema:true }, panes:['vol', 'rsi', 'macd', 'cvd', 'oi'] };
@@ -313,7 +344,7 @@ const SUBC = {
     const sig = TA.ema(m, sg), h = m.map((v, i) => v != null && sig[i] != null ? v - sig[i] : null);
     // 막대 색: 0 위 초록·아래 빨강, 앞 막대보다 작아지면(힘이 줄면) 옅게
     const hc = h.map((v, i) => v == null ? null : v >= 0 ? (h[i - 1] != null && v < h[i - 1] ? 'rgba(38,166,154,.4)' : 'rgba(38,166,154,.85)') : (h[i - 1] != null && v > h[i - 1] ? 'rgba(239,83,80,.4)' : 'rgba(239,83,80,.85)'));
-    return { zero:true, fmt:fPx, hist:{ a:w.cut(h), c:w.cut(hc), nm:'막대' }, lines:[{ a:w.cut(sig), col:'#f08c00', nm:'시그널' }, { a:w.cut(m), col:'#2962ff', nm:'MACD' }] };
+    return { zero:true, fmt:fPx, hist:{ a:w.cut(h), c:w.cut(hc), nm:tr('막대') }, lines:[{ a:w.cut(sig), col:'#f08c00', nm:tr('시그널') }, { a:w.cut(m), col:'#2962ff', nm:'MACD' }] };
   },
   stoch(s, e, [k, sk, d]){
     const w = subWin(s, e, k + sk + d + 10);
@@ -554,7 +585,7 @@ class Book {
       for (const e of b){ this.step(e); if (this.state !== 'live') break; }
       dirty = true;
     } catch (err){
-      setErr((this.kind === 'fut' ? '선물' : '현물') + ' 호가 스냅샷 실패: ' + err.message);
+      setErr((this.kind === 'fut' ? tr('선물') : tr('현물')) + tr(' 호가 스냅샷 실패: ') + err.message);
       this.syncing = false;
       setTimeout(() => this.resync(), 4000);
     }
@@ -609,7 +640,7 @@ function setErr(m){ lastErr = m; dirty = true; }
 /* ---------------- 캔들 ---------------- */
 async function fetchKlines(iv){
   const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${iv === '1y' ? '1M' : iv}&limit=1500`);
-  if (!r.ok) throw new Error('캔들 HTTP ' + r.status);
+  if (!r.ok) throw new Error(tr('캔들 HTTP ') + r.status);
   const a = (await r.json()).map(k => ({ t:k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5], tb:+k[9], qv:+k[7] || +k[5] * +k[4], tq:+k[10] || +k[9] * +k[4] }));
   if (iv === '1y'){ monthStore = a; return toYears(a); }   // 바이낸스에 1년봉이 없어서 월봉을 해마다 합침
   return a;
@@ -761,7 +792,7 @@ async function initLiq(){
     if (oi.length) lastOI = +oi[oi.length - 1].sumOpenInterest;
     if (lastPrice) sweepLiq(lastPrice, lastPrice);
     liqReady = true; dirty = true;
-  } catch (err){ setErr('청산 모델 데이터 실패: ' + err.message); }
+  } catch (err){ setErr(tr('청산 모델 데이터 실패: ') + err.message); }
 }
 async function pollOI(){
   try {
@@ -824,7 +855,7 @@ const fage = o => (o.fromStart ? '≥' : '') + fdur(o.age || 0);
 function addGhost(w, B, P, now){
   const pLo = w.k * B;
   const filled = w.side === 'b' ? P <= pLo + B : P >= pLo;
-  ghosts.push({ pLo, B, peak:w.peak, side:w.side, kind:filled ? '체결' : '취소', t:now, age:now - w.since });
+  ghosts.push({ pLo, B, peak:w.peak, side:w.side, kind:filled ? tr('체결') : tr('취소'), t:now, age:now - w.since });
   if (ghosts.length > 40) ghosts.shift();
 }
 function trackWalls(allRows, B, lo, hi, P, now, mxAll){
@@ -866,7 +897,7 @@ function render(){
   const H = Hc - (ST.book ? 0 : 24);   // 호가창을 끄면 맨 아래 줄은 설명 버튼·시계 자리 (오른쪽 칸이 좁아져서)
   updateStatus();
   if (!candles.length || !lastPrice){
-    ctx.fillStyle = T.mute; ctx.font = '14px sans-serif'; ctx.fillText('데이터 불러오는 중…', 16, 30); return;
+    ctx.fillStyle = T.mute; ctx.font = '14px sans-serif'; ctx.fillText(tr('데이터 불러오는 중…'), 16, 30); return;
   }
   const panelW = ST.book ? Math.round(Math.min(320, Math.max(150, W * 0.36))) : 82;   // 호가창 끄면 가격표·지표 눈금 칸만
   const AX = 18;   // 하단 시간축 높이 (한 줄로 최소화, 연도는 해가 바뀌는 눈금에 붙여 씀)
@@ -881,15 +912,15 @@ function render(){
   const axTop = bot + 4;   // 시간축은 메인 차트 바로 밑, 지표 패널은 그 아래
   { const b = $('toNow');
     { const m = ST.n * IV_MIN[ST.interval], f = (v, u) => (v < 10 ? +v.toFixed(1) : Math.round(v)) + u;   // 보이는 봉 수 × 봉 길이
-      const t = '≈ ' + (m < 60 ? f(m, '분') : m < 2880 ? f(m / 60, '시간') : m < 60 * 24 * 60 ? f(m / 1440, '일') : m < 43830 * 11.5 ? f(m / 43830, '개월') : f(m / 525960, '년'));
+      const t = '≈ ' + (m < 60 ? f(m, tr('분')) : m < 2880 ? f(m / 60, tr('시간')) : m < 60 * 24 * 60 ? f(m / 1440, tr('일')) : m < 43830 * 11.5 ? f(m / 43830, tr('개월')) : f(m / 525960, tr('년')));
       const el = $('durLbl'); if (el.textContent !== t) el.textContent = t; }
     const isDefault = !ST.view && !ST.span && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
     const mode = ST.xOff >= 0.5 ? 'now' : isDefault ? '' : 'reset';
     const show = !!mode;
     if (b.dataset.mode !== mode){
       b.dataset.mode = mode;
-      if (mode === 'now'){ b.innerHTML = ICON_NOW; b.title = '현재로 이동'; b.setAttribute('aria-label', '현재로 이동'); }
-      else if (mode === 'reset'){ b.innerHTML = ICON_RESET; b.title = '차트 기본값으로'; b.setAttribute('aria-label', '차트 기본값으로'); }
+      if (mode === 'now'){ b.innerHTML = ICON_NOW; b.title = tr('현재로 이동'); b.setAttribute('aria-label', tr('현재로 이동')); }
+      else if (mode === 'reset'){ b.innerHTML = ICON_RESET; b.title = tr('차트 기본값으로'); b.setAttribute('aria-label', tr('차트 기본값으로')); }
     }
     if (b.hidden === show) b.hidden = !show;
     if (show){ b.style.right = (panelW + 12) + 'px'; b.style.bottom = (H - bot + 12) + 'px'; } }
@@ -920,7 +951,7 @@ function render(){
   // 자동 구간도 이상적인 값이 지금의 절반 이하·두 배 가까이로 바뀔 때만 교체 (구간 크기가 왔다 갔다 하며 번쩍이는 것 방지)
   { const ideal = (hi - lo) / 110; if (!autoBucket || ideal > autoBucket * 1.5 || ideal < autoBucket * 0.6) autoBucket = nice(ideal); }
   const autoB = autoBucket, B = ST.bucket || autoB;
-  { const a = $('autoOpt'), txt = `자동 ($${autoB})`; if (a.textContent !== txt) a.textContent = txt; }
+  { const a = $('autoOpt'), txt = TT`자동 ($${autoB})`; if (a.textContent !== txt) a.textContent = txt; }
   const dec = B < 1 ? 2 : B % 1 ? 1 : 0;
   const fp = x => x.toLocaleString('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec });
 
@@ -996,7 +1027,7 @@ function render(){
         const cu = lc ? '#0a8f5a' : '#22c07a', cd = lc ? '#d32f2f' : '#ff5c5c';
         ovs.push({ lines:[{ a:up, col:cu, w:1.6 }, { a:dn, col:cd, w:1.6 }], leg:[[[`ST ${p} ${m} `, dLi === 1 ? cu : cd], [(vLi == null ? '—' : fpx(vLi)) + '   ', T.inkS]]] });
       } else if (k === 'ichi'){
-        ovs.push({ ichi:true, leg:[[[`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
+        ovs.push({ ichi:true, leg:[[[TT`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
       }
     }
   }
@@ -1043,7 +1074,7 @@ function render(){
         if (dayKey(t) !== dayKey(pt)){ txt = `${d.getMonth() + 1}/${d.getDate()}`; bold = true; }
         else txt = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       } else if (u.kind === 'day'){ txt = `${d.getMonth() + 1}/${d.getDate()}`; bold = d.getMonth() !== pd.getMonth(); }
-      else if (u.kind === 'mon'){ txt = `${d.getMonth() + 1}월`; bold = newYear; }
+      else if (u.kind === 'mon'){ txt = LANG === 'en' ? MON[d.getMonth()] : TT`${d.getMonth() + 1}월`; bold = newYear; }
       else { txt = String(d.getFullYear()); bold = true; }
       const tw = ctx.measureText(txt).width;
       if (x - tw / 2 < lastRight + 8) continue;          // 앞 라벨과 겹치면 건너뜀
@@ -1172,7 +1203,7 @@ function render(){
         const r = g.su / gMax, gh = yB - yA;
         const fs = Math.max(10, Math.min(Math.round(10 + 6 * r), Math.floor(gh - 4), 16));   // 작은 라벨도 10px 이상
         const ym = Math.max(top + fs / 2 + 3, Math.min(bot - fs / 2 - 3, (Math.max(yA, top) + Math.min(yB, bot)) / 2));
-        const t = `청산 ${g.side === 'L' ? '롱' : '숏'} ${fp(g.a * B)}-${fp((g.b + 1) * B)}  ${fu(g.su)}`;
+        const t = TT`청산 ${g.side === 'L' ? tr('롱') : tr('숏')} ${fp(g.a * B)}-${fp((g.b + 1) * B)}  ${fu(g.su)}`;
         const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
         const tw = ctx.measureText(t).width, b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
@@ -1432,25 +1463,25 @@ function render(){
       // 오른쪽 매물벽 라벨과 겹치면 짧게(유지 시간 생략)
       const x0 = cw + 4, amt = `${g.kind} ${fu(g.peak * (g.pLo + g.B / 2))}`;
       const hitWall = w => wallBoxes.some(b => x0 + w + 4 > b[0] && ym + 8 > b[2] && ym - 8 < b[3]);
-      let t = g.age >= SHOW_AGE ? `${amt} (${fdur(g.age)} 유지)` : amt; if (hitWall(ctx.measureText(t).width)) t = amt;   // 1분 넘게 버틴 벽만 유지 시간
+      let t = g.age >= SHOW_AGE ? TT`${amt} (${fdur(g.age)} 유지)` : amt; if (hitWall(ctx.measureText(t).width)) t = amt;   // 1분 넘게 버틴 벽만 유지 시간
       const tw = ctx.measureText(t).width;
       if (overlaps(gPlaced, ym - 8, ym + 8)) continue;
       gPlaced.push([ym - 8, ym + 8]);
       ctx.globalAlpha = Math.max(.35, a);
       ctx.fillStyle = T.lbg; ctx.fillRect(x0 - 2, ym - 8, tw + 6, 16);
-      ctx.fillStyle = g.kind === '취소' ? T.ghost : T.ghostF; ctx.textAlign = 'left';
+      ctx.fillStyle = g.kind === tr('취소') ? T.ghost : T.ghostF; ctx.textAlign = 'left';
       ctx.fillText(t, x0 + 1, ym);
       ctx.globalAlpha = 1;
     }
   });
   // 호가 스냅샷 범위 끝 (이 바깥은 데이터가 불완전)
   ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.setLineDash([2, 3]);
-  for (const [bkx, name] of [[futBook, '선물'], [spotBook, '현물']]){
-    if (!bkx.ready || (name === '선물' ? !ST.fut : !ST.spot)) continue;
+  for (const [bkx, name] of [[futBook, tr('선물')], [spotBook, tr('현물')]]){
+    if (!bkx.ready || (name === tr('선물') ? !ST.fut : !ST.spot)) continue;
     for (const e of [bkx.edgeLo, bkx.edgeHi]){
       if (e <= lo || e >= hi) continue;
       const yy = y(e); ctx.strokeStyle = T.mute; ctx.beginPath(); ctx.moveTo(cw, yy); ctx.lineTo(W, yy); ctx.stroke();
-      ctx.fillStyle = T.mute; ctx.fillText(name + ' 호가 수신 경계', cw + 4, yy + (e < P ? 9 : -9));
+      ctx.fillStyle = T.mute; ctx.fillText(name + tr(' 호가 수신 경계'), cw + 4, yy + (e < P ? 9 : -9));
     }
   }
   ctx.setLineDash([]);
@@ -1460,14 +1491,14 @@ function render(){
   const yp = y(P);
   ctx.strokeStyle = T.price; ctx.lineWidth = ST.theme === 'light' ? 1.6 : 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(W, yp); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
   if (ST.view || ST.span || ST.xOff >= 0.5) L.push(() => {
-    const t = ST.view || ST.xOff >= 0.5 ? '이동·확대 중 · 두 번 탭/더블클릭으로 현재가 복귀' : '확대 비율 유지 중 · 한 번 더 두 번 탭/더블클릭하면 차트 기본값으로';
+    const t = ST.view || ST.xOff >= 0.5 ? tr('이동·확대 중 · 두 번 탭/더블클릭으로 현재가 복귀') : tr('확대 비율 유지 중 · 한 번 더 두 번 탭/더블클릭하면 차트 기본값으로');
     ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right';
     const tw = ctx.measureText(t).width;
     ctx.fillStyle = T.lbg; ctx.fillRect(cw - tw - 66, 4, tw + 10, 18);
     ctx.fillStyle = T.hint; ctx.fillText(t, cw - 61, 13);
   });
   if (loadingIv || loadingOlder) L.push(() => {
-    const t = loadingIv ? `${loadingIv} 봉 불러오는 중…` : `과거 캔들 불러오는 중… (${candles.length.toLocaleString()}개)`;
+    const t = loadingIv ? TT`${loadingIv} 봉 불러오는 중…` : TT`과거 캔들 불러오는 중… (${candles.length.toLocaleString()}개)`;
     ctx.font = '600 12px sans-serif'; ctx.textAlign = 'center';
     const tw = ctx.measureText(t).width;
     ctx.fillStyle = T.lbg; ctx.fillRect(cw / 2 - tw / 2 - 8, 6, tw + 16, 20);
@@ -1485,7 +1516,7 @@ function render(){
   ctx.fillStyle = T.bg; ctx.fillRect(cw, bot, W - cw, axTop + AX - bot); ctx.fillRect(0, axTop + AX, W, H - axTop - AX);   // 시간축(왼쪽)은 이미 그렸으니 남기고 나머지만
   const nf = v => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.abs(v) >= 1e4 ? Math.round(v).toLocaleString() : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1);
   { // 시간축 줄 오른쪽(호가 패널 아래): 지표 전체 접기·펼치기 버튼 — 설명 버튼과 같은 일반 버튼이라 글자 위치가 똑같이 맞음
-    const b = $('foldAllBtn'), t = panes.some(p => p.open) ? '지표 모두 접기' : '지표 펼치기';
+    const b = $('foldAllBtn'), t = panes.some(p => p.open) ? tr('지표 모두 접기') : tr('지표 펼치기');
     if (b.textContent !== t) b.textContent = t;
     const show = panes.length > 0;
     if (b.hidden === show) b.hidden = !show;   // 차트를 처음 그릴 때 자리 잡고 보이게 (지표 패널이 하나도 없으면 숨김)
@@ -1634,7 +1665,7 @@ function render(){
           const col = high ? '#e5322d' : '#0f9d58';
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(q), Y(rG.get(q))); ctx.lineTo(X(best), Y(rG.get(best))); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
           dot(X(q), Y(rG.get(q)), col); dot(X(best), Y(rG.get(best)), col, true);
-          extra = { txt:`${high ? '하락' : '상승'} 다이버전스 확인 중 ${L - 1 - best}/${LB}봉`, col };
+          extra = { txt:TT`${high ? tr('하락') : tr('상승')} 다이버전스 확인 중 ${L - 1 - best}/${LB}봉`, col };
         }
         for (const [q, p, bull] of divs){
           const col = bull ? '#0f9d58' : '#e5322d', x1 = X(q), y1 = Y(rG.get(q)), x2 = X(p), y2 = Y(rG.get(p));
@@ -1642,7 +1673,7 @@ function render(){
           dot(x1, y1, col); dot(x2, y2, col);
         }
       }
-      { const r = at(rArr); info = r != null ? r.toFixed(1) : '봉이 모자라 계산할 수 없어요'; iv = r; if (r == null && !pts.length) noAxis = true; }
+      { const r = at(rArr); info = r != null ? r.toFixed(1) : tr('봉이 모자라 계산할 수 없어요'); iv = r; if (r == null && !pts.length) noAxis = true; }
       vc = v => v == null ? T.ink : v > 70 ? '#e5322d' : v < 30 ? '#0f9d58' : T.ink;   // 과매수 빨강, 과매도 초록
       if (hIdx >= 0 && rArr[hIdx] != null){ hv = rArr[hIdx]; hTxt = hv.toFixed(1); }
       fmt = v => v.toFixed(0);
@@ -1659,7 +1690,7 @@ function render(){
         const b = pts[pts.length - 1][1];
         if (hIdx >= 0){ const ht = vis[hIdx].t + tStep; const pr = oiHist.filter(o => o.t <= ht && o.t >= t0 - tStep * 2); if (pr.length){ hv = pr[pr.length - 1].v; const a0 = pts[0][1]; hTxt = `${fu(hv)} (${hv >= a0 ? '+' : ''}${((hv - a0) / a0 * 100).toFixed(2)}%)`; } else hNone = true; }   // 화면 왼쪽 끝 대비 그 봉까지의 변화율
         const a = pts[0][1]; info = `${fu(b)} (${b >= a ? '+' : ''}${((b - a) / a * 100).toFixed(2)}%)`;
-      } else info = ST.xOff > 0 ? '이 구간 기록 없음 (최근 약 30일까지만 제공)' : '불러오는 중…';
+      } else info = ST.xOff > 0 ? tr('이 구간 기록 없음 (최근 약 30일까지만 제공)') : tr('불러오는 중…');
     } else if (pn.id === 'cbp'){
       // 코인베이스 프리미엄: 봉 마감 시점의 (코인베이스 BTC-USD − 바이낸스 현물 BTCUSDT) / 바이낸스 × 100. 최신 봉은 실시간 값
       const pts = [], arr = [], newest = vis.length && vis[vis.length - 1].t === candles[candles.length - 1].t;
@@ -1684,7 +1715,7 @@ function render(){
         info = fmt(pts[pts.length - 1][1]); iv = pts[pts.length - 1][1];
         vc = v => v == null ? T.ink : v >= 0 ? '#0f9d58' : '#d93025';   // + 초록, − 빨강 (ETF 박스와 같은 색)
         if (hIdx >= 0 && arr[hIdx] != null){ hv = arr[hIdx]; hTxt = fmt(hv); }
-      } else info = '불러오는 중…';
+      } else info = tr('불러오는 중…');
     } else if (pn.id === 'cvd'){
       // CVD 두 줄: 선물(파랑)과 현물(분홍)의 (시장가 매수 − 시장가 매도) 누적
       // 기준 시점 고정: 화면 왼쪽 끝이 아니라 정해진 시각(1h 미만=매일 09시, 1h~4h=매주 월요일 09시, 12h·1d=매월 1일, 1w 이상=매년)부터 누적 → 줌·이동해도 값이 그대로
@@ -1694,7 +1725,7 @@ function render(){
         if (ivm < 60) return d * 864e5;
         if (ivm <= 240) return (d - (d + 3) % 7) * 864e5;
         const D = new Date(t); return ivm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
-      const anchorName = ivm < 60 ? '오늘 09시부터' : ivm <= 240 ? '이번 주' : ivm <= 1440 ? '이번 달' : ST.interval === '1y' ? '전체' : '올해';
+      const anchorName = ivm < 60 ? tr('오늘 09시부터') : ivm <= 240 ? tr('이번 주') : ivm <= 1440 ? tr('이번 달') : ST.interval === '1y' ? tr('전체') : tr('올해');
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length;
       let j = startI; const a0 = anchorOf(candles[startI].t); while (j > 0 && anchorOf(candles[j - 1].t) === a0) j--;
       xsNeedFrom = Math.min(xsNeedFrom, candles[j].t);   // 현물도 기준 시점부터 받아 둠
@@ -1726,9 +1757,9 @@ function render(){
       line(pts, '#1f77d0');
       const sg = v => (v >= 0 ? '+' : '') + fmt(v);
       // 제목줄의 '선물'·'현물' 글자를 각 선의 색으로 → 어느 선인지 바로 알 수 있게
-      const segs = (f, sp) => [['선물 ', '#1f77d0'], [sg(f), T.ink], ...(sp === undefined ? [] : [[' · ', T.mute], ['현물 ', '#d81b60'], [sp == null ? '…' : sg(sp), T.ink]])];
-      { const v = at(cArr), vs = sArr.length ? at(sArr) : null; info = `${anchorName} 선물 ${sg(v)} · 현물 ${vs == null ? '…' : sg(vs)}`; iSegs = [[anchorName + ' ', T.mute], ...segs(v, vs)]; }
-      if (hIdx >= 0 && cArr[hIdx] != null){ hv = cArr[hIdx]; hTxt = `선물 ${sg(hv)}` + (sArr[hIdx] != null ? ` · 현물 ${sg(sArr[hIdx])}` : ''); hSegs = segs(hv, sArr[hIdx] != null ? sArr[hIdx] : undefined); }
+      const segs = (f, sp) => [[tr('선물 '), '#1f77d0'], [sg(f), T.ink], ...(sp === undefined ? [] : [[' · ', T.mute], [tr('현물 '), '#d81b60'], [sp == null ? '…' : sg(sp), T.ink]])];
+      { const v = at(cArr), vs = sArr.length ? at(sArr) : null; info = TT`${anchorName} 선물 ${sg(v)} · 현물 ${vs == null ? '…' : sg(vs)}`; iSegs = [[anchorName + ' ', T.mute], ...segs(v, vs)]; }
+      if (hIdx >= 0 && cArr[hIdx] != null){ hv = cArr[hIdx]; hTxt = TT`선물 ${sg(hv)}` + (sArr[hIdx] != null ? TT` · 현물 ${sg(sArr[hIdx])}` : ''); hSegs = segs(hv, sArr[hIdx] != null ? sArr[hIdx] : undefined); }
     } else if (SUBC[pn.id]){
       // 보조 지표 공통: 보이는 구간 앞쪽까지 넉넉히 계산해 시작값을 안정화하고, 보이는 봉만 그림
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length;
@@ -1775,14 +1806,14 @@ function render(){
         const v = main.a[i]; if (R.pct && v != null && vis[i]) out.push([` (${(v / vis[i].c * 100).toFixed(2)}%)`, T.mute]);
         return out; };
       const lastI = vis.length - 1;
-      if (!has){ noAxis = true; info = '봉이 모자라 계산할 수 없어요 (기간을 줄이거나 더 짧은 봉으로)'; vc = () => T.mute; }
+      if (!has){ noAxis = true; info = tr('봉이 모자라 계산할 수 없어요 (기간을 줄이거나 더 짧은 봉으로)'); vc = () => T.mute; }
       else {
       iSegs = segsAt(lastI); info = iSegs.map(q => q[0]).join(''); iv = main.a[lastI];
       if (hIdx >= 0 && main.a[hIdx] != null){ hv = main.a[hIdx]; hSegs = segsAt(hIdx); hTxt = hSegs.map(q => q[0]).join(''); }
       }
     }
     ctx.restore();
-    const headTxt = hNone ? '이 시점 기록 없음' : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
+    const headTxt = hNone ? tr('이 시점 기록 없음') : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
@@ -1849,7 +1880,7 @@ function render(){
       ctx.strokeStyle = T.bg; ctx.lineWidth = 1.6; ctx.beginPath();
       ctx.moveTo(bx + PW / 2 - 4, hover.y); ctx.lineTo(bx + PW / 2 + 4, hover.y); ctx.moveTo(bx + PW / 2, hover.y - 4); ctx.lineTo(bx + PW / 2, hover.y + 4); ctx.stroke(); ctx.lineWidth = 1;
       if (Date.now() - copiedAt < 1000){   // 복사됨 표시는 가격표 왼쪽에 따로
-        const ct = '복사됨 ✓', cwid = ctx.measureText(ct).width;
+        const ct = tr('복사됨 ✓'), cwid = ctx.measureText(ct).width;
         ctx.fillStyle = T.hint; ctx.fillRect(bx - cwid - 14, hover.y - 9, cwid + 10, 18); ctx.fillStyle = '#fff'; ctx.fillText(ct, bx - 9, hover.y);
       }
       priceTag = { x0:bx - 2, x1:bx + PW + 1, y0:hover.y - 10, y1:hover.y + 10, val:pv.toFixed(1) };
@@ -1863,7 +1894,7 @@ function render(){
     { // 왼쪽 위: 시가·고가·저가·종가
       const f = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
       const chg = (c.c - c.o) / c.o * 100, col = c.c >= c.o ? '#1a9c8f' : '#e04848';
-      const parts = [['시', f(c.o)], ['고', f(c.h)], ['저', f(c.l)], ['종', f(c.c)], ['', (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%']];
+      const parts = [[tr('시'), f(c.o)], [tr('고'), f(c.h)], [tr('저'), f(c.l)], [tr('종'), f(c.c)], ['', (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%']];
       ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left';
       let x = 10; const yy = top + 12, widths = parts.map(([k, v]) => ctx.measureText(k + ' ' + v).width + 12);
       ctx.fillStyle = T.lbg; ctx.fillRect(4, top + 1, widths.reduce((a, b) => a + b, 0) + 8, 22);
@@ -1878,7 +1909,7 @@ function render(){
 }
 
 function updateStatus(){
-  const el = $('status'), t = new Date().toLocaleTimeString('ko-KR');
+  const el = $('status'), t = new Date().toLocaleTimeString(LOC);
   el.textContent = lastErr ? '⚠ ' + lastErr + ' · ' + t : t;
   el.className = lastErr ? 'err' : '';
 }
@@ -1952,7 +1983,7 @@ function setUsdt(v){
   if (usdtKrw){ usdtFlash = v > usdtKrw ? 'fu' : 'fd'; clearTimeout(usdtFlashTimer); usdtFlashTimer = setTimeout(() => { usdtFlash = ''; drawUsdt(); }, 900); }
   usdtKrw = v; drawUsdt();
 }
-function drawUsdt(){ $('mkUsdt').innerHTML = usdtKrw ? `USDT <b class="${usdtFlash}">₩${usdtKrw.toLocaleString('ko-KR', { maximumFractionDigits:1 })}</b>` : 'USDT ₩—'; if (popFor === 'mkUsdt' && popEl){ const h = POP.mkUsdt(); if (h) popEl.innerHTML = h; } }
+function drawUsdt(){ $('mkUsdt').innerHTML = usdtKrw ? `USDT <b class="${usdtFlash}">₩${usdtKrw.toLocaleString(LOC, { maximumFractionDigits:1 })}</b>` : 'USDT ₩—'; if (popFor === 'mkUsdt' && popEl){ const h = POP.mkUsdt(); if (h) popEl.innerHTML = h; } }
 // 테더 원화: 업비트 웹소켓(브라우저에서 바로 받을 수 있음), 업비트가 30초 넘게 조용하면 빗썸 웹소켓 값 사용
 let upbitAt = 0;
 (function upbit(){
@@ -1987,8 +2018,8 @@ function binanceSpotMid(){   // 바이낸스 현물 호가 중간값 (없으면 
 let etfRecent = [], popEl = null, popFor = '';
 const POP = {
   mkEtf: () => etfRecent.length ? etfRecent.map(r => { const [, m, d] = r.date.split('-'); return `${+m}/${+d} <span class="${r.total >= 0 ? 'up' : 'dn'}">${r.total >= 0 ? '+' : '-'}${Math.round(Math.abs(r.total))}M</span>`; }).join('\n') : '',
-  mkUsdt: () => { if (!usdtKrw || !usdtPrev) return ''; const d = usdtKrw - usdtPrev, c = d > 0 ? 'kup' : d < 0 ? 'kdn' : '', f = v => v.toLocaleString('ko-KR', { maximumFractionDigits:1 });
-    return `전일 종가 ₩${f(usdtPrev)}\n<span class="${c}">${d > 0 ? '+' : d < 0 ? '-' : ''}₩${f(Math.abs(d))} (${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(d / usdtPrev * 100).toFixed(2)}%)</span>`; },
+  mkUsdt: () => { if (!usdtKrw || !usdtPrev) return ''; const d = usdtKrw - usdtPrev, c = d > 0 ? 'kup' : d < 0 ? 'kdn' : '', f = v => v.toLocaleString(LOC, { maximumFractionDigits:1 });
+    return TT`전일 종가 ₩${f(usdtPrev)}\n<span class="${c}">${d > 0 ? '+' : d < 0 ? '-' : ''}₩${f(Math.abs(d))} (${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(d / usdtPrev * 100).toFixed(2)}%)</span>`; },
 };
 function showPop(id){
   if (popEl){ popEl.remove(); popEl = null; popFor = ''; }
@@ -2029,7 +2060,7 @@ let lastDraw = 0;
 let drawErr = '';
 function safeRender(){
   try { render(); if (drawErr){ drawErr = ''; } }
-  catch (e){ const m = (e && e.message) || String(e), at = ((e && e.stack) || '').split('\n')[1] || ''; if (drawErr !== m){ drawErr = m; console.error(e); } lastErr = '그리기 오류: ' + m + ' ' + (at.match(/:(\d+):\d+\)?$/) ? '@' + at.match(/:(\d+):\d+\)?$/)[1] : ''); }
+  catch (e){ const m = (e && e.message) || String(e), at = ((e && e.stack) || '').split('\n')[1] || ''; if (drawErr !== m){ drawErr = m; console.error(e); } lastErr = tr('그리기 오류: ') + m + ' ' + (at.match(/:(\d+):\d+\)?$/) ? '@' + at.match(/:(\d+):\d+\)?$/)[1] : ''); }
 }
 function tick(ts){
   requestAnimationFrame(tick);
@@ -2236,9 +2267,9 @@ function buildMenu(){
     return `<label class="prm">${d.cols ? `<i class="sw" style="background:${d.cols[j]}"></i>` : ''}<span>${escH(nm)}</span><input type="number" inputmode="decimal" data-k="${k}" data-j="${j}" min="${mn}" max="${mx}" step="${st}" value="${v ? v : mn === 0 ? '' : v}" aria-label="${escH(d.full + ' ' + nm)}"></label>`; }).join('');
   const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : ''}</div>`;
   $('indBody').innerHTML =
-    `<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
-    `<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
-    `<h5>화면</h5>${row('book', 'book', { full:'호가창', desc:'오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요' }, ST.book)}`;
+    TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
+    TT`<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
+    TT`<h5>화면</h5>${row('book', 'book', { full:tr('호가창'), desc:tr('오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요') }, ST.book)}`;
 }
 function syncMenu(){ if (!dlg.hidden) buildMenu(); }
 function openInd(){ buildMenu(); dlg.hidden = false; hideMenu(); $('indDone').focus({ preventScroll:true }); }
@@ -2248,7 +2279,7 @@ $('indClose').addEventListener('click', closeInd);
 $('indDone').addEventListener('click', closeInd);
 dlg.addEventListener('click', e => { if (e.target === dlg) closeInd(); });   // 바깥 어두운 곳을 누르면 닫힘
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInd(); });
-$('indRec').addEventListener('click', () => { setRecommended(); buildMenu(); depthCache = null; redraw(); toast('추천 화면으로 맞췄어요'); });
+$('indRec').addEventListener('click', () => { setRecommended(); buildMenu(); depthCache = null; redraw(); toast(tr('추천 화면으로 맞췄어요')); });
 $('indBody').addEventListener('change', e => {
   const t = e.target, k = t.dataset.k;
   if (t.type === 'checkbox'){
@@ -2278,7 +2309,7 @@ function applyPrm(t, final){
 function removePane(id){
   const i = panes.findIndex(p => p.id === id); if (i < 0) return;
   const was = panes[i]; panes.splice(i, 1); savePanes(); syncMenu(); redraw();
-  toast(`${paneName(id)} 패널을 뺐어요`, '되돌리기', () => { if (!panes.some(p => p.id === id)){ panes.splice(Math.min(i, panes.length), 0, was); savePanes(); syncMenu(); redraw(); } });
+  toast(TT`${paneName(id)} 패널을 뺐어요`, tr('되돌리기'), () => { if (!panes.some(p => p.id === id)){ panes.splice(Math.min(i, panes.length), 0, was); savePanes(); syncMenu(); redraw(); } });
 }
 let toastT = 0;
 function toast(msg, act, fn){
@@ -2294,7 +2325,7 @@ $('triOn').addEventListener('change', e => { ST.tri = e.target.checked; store.se
 ST.theme = store.get('btcTheme') === 'dark' ? 'dark' : 'light';   // 기본은 라이트 모드
 applyLook();
 // 하단 설명 접기/펼치기 (기억)
-function setFold(f){ $('foot').classList.toggle('folded', f); $('legendBtn').textContent = f ? '설명 보기' : '설명 접기'; dirty = true; }
+function setFold(f){ $('foot').classList.toggle('folded', f); $('legendBtn').textContent = f ? tr('설명 보기') : tr('설명 접기'); dirty = true; }
 setFold(store.get('btcFold') === '1');
 $('foldAllBtn').addEventListener('click', foldAll);
 $('legendBtn').addEventListener('click', () => { const f = !$('foot').classList.contains('folded'); store.set('btcFold', f ? '1' : '0'); setFold(f); });
