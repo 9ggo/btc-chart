@@ -1847,7 +1847,7 @@ function render(){
       const dot = (yy, col) => { ctx.beginPath(); ctx.arc(hx, yy, 3, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.beginPath(); ctx.arc(hx, yy, 2.2, 0, 7); ctx.fillStyle = col; ctx.fill(); };
       const yAt = d => { if (!d.length) return null; if (hx <= d[0][0]) return hx < d[0][0] - 2 ? null : d[0][1]; if (hx >= d[d.length - 1][0]) return d[d.length - 1][1]; for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2) return y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); } return null; };
       if (drawnM && drawnM.length) for (const m of drawnM){ const yy = yAt(m.d); if (yy != null) dot(yy, T.inkS); }   // 보조 지표: 선마다 점 (검정/흰색)
-      else dot(vy, T.inkS);
+      else if (!(volCols && volCols.length)) dot(vy, T.inkS);   // 거래량 막대에는 점 없음
       if (drawnS && drawnS.length){   // CVD 현물 선 위에도 점
         const d = drawnS; let sy = d[0][1];
         if (hx >= d[d.length - 1][0]) sy = d[d.length - 1][1];
