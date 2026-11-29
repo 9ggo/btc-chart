@@ -196,7 +196,7 @@ async function loadOI(iv){
     dirty = true;
   } catch (e){}
 }
-let viewSpan = 1, viewPh = 1, viewSlot = 1, viewTop = 8, viewCW = 0, viewPlotW = 1, viewLo = 0, viewHi = 1;
+let viewGrp = { gBase:0, grpK:1, slot:1, x0:0 }, viewSpan = 1, viewPh = 1, viewSlot = 1, viewTop = 8, viewCW = 0, viewPlotW = 1, viewLo = 0, viewHi = 1;
 const THEMES = {
   dark:  { bg:'#0d1117', grid:'#1c2128', mute:'#a3adb8', line:'#30363d', lbg:'rgba(13,17,23,.85)', ink:'#9da7b3', inkS:'#e6edf3',
            bidS:'#5df2c6', askS:'#ff8a80', bidLn:'93,242,198', askLn:'255,138,128', mark:'#ffffff', sumTxt:'#ffd27a', sumLn:'#ffb000',
@@ -756,6 +756,9 @@ function render(){
 
   const plotW = plotW0, slot = plotW / ST.n; viewSlot = slot; const _s = slot, bw = Math.max(1, _s * 0.7), off = ST.n - (vis.length - ex) + frac;
   const xOf = i => (off + i) * slot + slot / 2;
+  // 봉이 촘촘할 때 묶는 단위: 전체 캔들 번호 기준 2의 거듭제곱 개씩 → 살짝 확대·축소해도 묶음이 바뀌지 않아 자글거리지 않음
+  const gBase = endIdx + ex - vis.length, grpK = slot >= 2 ? 1 : 2 ** Math.ceil(Math.log2(2 / slot)), grpOf = i => Math.floor((gBase + i) / grpK);
+  viewGrp = { gBase, grpK, slot, x0:xOf(0) };
   const tStep = vis.length > 1 ? vis[1].t - vis[0].t : 60000, t0 = vis[0].t;
   xsNeedFrom = t0;
   const xT = t => Math.max(0, Math.min(cw, (off + (t - t0) / tStep) * slot));   // 시각 → x
@@ -953,13 +956,15 @@ function render(){
   if (slot >= 2) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
   else {
     // 캔들이 1px보다 촘촘하면 같은 픽셀 칸에 들어가는 캔들을 하나로 합쳐 그림 (수만 개도 가볍게)
-    let col = null, cx = -1;
+    let col = null, gk = null, xa = 0, xb = 0;
+    const gw = Math.max(1, grpK * slot * 0.7), out = () => { if (col) drawCandle((xa + xb) / 2, col, gw); };
     vis.forEach((c, i) => {
-      const px = Math.floor(xOf(i) / 2) * 2;
-      if (px !== cx){ if (col) drawCandle(cx + 1, col, 1.5); cx = px; col = { o:c.o, h:c.h, l:c.l, c:c.c }; }
+      const k = grpOf(i), x = xOf(i);
+      if (k !== gk){ out(); gk = k; xa = x; col = { o:c.o, h:c.h, l:c.l, c:c.c }; }
       else { if (c.h > col.h) col.h = c.h; if (c.l < col.l) col.l = c.l; col.c = c.c; }
+      xb = x;
     });
-    if (col) drawCandle(cx + 1, col, 1.5);
+    out();
   }
   ctx.restore();
 
@@ -1234,7 +1239,7 @@ function render(){
       };
       for (const [x0, v] of pts){
         if (v == null){ flush(); started = false; bx = null; continue; }
-        const x = Math.min(cw, x0), c = Math.floor(x);
+        const x = Math.min(cw, x0), c = viewGrp.grpK > 1 ? Math.floor((Math.round((x0 - viewGrp.x0) / viewGrp.slot) + viewGrp.gBase) / viewGrp.grpK) : Math.floor(x);
         if (c !== bx){ flush(); bx = c; }
         buf.push([x, Y(v)]);
       }
@@ -1246,9 +1251,9 @@ function render(){
       vis.forEach((c, i) => {
         const x = xOf(i); if (x < -2 || x - bw / 2 > cw) return;
         if (slot >= 2) cols.push({ x, v:c.qv, up:c.c >= c.o, w:bw });
-        else { const px = Math.floor(x / 2) * 2, lc = cols[cols.length - 1];
-          if (lc && lc.px === px){ lc.v += c.qv; lc.net += c.c >= c.o ? c.qv : -c.qv; lc.up = lc.net >= 0; }
-          else cols.push({ px, x:px + 1, v:c.qv, net:c.c >= c.o ? c.qv : -c.qv, up:c.c >= c.o, w:1.5 }); }
+        else { const k = grpOf(i), lc = cols[cols.length - 1];
+          if (lc && lc.k === k){ lc.v += c.qv; lc.net += c.c >= c.o ? c.qv : -c.qv; lc.up = lc.net >= 0; lc.x = (lc.xa + x) / 2; }
+          else cols.push({ k, xa:x, x, v:c.qv, net:c.c >= c.o ? c.qv : -c.qv, up:c.c >= c.o, w:Math.max(1, grpK * slot * 0.7) }); }
       });
       lo2 = 0; hi2 = Math.max(1e-9, ...cols.map(c => c.v)); grid();
       for (const c of cols){ ctx.fillStyle = c.up ? 'rgba(38,166,154,.6)' : 'rgba(239,83,80,.6)'; const yy = Y(c.v); ctx.fillRect(c.x - c.w / 2, yy, Math.min(c.w, cw - (c.x - c.w / 2)), bot2 - yy); }
