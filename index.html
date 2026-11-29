@@ -1135,9 +1135,9 @@ function render(){
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
       const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
       const minN = Math.max(1, Math.ceil(MINH / hb));   // 라벨 하나 높이 이하로 비어 있으면 같은 띠로 봄
-      // 라벨은 오른쪽 끝(라벨 자리)에 실제로 그려진 띠만 셈: 차트를 과거로 옮겼을 때 그 뒤에 생긴 추정치는 화면 오른쪽에 띠가 없으니 제외
-      const xrL = cw - axW - 12, vu = new Map();
-      for (const o of arr){ let v = 0; for (const e of o.es) if (xT(e.t) <= xrL) v += e.usd; if (v > 0) vu.set(o.side + o.k, v); }
+      // 라벨은 화면에 조금이라도 보이는 띠만 셈: 차트를 과거로 옮겼을 때 화면 오른쪽 끝보다 뒤에 생긴 추정치는 띠가 안 보이니 제외
+      const vu = new Map();
+      for (const o of arr){ let v = 0; for (const e of o.es) if (xT(e.t) < cw - 1) v += e.usd; if (v > 0) vu.set(o.side + o.k, v); }
       const vuOf = (side, k) => vu.get(side + k) || 0;
       const groups = [];
       for (const side of ['L', 'S']){
