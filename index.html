@@ -998,8 +998,12 @@ function render(){
   const tStep = vis.length > 1 ? vis[1].t - vis[0].t : 60000, t0 = vis[0].t;
   xsNeedFrom = t0;
   const xT = t => Math.max(0, Math.min(cw, (off + (t - t0) / tStep) * slot));   // 시각 → x
-  viewX2T = x => t0 + Math.round((x - slot / 2) / slot - off) * tStep;   // 화면 x → 가장 가까운 봉의 시각
-  viewT2X = t => (off + (t - t0) / tStep) * slot + slot / 2;              // 봉 시각 → 그 봉 가운데 x
+  // 작도·측정의 시각 ↔ x: 봉 간격을 일정하다고 가정하지 않고 실제 캔들 순서로 (월봉처럼 간격이 들쭉날쭉해도, 봉을 바꿔도 같은 시각 자리에)
+  const i0 = Math.max(0, endIdx - ST.n - (frac > 0 ? 1 : 0)), cN = candles.length;
+  const cIdx = t => { let a = 0, b = cN - 1; if (t <= candles[0].t) return (t - candles[0].t) / tStep; if (t >= candles[b].t) return b + (t - candles[b].t) / tStep;
+    while (b - a > 1){ const m = (a + b) >> 1; if (candles[m].t <= t) a = m; else b = m; } return a + (t - candles[a].t) / (candles[b].t - candles[a].t); };
+  viewX2T = x => { const k = Math.round((x - slot / 2) / slot - off) + i0; return k < 0 ? candles[0].t + k * tStep : k >= cN ? candles[cN - 1].t + (k - cN + 1) * tStep : candles[k].t; };   // 화면 x → 가장 가까운 봉의 시각
+  viewT2X = t => (off + cIdx(t) - i0) * slot + slot / 2;              // 시각 → x (봉 시각이면 그 봉 가운데)
   const hIdx = hover && hover.x >= 0 && hover.x <= cw ? Math.max(0, Math.min(vis.length - 1, Math.round((hover.x - slot / 2) / slot - off))) : -1;
   // ---------- 메인 차트 지표: 값을 먼저 계산하고 왼쪽 위 범례 자리를 잡아 둠 (청산 라벨·금액이 범례를 피해 감). 선은 캔들 바로 뒤에 그림 ----------
   const gV0 = endIdx + ex - vis.length, gV1 = endIdx + ex, nV = vis.length;   // 보이는 봉의 전체 캔들 번호 범위
@@ -2340,8 +2344,12 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
   }
   return null;
 }
+let pendTap = null;   // 터치: 작도를 탭하면 손을 뗄 때 선택 (누르자마자 잡지 않음 → 차트를 밀다가 작도가 딸려 오지 않게)
 cv.addEventListener('pointerdown', e => {
   const pp = posOf(e);
+  if (dMove && e.pointerType === 'touch' && e.pointerId !== dMove.pid){   // 작도를 끄는 중에 두 번째 손가락이 닿으면: 작도는 원래 자리로, 두 손가락 확대·축소로 넘김
+    drawSel.pts = dMove.orig; ptrs.set(dMove.pid, dMove.lp || { x:dMove.x, y:dMove.y }); dMove = null; redraw();
+  }
   const inMain = pp.x >= 0 && pp.x <= viewCW && pp.y >= viewTop && pp.y <= viewTop + viewPh;
   const yP = (yy, t) => t < 0 ? viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo) : magnetP(yy, t);
   if (measure && measure.st && e.button === 0){   // 측정: 등장 상태면 이번 클릭이 시작점, 끝점이 따라오는 중이면 이번 클릭으로 확정
@@ -2371,12 +2379,13 @@ cv.addEventListener('pointerdown', e => {
     const topHit = drawHit(pp.x, pp.y), above = topHit && draws.indexOf(topHit) > draws.indexOf(drawSel);   // 선택한 것보다 나중에 그린 작도가 그 자리에 있으면 그쪽이 먼저
     if (drawSel && !drawSel.lock && !above){
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map(q => [viewT2X(q.t), Yv(q.p)]);
-      let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= 8);
+      let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= (e.pointerType === 'touch' ? 16 : 8));   // 손가락은 동그라미를 넉넉하게
    // 평행선 양 끝 손잡이 = 폭
       if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(drawSel.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
     }
     const hit = drawHit(pp.x, pp.y);
-    if (hit && hit.k === 'channel' && !hit.lock){   // 채널의 평행선(세 번째 클릭으로 생긴 선)을 잡고 끌면 위치 이동 대신 폭 조절
+    const touch = e.pointerType === 'touch', grab = hit && (!touch || hit === drawSel);   // 터치는 이미 선택한 작도만 끌 수 있음
+    if (grab && hit.k === 'channel' && !hit.lock){   // 채널의 평행선(세 번째 클릭으로 생긴 선)을 잡고 끌면 위치 이동 대신 폭 조절
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, [, , c, d] = hit.pts, a = [viewT2X(c.t), Yv(c.p)], b = [viewT2X(d.t), Yv(d.p)];
       const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((pp.x - a[0]) * dx + (pp.y - a[1]) * dy) / L2)) : 0;
       if (Math.hypot(pp.x - a[0] - u * dx, pp.y - a[1] - u * dy) < 6){
@@ -2385,11 +2394,12 @@ cv.addEventListener('pointerdown', e => {
       }
     }
     // 잡은 지점의 작도 위 가격(선이면 선 위의 정확한 가격) → 옮길 때 이 지점이 자석 자리에 정확히 붙게
-    if (hit){
+    if (grab){
       const gt = viewX2T(pp.x), [ga, gb] = hit.pts;
       const gp = hit.k === 'hline' ? ga.p : (hit.k === 'trend' || hit.k === 'ray' || hit.k === 'channel') && gb && gb.t !== ga.t ? ga.p + (gb.p - ga.p) * (gt - ga.t) / (gb.t - ga.t) : yP(pp.y, -1);
       drawSel = hit; dMove = { pid:e.pointerId, x:pp.x, y:pp.y, t0:gt, p0:yP(pp.y, -1), gp, orig:JSON.parse(JSON.stringify(hit.pts)), moved:false }; try { cv.setPointerCapture(e.pointerId); } catch (_){} redraw(); return; }
-    if (drawSel){ drawSel = null; redraw(); }
+    if (touch) pendTap = { pid:e.pointerId, sel:hit || null };   // 터치: 선택·해제는 손을 뗄 때 (밀거나 확대하면 그대로)
+    else if (drawSel){ drawSel = null; redraw(); }
   }
   // 십자선 오른쪽 가격표를 누르면 그 가격(쉼표 없는 숫자)을 복사
   if (ptrs.size === 0 && priceTag && pp.x >= priceTag.x0 && pp.x <= priceTag.x1 && pp.y >= priceTag.y0 && pp.y <= priceTag.y1){
@@ -2442,7 +2452,7 @@ cv.addEventListener('pointermove', e => {
     redraw(); return;
   }
   if (dMove && e.pointerId === dMove.pid){   // 선택한 작도 옮기기 (봉 단위로)
-    const p = posOf(e); if (Math.hypot(p.x - dMove.x, p.y - dMove.y) > 3) dMove.moved = true;
+    const p = posOf(e); dMove.lp = p; if (Math.hypot(p.x - dMove.x, p.y - dMove.y) > (e.pointerType === 'touch' ? 8 : 3)) dMove.moved = true;   // 손가락은 살짝 떨리므로 8px 넘게 움직여야 이동
     if (dMove.moved && dMove.handle != null){   // 손잡이: 그 점만 (자석 적용)
       const x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y)), t = viewX2T(x);
       const m = magnetTP(x, yy);
@@ -2534,14 +2544,15 @@ function endPtr(e){
   }
   ptrs.delete(e.pointerId);
   if (drag && drag.timer) clearTimeout(drag.timer);
-  if (drag && drag.cross){ drag = null; return; }   // 십자선 모드에서 손을 떼면 그 자리에 십자선 유지
-  if (pinch){ if (ptrs.size < 2){ pinch = null; drag = null; lastTap.t = 0; } return; }
+  if (drag && drag.cross){ drag = null; pendTap = null; return; }   // 십자선 모드에서 손을 떼면 그 자리에 십자선 유지
+  if (pinch){ pendTap = null; if (ptrs.size < 2){ pinch = null; drag = null; lastTap.t = 0; } return; }
   if (drag && !drag.moved && e.type === 'pointerup' && e.pointerType !== 'mouse'){   // 마우스는 dblclick 이벤트가 따로 처리
     const now = Date.now();
     if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30){ resetView(); lastTap.t = 0; }
     else { lastTap = { t:now, x:e.clientX, y:e.clientY }; const p = posOf(e); hover = p.x <= viewCW ? p : null; redraw(); }   // 터치: 탭한 곳 정보 표시
+    if (pendTap && pendTap.pid === e.pointerId){ drawSel = pendTap.sel; redraw(); }
   }
-  drag = null;
+  pendTap = null; drag = null;
 }
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; freezeY = null; redraw(); } });
 cv.addEventListener('pointerup', endPtr);
