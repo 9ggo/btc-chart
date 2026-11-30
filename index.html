@@ -2403,7 +2403,9 @@ cv.addEventListener('pointermove', e => {
       const x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y)), t = viewX2T(x);
       const m = magnetTP(x, yy);
       if (dMove.handle === 'par'){   // 평행선 폭: 두 점을 같은 만큼 위아래로 (자석이 붙으면 잡은 지점이 그 가격에 정확히)
-        const dp = m.snap ? m.p - dMove.gp : (viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo)) - dMove.p0;
+        // 커서의 가로 위치까지 반영: 원래 평행선의 '커서 시각' 가격과 커서 가격의 차이만큼 → 선이 늘 십자선을 지남
+        const [, , c, d] = dMove.orig, lineAt = t => d.t === c.t ? c.p : c.p + (d.p - c.p) * (t - c.t) / (d.t - c.t);
+        const dp = m.snap ? m.p - lineAt(m.t) : (viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo)) - lineAt(viewX2T(x)) - (dMove.p0 - dMove.gp);
         drawSel.pts[2] = { ...dMove.orig[2], p:dMove.orig[2].p + dp }; drawSel.pts[3] = { ...dMove.orig[3], p:dMove.orig[3].p + dp };
       } else if (drawSel.k === 'channel' && drawSel.pts.length === 4){
         // 채널 동그라미: 그 점과 맞은편 선의 짝 점(같은 시각)이 함께 움직여 두 선이 늘 평행 (폭은 그대로, 폭은 평행선을 끌어서)
