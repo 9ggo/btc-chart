@@ -1322,7 +1322,9 @@ function render(){
     const items = [];
     for (const f of forces){
       if (f.t < vis[0].t || f.t >= vis[vis.length - 1].t + step || f.p < lo || f.p > hi) continue;
-      items.push({ i:Math.min(vis.length - 1, Math.floor((f.t - vis[0].t) / step)), long:f.long, p:f.p, usd:f.usd, yy:y(f.p) });
+      const i = Math.min(vis.length - 1, Math.floor((f.t - vis[0].t) / step));
+      if (xOf(i) < cw * 0.35) continue;   // 화면 오른쪽 65%(최근 쪽)만: 예전 기록은 페이지를 열어 둔 때만 띄엄띄엄 있어서 생략
+      items.push({ i, long:f.long, p:f.p, usd:f.usd, yy:y(f.p) });
     }
     // 같은 캔들·같은 방향에서 화면상 16px 안에 붙어 있는 것끼리 묶음 (경계에서 둘로 갈라지지 않게 높이순으로 이어 붙임)
     items.sort((a, b) => a.i - b.i || (a.long === b.long ? 0 : a.long ? -1 : 1) || a.yy - b.yy);
