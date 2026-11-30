@@ -2311,7 +2311,7 @@ function magHover(p){
   if (!(p.x >= 0 && p.x <= viewCW && p.y >= viewTop && p.y <= viewTop + viewPh)) return p;
   const m = magnetTP(p.x, p.y); return { x:viewT2X(m.t), y:viewTop + (viewHi - m.p) / (viewHi - viewLo) * viewPh };   // 십자선이 그 봉·가격으로
 }
-function drawHit(x, yy, withLocked){
+function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스·채널 안쪽 빈 곳은 제외)
   const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
   const dSeg = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (yy - ay) * dy) / L2)) : 0; return Math.hypot(x - ax - u * dx, yy - ay - u * dy); };
   for (let i = draws.length - 1; i >= 0; i--){
@@ -2320,9 +2320,10 @@ function drawHit(x, yy, withLocked){
     if (d.k === 'trend') hit = dSeg(a[0], a[1], b[0], b[1]) < 6;
     else if (d.k === 'ray'){ const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.abs(dx) < 1e-6 ? 1 : ((dx > 0 ? viewCW : 0) - a[0]) / dx; hit = dSeg(a[0], a[1], a[0] + dx * Math.max(1, k), a[1] + dy * Math.max(1, k)) < 6; }
     else if (d.k === 'hline') hit = Math.abs(yy - a[1]) < 6;
+    else if (d.k === 'box' && edgeOnly) hit = dSeg(a[0], a[1], b[0], a[1]) < 6 || dSeg(b[0], a[1], b[0], b[1]) < 6 || dSeg(b[0], b[1], a[0], b[1]) < 6 || dSeg(a[0], b[1], a[0], a[1]) < 6;
     else if (d.k === 'box') hit = x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5 && yy >= Math.min(a[1], b[1]) - 5 && yy <= Math.max(a[1], b[1]) + 5;
     else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map(q => [viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
-      if (!hit && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0])){ const at = (p1, p2) => p1[1] + (p2[1] - p1[1]) * (x - p1[0]) / ((p2[0] - p1[0]) || 1); hit = (yy - at(a, b)) * (yy - at(c, e2)) <= 0; } }
+      if (!hit && !edgeOnly && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0])){ const at = (p1, p2) => p1[1] + (p2[1] - p1[1]) * (x - p1[0]) / ((p2[0] - p1[0]) || 1); hit = (yy - at(a, b)) * (yy - at(c, e2)) <= 0; } }
     else if (EW[d.k]){ for (let k = 1; k < P.length && !hit; k++) hit = dSeg(P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]) < 6; }
     else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
     if (hit) return d;
@@ -2628,7 +2629,7 @@ const menu = $('ctx'), hideMenu = () => { menu.hidden = true; };
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
   const r = $('wrap').getBoundingClientRect();
-  { const h = drawHit(posOf(e).x, posOf(e).y, true); drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
+  { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, h = inMain ? drawHit(q.x, q.y, true, true) : null; drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
   $('ctxLock').hidden = !drawSel; $('ctxLock').textContent = drawSel && drawSel.lock ? tr('작도 잠금 해제') : tr('작도 잠금');
   $('ctxDelSel').hidden = !drawSel || !!drawSel.lock; $('ctxDelAll').hidden = !draws.some(d => !d.lock);
   menu.hidden = false;
