@@ -2308,6 +2308,13 @@ cv.addEventListener('pointerdown', e => {
   if (measure){ measure = null; redraw(); }   // 측정 결과는 차트를 한 번 누르면 사라짐
   // 작도를 누르면 선택(파란 손잡이) → 끌면 통째로 이동, Delete로 지움. 빈 곳을 누르면 선택 해제
   if (e.button === 0 && inMain && ptrs.size === 0 && !e.altKey){
+    // 선택한 작도의 동그라미(손잡이)를 잡으면 그 점만 옮김 → 기울기·크기가 바뀜 (채널의 폭 손잡이는 폭만)
+    if (drawSel && !drawSel.lock){
+      const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map(q => [viewT2X(q.t), Yv(q.p)]);
+      let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= 8);
+      if (hi < 0 && drawSel.k === 'channel' && P.length === 2){ const o = Yv(drawSel.pts[0].p + (drawSel.off || 0)) - P[0][1]; if (Math.hypot((P[0][0] + P[1][0]) / 2 - pp.x, (P[0][1] + P[1][1]) / 2 + o - pp.y) <= 8) hi = 'off'; }
+      if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
+    }
     const hit = drawHit(pp.x, pp.y);
     if (hit){ drawSel = hit; dMove = { pid:e.pointerId, x:pp.x, y:pp.y, t0:viewX2T(pp.x), p0:yP(pp.y, -1), orig:JSON.parse(JSON.stringify(hit.pts)), moved:false }; try { cv.setPointerCapture(e.pointerId); } catch (_){} redraw(); return; }
     if (drawSel){ drawSel = null; redraw(); }
@@ -2359,6 +2366,13 @@ cv.addEventListener('pointermove', e => {
   }
   if (dMove && e.pointerId === dMove.pid){   // 선택한 작도 옮기기 (봉 단위로)
     const p = posOf(e); if (Math.hypot(p.x - dMove.x, p.y - dMove.y) > 3) dMove.moved = true;
+    if (dMove.moved && dMove.handle != null){   // 손잡이: 그 점만 (자석 적용)
+      const x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y)), t = viewX2T(x);
+      if (dMove.handle === 'off'){ const [a, b] = drawSel.pts, base = a.t === b.t ? a.p : a.p + (b.p - a.p) * (t - a.t) / (b.t - a.t); drawSel.off = magnetP(yy, t) - base; }
+      else drawSel.pts[dMove.handle] = { t, p:magnetP(yy, t) };
+      if (e.pointerType === 'mouse') hover = magHover(p);
+      redraw(); return;
+    }
     if (dMove.moved){ const dt = viewX2T(p.x) - dMove.t0, dp = (viewHi - (p.y - viewTop) / viewPh * (viewHi - viewLo)) - dMove.p0;
       drawSel.pts = dMove.orig.map(q => ({ t:q.t + dt, p:q.p + dp })); redraw(); }
     return;
