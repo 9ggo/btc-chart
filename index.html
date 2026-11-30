@@ -2525,7 +2525,7 @@ cv.addEventListener('pointermove', e => {
     const onBox = !ptrs.size && priceTag && p.x >= priceTag.x0 - 2 && p.x <= priceTag.x1 + 2 && p.y >= priceTag.y0 - 2 && p.y <= priceTag.y1 + 2;   // + 버튼 위에서만 고정 (숫자 위에서는 고정 안 함)
     if (onBox && !freezeY) freezeY = { lo:viewLo, hi:viewHi }; else if (!onBox) freezeY = null;
     const overTag = priceBox && p.x >= priceBox.x0 && p.x <= priceBox.x1 && p.y >= priceBox.y0 - 8 && p.y <= priceBox.y1 + 8;
-    if (p.x <= viewCW) hover = magHover(p);
+    if (p.x <= viewCW) hover = p;   // 그냥 둘러볼 때는 자석 없이 커서 그대로 (작도·측정 중에만 자석)
     else if (overTag && hover) hover = { x:hover.x, y:p.y };   // 호가창 쪽 가격표로 옮겨 가는 동안 십자선 유지
     else hover = null;
     redraw();
