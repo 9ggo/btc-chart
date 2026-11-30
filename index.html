@@ -26,6 +26,7 @@ body{display:flex;flex-direction:column}
 .ctxmenu[hidden]{display:none}
 .ctxmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;white-space:nowrap}
 .ctxmenu button:hover,.ctxmenu button:focus-visible{background:var(--btn2)}
+.ctxmenu button[hidden]{display:none}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
 header .ref{padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
 header .ref:hover{background:var(--btn2)}
 /* 레퍼럴 링크 두 개를 같은 자리에 겹쳐 두고 5초마다 짧게 페이드로 교체 */
