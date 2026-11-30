@@ -1674,7 +1674,7 @@ function render(){
         }
       }
       line(pts, '#8e5bd6');
-      // 다이버전스 (일반형): RSI 저점·고점(좌우 5봉 기준)을 이전 것과 비교. 첫 시점이 30 아래(상승)·70 위(하락)일 때만. 가격은 더 낮은 저점인데 RSI는 더 높은 저점 → 상승, 가격은 더 높은 고점인데 RSI는 더 낮은 고점 → 하락
+      // 다이버전스 (일반형): RSI 저점·고점(좌우 5봉 기준)을 60봉 안의 앞선 저점·고점과 비교. 첫 시점이 30 아래(상승)·70 위(하락)일 때만. 가격은 더 낮은 저점인데 RSI는 더 높은 저점 → 상승, 가격은 더 높은 고점인데 RSI는 더 낮은 고점 → 하락
       { const LB = 5, MINR = 5, MAXR = 60, lowP = [], highP = [], L = endG, X = g => xOf(g - startI);
         const isPiv = (g, high) => { const v = rG.get(g); if (v == null) return false;
           for (let k = 1; k <= LB; k++){ const a = rG.get(g - k), b = rG.get(g + k); if (a == null || b == null) return false;
@@ -1683,11 +1683,24 @@ function render(){
         const divs = [];
         // 선분 끝 동그라미 (확인 중인 끝은 속이 빈 동그라미)
         const dR = Math.max(0.9, Math.min(2.6, slot * 0.5)), dot = (x, yy, col, hollow) => { ctx.beginPath(); ctx.arc(x, yy, dR, 0, Math.PI * 2); if (hollow){ ctx.fillStyle = T.bg || '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke(); ctx.lineWidth = 1; } else { ctx.fillStyle = col; ctx.fill(); } };
-        for (let k = 1; k < lowP.length; k++){ const q = lowP[k - 1], p = lowP[k]; if (p >= startI && q < endI && p - q >= MINR && p - q <= MAXR && rG.get(q) < 30 && rG.get(p) > rG.get(q) && candles[p].l < candles[q].l) divs.push([q, p, true]); }
-        for (let k = 1; k < highP.length; k++){ const q = highP[k - 1], p = highP[k]; if (p >= startI && q < endI && p - q >= MINR && p - q <= MAXR && rG.get(q) > 70 && rG.get(p) < rG.get(q) && candles[p].h > candles[q].h) divs.push([q, p, false]); }
+        // 짝 찾기: 바로 앞 저점만이 아니라 60봉 안의 앞선 저점들을 가까운 것부터 살펴, 조건이 맞고 RSI가 두 점을 잇는 선을 뚫지 않는 첫 저점과 짝지음
+        // (사이에 30 위의 얕은 저점이 끼어 있어도 놓치지 않게. 고점도 같은 방식)
+        const pairOf = (P, j, p, high) => {
+          for (let i = j - 1; i >= 0; i--){
+            const q = P[i]; if (p - q > MAXR) break; if (p - q < MINR) continue;
+            const rq = rG.get(q), rp = rG.get(p);
+            if (high ? !(rq > 70 && rp < rq && candles[p].h > candles[q].h) : !(rq < 30 && rp > rq && candles[p].l < candles[q].l)) continue;
+            let clean = true;
+            for (let g = q + 1; g < p && clean; g++){ const v = rG.get(g), ln = rq + (rp - rq) * (g - q) / (p - q); if (v == null || (high ? v > ln : v < ln)) clean = false; }
+            if (clean) return q;
+          }
+          return -1;
+        };
+        lowP.forEach((p, j) => { if (p < startI) return; const q = pairOf(lowP, j, p, false); if (q >= 0 && q < endI) divs.push([q, p, true]); });
+        highP.forEach((p, j) => { if (p < startI) return; const q = pairOf(highP, j, p, true); if (q >= 0 && q < endI) divs.push([q, p, false]); });
         // 확인 중: 최근 5봉 안의 고점·저점 후보(왼쪽 5봉은 확인됨, 오른쪽은 지금까지 넘지 않음)를 이전 확정 고점·저점과 비교해 점선으로. 오른쪽 5봉이 채워지면 확정, 넘어서면 사라짐
         if (L === candles.length && endI >= L - LB) for (const high of [false, true]){
-          const P = high ? highP : lowP, q = P[P.length - 1]; if (q == null) continue;
+          const P = high ? highP : lowP; if (!P.length) continue;
           let best = -1;
           for (let i = L - LB; i <= L - 2; i++){
             const v = rG.get(i); if (v == null) continue; let ok = true;
@@ -1695,9 +1708,8 @@ function render(){
             for (let k = i + 1; k < L && ok; k++){ const b = rG.get(k); if (b == null || (high ? b >= v : b <= v)) ok = false; }
             if (ok) best = i;
           }
-          if (best < 0 || best - q < MINR || best - q > MAXR) continue;
-          const okDiv = high ? (rG.get(q) > 70 && rG.get(best) < rG.get(q) && candles[best].h > candles[q].h) : (rG.get(q) < 30 && rG.get(best) > rG.get(q) && candles[best].l < candles[q].l);
-          if (!okDiv) continue;
+          if (best < 0) continue;
+          const q = pairOf(P, P.length, best, high); if (q < 0) continue;
           const col = high ? '#e5322d' : '#0f9d58';
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(q), Y(rG.get(q))); ctx.lineTo(X(best), Y(rG.get(best))); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
           dot(X(q), Y(rG.get(q)), col); dot(X(best), Y(rG.get(best)), col, true);
