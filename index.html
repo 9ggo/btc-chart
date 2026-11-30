@@ -2333,7 +2333,7 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
     else if (d.k === 'box' && edgeOnly) hit = dSeg(a[0], a[1], b[0], a[1]) < 6 || dSeg(b[0], a[1], b[0], b[1]) < 6 || dSeg(b[0], b[1], a[0], b[1]) < 6 || dSeg(a[0], b[1], a[0], a[1]) < 6;
     else if (d.k === 'box') hit = x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5 && yy >= Math.min(a[1], b[1]) - 5 && yy <= Math.max(a[1], b[1]) + 5;
     else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map(q => [viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
-      if (!hit && !edgeOnly && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0])){ const at = (p1, p2) => p1[1] + (p2[1] - p1[1]) * (x - p1[0]) / ((p2[0] - p1[0]) || 1); hit = (yy - at(a, b)) * (yy - at(c, e2)) <= 0; } }
+    }   // 채널은 양쪽 선만 (안쪽은 눌러도 차트 이동)
     else if (EW[d.k]){ for (let k = 1; k < P.length && !hit; k++) hit = dSeg(P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]) < 6; }
     else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
     if (hit) return d;
@@ -2368,7 +2368,8 @@ cv.addEventListener('pointerdown', e => {
   // 작도를 누르면 선택(파란 손잡이) → 끌면 통째로 이동, Delete로 지움. 빈 곳을 누르면 선택 해제
   if (e.button === 0 && inMain && ptrs.size === 0 && !e.altKey){
     // 선택한 작도의 동그라미(손잡이)를 잡으면 그 점만 옮김 → 기울기·크기가 바뀜 (채널의 폭 손잡이는 폭만)
-    if (drawSel && !drawSel.lock){
+    const topHit = drawHit(pp.x, pp.y), above = topHit && draws.indexOf(topHit) > draws.indexOf(drawSel);   // 선택한 것보다 나중에 그린 작도가 그 자리에 있으면 그쪽이 먼저
+    if (drawSel && !drawSel.lock && !above){
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map(q => [viewT2X(q.t), Yv(q.p)]);
       let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= 8);
    // 평행선 양 끝 손잡이 = 폭
@@ -2493,7 +2494,8 @@ cv.addEventListener('pointermove', e => {
     let c = onTag ? 'pointer' : h ? (h.act === 'head' ? 'ns-resize' : 'pointer') : '';
     if (!c && !drawing && !(measure && measure.st) && q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh){
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
-      if (drawSel && !drawSel.lock && drawSel.pts.some(pt => Math.hypot(viewT2X(pt.t) - q.x, Yv(pt.p) - q.y) <= 8)) c = 'pointer';
+      const th = drawHit(q.x, q.y);
+      if (drawSel && !drawSel.lock && !(th && draws.indexOf(th) > draws.indexOf(drawSel)) && drawSel.pts.some(pt => Math.hypot(viewT2X(pt.t) - q.x, Yv(pt.p) - q.y) <= 8)) c = 'pointer';
       else { const d = drawHit(q.x, q.y);
         if (d && d.k === 'channel' && d.pts.length === 4){ const cc = d.pts[2], dd = d.pts[3], a2 = [viewT2X(cc.t), Yv(cc.p)], b2 = [viewT2X(dd.t), Yv(dd.p)], dx = b2[0] - a2[0], dy = b2[1] - a2[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q.x - a2[0]) * dx + (q.y - a2[1]) * dy) / L2)) : 0;
           c = Math.hypot(q.x - a2[0] - u * dx, q.y - a2[1] - u * dy) < 6 ? 'ns-resize' : 'move'; }
