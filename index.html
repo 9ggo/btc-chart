@@ -416,6 +416,7 @@ let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') 
 let drawing = null, drawSel = null, dMove = null, keyHeld = null;
 const saveDraws = () => { try { localStorage.setItem('btcDraw', JSON.stringify(draws)); } catch (e){} };
 const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyB:'box' };   // 키 위치 기준(한글 입력 상태여도 동작)
+let drawFreeze = null;   // 작도·측정 중 차트 고정: { lo, hi, lastT, added }
 let measure = null, mDrag = null, viewX2T = x => 0, viewT2X = t => 0;   // 변화량 측정(Alt+드래그): 시각·가격으로 기억해서 차트를 옮겨도 제자리
 let viewGrp = { gBase:0, grpK:1, slot:1, x0:0 }, viewSpan = 1, viewPh = 1, viewSlot = 1, viewTop = 8, viewCW = 0, viewPlotW = 1, viewLo = 0, viewHi = 1;
 const THEMES = {
@@ -896,6 +897,12 @@ function trackWalls(allRows, B, lo, hi, P, now, mxAll){
 function overlaps(list, a, b){ for (const [x, y] of list) if (a < y && b > x) return true; return false; }
 
 function render(){
+  { // 작도·측정 중에는 차트가 움직이지 않게: 세로 범위 고정 + 새 봉이 생겨도 화면이 왼쪽으로 밀리지 않게 (끝나면 원래대로)
+    const busy = !!(drawing || dMove || mDrag), lt = candles.length ? candles[candles.length - 1].t : 0;
+    if (busy && !drawFreeze) drawFreeze = { lo:viewLo, hi:viewHi, lastT:lt, added:0 };
+    else if (!busy && drawFreeze){ ST.xOff = Math.max(0, ST.xOff - drawFreeze.added); drawFreeze = null; }
+    if (drawFreeze && lt > drawFreeze.lastT){ const n = Math.round((lt - drawFreeze.lastT) / (IV_MIN[ST.interval] * 60000)) || 1; ST.xOff += n; drawFreeze.added += n; drawFreeze.lastT = lt; }
+  }
   const dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth, Hc = cv.clientHeight, now0 = Date.now();
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hc * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); }
@@ -953,7 +960,8 @@ function render(){
     if (!autoHalf || want > autoHalf || want < autoHalf * 0.85) autoHalf = want;
     lo = P - autoHalf; hi = P + autoHalf;
   }
-  if (freezeY && !ST.view){ lo = freezeY.lo; hi = freezeY.hi; }   // 가격표 위에 마우스가 있는 동안 세로 범위 고정
+  if (freezeY && !ST.view){ lo = freezeY.lo; hi = freezeY.hi; }
+  if (drawFreeze && !ST.view){ lo = drawFreeze.lo; hi = drawFreeze.hi; }   // 작도·측정 중 세로 범위 고정   // 가격표 위에 마우스가 있는 동안 세로 범위 고정
   viewLo = lo; viewHi = hi; viewSpan = hi - lo; viewPh = ph; viewTop = top; viewPlotW = plotW0; viewCW = cw;
   const y = p => top + (hi - p) / (hi - lo) * ph;
   // 자동 구간도 이상적인 값이 지금의 절반 이하·두 배 가까이로 바뀔 때만 교체 (구간 크기가 왔다 갔다 하며 번쩍이는 것 방지)
@@ -2254,19 +2262,22 @@ let drag = null, pinch = null, lastTap = { t:0, x:0, y:0 };
 let paneDrag = null;
 const paneAt = p => paneHits.find(h => p.x >= h.x0 && p.x <= h.x1 && p.y >= h.y0 && p.y <= h.y1);
 // 화면 y → 가격. 약한 자석: 그 봉의 시가·고가·저가·종가가 12px 안에 있으면 거기에 붙음 (멀면 커서 위치 그대로)
-function magnetP(yy, t){
-  const p0 = viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo);
-  let a = 0, b = candles.length - 1; while (a < b){ const m = (a + b) >> 1; if (candles[m].t < t) a = m + 1; else b = m; }
-  const c = candles[a]; if (!c || c.t !== t) return p0;
-  let best = p0, bd = 12;
-  for (const v of [c.o, c.h, c.l, c.c]){ const dy = Math.abs(viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh - yy); if (dy < bd){ bd = dy; best = v; } }
-  return best;
+function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까지)의 시가·고가·저가·종가 중 가장 가까운 곳 → { t, p } (가로 거리는 절반만 반영)
+  const t0 = viewX2T(x), p0 = viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo), Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
+  let a = 0, b = candles.length - 1; while (a < b){ const m = (a + b) >> 1; if (candles[m].t < t0) a = m + 1; else b = m; }
+  let best = null, bd = Infinity; const maxDx = Math.max(viewSlot * 1.6, 26);
+  for (let k = a - 2; k <= a + 2; k++){
+    const c = candles[k]; if (!c) continue; const dx = Math.abs(viewT2X(c.t) - x); if (dx > maxDx) continue;
+    for (const v of [c.o, c.h, c.l, c.c]){ const dy = Math.abs(Yv(v) - yy); if (dy > 18) continue; const d = Math.hypot(dx * 0.5, dy); if (d < bd){ bd = d; best = { t:c.t, p:v }; } }
+  }
+  return best || { t:t0, p:p0 };
 }
+const magnetP = (yy, t) => magnetTP(viewT2X(t), yy).p;
 // 커서 아래 작도 찾기 (선에서 6px 안, 박스·채널은 안쪽 포함). 맨 위(나중에 그린 것)부터
 // 십자선에도 약한 자석: 메인 차트 안에서는 가까운 시가·고가·저가·종가 높이로 (작도·측정 점과 같은 자리)
 function magHover(p){
   if (!(p.x >= 0 && p.x <= viewCW && p.y >= viewTop && p.y <= viewTop + viewPh)) return p;
-  const v = magnetP(p.y, viewX2T(p.x)); return { x:p.x, y:viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh };
+  const m = magnetTP(p.x, p.y); return { x:viewT2X(m.t), y:viewTop + (viewHi - m.p) / (viewHi - viewLo) * viewPh };   // 십자선이 그 봉·가격으로
 }
 function drawHit(x, yy, withLocked){
   const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
@@ -2291,7 +2302,7 @@ cv.addEventListener('pointerdown', e => {
   const yP = (yy, t) => t < 0 ? viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo) : magnetP(yy, t);
   if (e.altKey && e.button === 0 && inMain && ptrs.size === 0){   // Alt(맥은 Option) + 드래그: 변화량 측정 시작
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_){}
-    const t = viewX2T(pp.x), p = yP(pp.y, t);
+    const m0 = magnetTP(pp.x, pp.y), t = m0.t, p = m0.p;
     mDrag = { pid:e.pointerId, yP }; measure = { t0:t, p0:p, t1:t, p1:p }; redraw(); return;
   }
   // 그리는 중이면 이번 클릭으로 확정: 두 번째 점(수평선은 위치) → 채널은 폭 정하기 단계로 → 다음 클릭에 완성
@@ -2364,9 +2375,9 @@ cv.addEventListener('pointermove', e => {
       const lo = a.t <= b.t ? 0 : 1, tLo = Math.min(a.t, b.t), tHi = Math.max(a.t, b.t);
       drawing.pts = drawing.base.map((q, i) => { let t = q.t; if (i === lo && tc < tLo) t = tc; if (i !== lo && tc > tHi) t = tc; return { t, p:a.p + slope * (t - a.t) }; });
     } else if (drawing.stage === 2){   // 채널 폭: 커서 x에서 기준선 가격과 커서 가격의 차이
-      const [a, b] = drawing.pts, tc = viewX2T(x), base = a.t === b.t ? a.p : a.p + (b.p - a.p) * (tc - a.t) / (b.t - a.t);
-      drawing.off = magnetP(yy, tc) - base;   // 폭(세 번째 점)도 자석
-    } else { const t = viewX2T(x); drawing.pts[drawing.pts.length - 1] = { t, p:magnetP(yy, t) }; }   // 버튼을 누르지 않고 움직여도 따라옴
+      const m = magnetTP(x, yy), [a, b] = drawing.pts, base = a.t === b.t ? a.p : a.p + (b.p - a.p) * (m.t - a.t) / (b.t - a.t);
+      drawing.off = m.p - base;   // 폭(세 번째 점)도 자석
+    } else { drawing.pts[drawing.pts.length - 1] = magnetTP(x, yy); }   // 버튼을 누르지 않고 움직여도 따라옴
     if (e.pointerType === 'mouse') hover = p.x <= viewCW ? magHover(p) : null;
     redraw(); return;
   }
@@ -2374,8 +2385,9 @@ cv.addEventListener('pointermove', e => {
     const p = posOf(e); if (Math.hypot(p.x - dMove.x, p.y - dMove.y) > 3) dMove.moved = true;
     if (dMove.moved && dMove.handle != null){   // 손잡이: 그 점만 (자석 적용)
       const x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y)), t = viewX2T(x);
-      if (dMove.handle === 'off'){ const [a, b] = drawSel.pts, base = a.t === b.t ? a.p : a.p + (b.p - a.p) * (t - a.t) / (b.t - a.t); drawSel.off = magnetP(yy, t) - base; }
-      else drawSel.pts[dMove.handle] = { t, p:magnetP(yy, t) };
+      const m = magnetTP(x, yy);
+      if (dMove.handle === 'off'){ const [a, b] = drawSel.pts, base = a.t === b.t ? a.p : a.p + (b.p - a.p) * (m.t - a.t) / (b.t - a.t); drawSel.off = m.p - base; }
+      else drawSel.pts[dMove.handle] = m;
       if (e.pointerType === 'mouse') hover = magHover(p);
       redraw(); return;
     }
@@ -2385,7 +2397,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (mDrag && e.pointerId === mDrag.pid){
     const p = posOf(e), x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y));
-    measure.t1 = viewX2T(x); measure.p1 = mDrag.yP(yy, measure.t1);
+    const m = magnetTP(x, yy); measure.t1 = m.t; measure.p1 = m.p;
     if (e.pointerType === 'mouse') hover = p.x <= viewCW ? magHover(p) : null;
     redraw(); return;
   }
@@ -2587,7 +2599,7 @@ document.addEventListener('keydown', e => {
   if (tool && !e.altKey && !e.repeat){   // 작도 키: 누르면 도구가 커서 자리에 나타남, 같은 키를 한 번 더 누르면 취소, 다른 키면 그 도구로 바꿈
     if (drawing && drawing.k === tool){ drawing = null; redraw(); return; }
     const h = hover && hover.x >= 0 && hover.x <= viewCW && hover.y >= viewTop && hover.y <= viewTop + viewPh ? hover : { x:viewCW / 2, y:viewTop + viewPh / 2 };
-    const t = viewX2T(h.x), q = { t, p:magnetP(h.y, t) };
+    const q = magnetTP(h.x, h.y);
     if (measure) measure = null;
     drawing = tool === 'hline' ? { id:Date.now(), k:tool, pts:[q] } : { id:Date.now(), k:tool, pts:[q], arm:true }; drawSel = null; redraw(); return;
   }
