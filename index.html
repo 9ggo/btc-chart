@@ -417,12 +417,36 @@ let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') 
 let drawing = null, drawSel = null, dMove = null, keyHeld = null;
 const chPts = d => d.pts.length >= 4 ? d.pts : [d.pts[0], d.pts[1], { t:d.pts[0].t, p:d.pts[0].p + (d.off || 0) }, { t:d.pts[1].t, p:d.pts[1].p + (d.off || 0) }];   // 채널 점 4개
 for (const d of draws) if (d.k === 'channel'){ if (d.pts.length === 2){ d.pts = chPts(d); delete d.off; } else { const [a, b, c] = d.pts, off = c.p - a.p; d.pts = [a, b, { t:a.t, p:a.p + off }, { t:b.t, p:b.p + off }]; } }
+// 작도 점을 화면에 놓을 시각: 저장한 시각을 지금 봉 기준으로 맞춤
+//  · 더 큰 봉으로 보면 그 시각이 들어 있는 봉 가운데에
+//  · 더 작은 봉으로 보면, 자석으로 고가·저가·시가·종가에 붙였던 점은 그 봉 안에서 실제로 그 값이 나온 작은 봉으로 (예: 15분봉 고가 → 그 고가를 찍은 5분봉)
+function ptT(d, i){
+  const q = d.pts[i];
+  if (d.k === 'channel' && i >= 2 && d.pts[i - 2] && d.pts[i - 2].t === q.t) return ptT(d, i - 2);   // 채널 평행선 점은 짝(기준선 점)과 같은 자리 → 늘 평행
+  const C = candles, n = C.length; if (!n) return q.t;
+  if (q.k && q.d && viewStepMs < q.d * 0.99){
+    let a = 0, b = n; while (a < b){ const m = (a + b) >> 1; if (C[m].t < q.t) a = m + 1; else b = m; }
+    let e = a; while (e < n && C[e].t < q.t + q.d) e++;
+    if (e > a){
+      if (q.k === 'o') return C[a].t; if (q.k === 'c') return C[e - 1].t;
+      let best = a; for (let j = a + 1; j < e; j++) if (q.k === 'h' ? C[j].h > C[best].h : C[j].l < C[best].l) best = j;
+      return C[best].t;
+    }
+    return q.t;
+  }
+  const fi = Math.floor(viewCIdx(q.t) + 1e-9); if (!(fi >= 0 && fi < n)) return q.t;
+  const has = c => c.h === q.p || c.l === q.p || c.o === q.p || c.c === q.p;
+  if (!q.k && C[fi].t === q.t && !has(C[fi]))   // 예전에 그린 점(어느 값에 붙었는지 기록 없음): 하루 안의 뒤쪽 봉 중 그 가격이 정확히 나온 봉으로
+    for (let j = fi + 1; j < n && C[j].t < q.t + 864e5; j++) if (has(C[j])) return C[j].t;
+  return C[fi].t;
+}
+const ptX = (d, i) => viewT2X(ptT(d, i));
 const saveDraws = () => { try { localStorage.setItem('btcDraw', JSON.stringify(draws)); } catch (e){} };
 const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyB:'box', KeyE:'ew5', KeyA:'ewabc', KeyY:'ewtri', KeyW:'ewwxy' };
 // 엘리엇 파동: 점마다 붙는 이름 (첫 점은 시작 0), 선 색
 const EW = { ew5:{ lb:['0', '1', '2', '3', '4', '5'], col:'#2962ff' }, ewabc:{ lb:['0', 'A', 'B', 'C'], col:'#f57c00' }, ewtri:{ lb:['0', 'A', 'B', 'C', 'D', 'E'], col:'#8e24aa' }, ewwxy:{ lb:['0', 'W', 'X', 'Y'], col:'#00897b' } };   // 키 위치 기준(한글 입력 상태여도 동작)
 let drawFreeze = null;   // 작도·측정 중 차트 고정: { lo, hi, lastT, added }
-let measure = null, mDrag = null, viewX2T = x => 0, viewT2X = t => 0;   // 변화량 측정(M): { t0,p0,t1,p1, st:'arm'(등장)|'live'(끝점 따라옴)|undefined(확정) } 시각·가격으로 기억
+let measure = null, mDrag = null, viewX2T = x => 0, viewT2X = t => 0, viewCIdx = t => 0, viewStepMs = 60000;   // 변화량 측정(M): { t0,p0,t1,p1, st:'arm'(등장)|'live'(끝점 따라옴)|undefined(확정) } 시각·가격으로 기억
 let viewGrp = { gBase:0, grpK:1, slot:1, x0:0 }, viewSpan = 1, viewPh = 1, viewSlot = 1, viewTop = 8, viewCW = 0, viewPlotW = 1, viewLo = 0, viewHi = 1;
 const THEMES = {
   dark:  { bg:'#0d1117', grid:'#1c2128', mute:'#a3adb8', line:'#30363d', lbg:'rgba(13,17,23,.85)', ink:'#9da7b3', inkS:'#e6edf3',
@@ -1004,6 +1028,7 @@ function render(){
     while (b - a > 1){ const m = (a + b) >> 1; if (candles[m].t <= t) a = m; else b = m; } return a + (t - candles[a].t) / (candles[b].t - candles[a].t); };
   viewX2T = x => { const k = Math.round((x - slot / 2) / slot - off) + i0; return k < 0 ? candles[0].t + k * tStep : k >= cN ? candles[cN - 1].t + (k - cN + 1) * tStep : candles[k].t; };   // 화면 x → 가장 가까운 봉의 시각
   viewT2X = t => (off + cIdx(t) - i0) * slot + slot / 2;              // 시각 → x (봉 시각이면 그 봉 가운데)
+  viewCIdx = cIdx; viewStepMs = tStep;
   const hIdx = hover && hover.x >= 0 && hover.x <= cw ? Math.max(0, Math.min(vis.length - 1, Math.round((hover.x - slot / 2) / slot - off))) : -1;
   // ---------- 메인 차트 지표: 값을 먼저 계산하고 왼쪽 위 범례 자리를 잡아 둠 (청산 라벨·금액이 범례를 피해 감). 선은 캔들 바로 뒤에 그림 ----------
   const gV0 = endIdx + ex - vis.length, gV1 = endIdx + ex, nV = vis.length;   // 보이는 봉의 전체 캔들 번호 범위
@@ -1420,13 +1445,13 @@ function render(){
         handle(ax, ay); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(nm).width;
         ctx.fillStyle = DC; ctx.fillRect(ax + 9, ay - 18, tw + 10, 16); ctx.fillStyle = '#fff'; ctx.fillText(nm, ax + 14, ay - 9); continue;
       }
-      const sel = d === drawSel || d === drawing, w = sel ? 2 : 1.4, P = d.pts.map(q => [viewT2X(q.t), y(q.p)]), [a, b] = P;
+      const sel = d === drawSel || d === drawing, w = sel ? 2 : 1.4, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;
       if (d.k === 'trend') seg(a[0], a[1], b[0], b[1], DC, w);
       else if (d.k === 'ray'){ const e = toEdge(a[0], a[1], b[0], b[1]); seg(a[0], a[1], e[0], e[1], DC, w); }
       else if (d.k === 'hline'){ seg(0, a[1], cw, a[1], DC, w); tags.push([a[1], d.pts[0].p]); }
       else if (d.k === 'box'){ const xa = Math.min(a[0], b[0]), ya = Math.min(a[1], b[1]); ctx.fillStyle = 'rgba(41,98,255,.12)'; ctx.fillRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.strokeStyle = DC; ctx.lineWidth = w; ctx.strokeRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
       else if (d.k === 'channel'){
-        const Q = chPts(d).map(q => [viewT2X(q.t), y(q.p)]), [qa, qb, qc, qd] = Q;   // 기준선 a-b, 평행선 c-d (각 점이 독립)
+        const Q = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), y(q.p)]), [qa, qb, qc, qd] = Q;   // 기준선 a-b, 평행선 c-d (각 점이 독립)
         ctx.fillStyle = 'rgba(41,98,255,.08)'; ctx.beginPath(); ctx.moveTo(qa[0], qa[1]); ctx.lineTo(qb[0], qb[1]); ctx.lineTo(qd[0], qd[1]); ctx.lineTo(qc[0], qc[1]); ctx.closePath(); ctx.fill();
         seg(qa[0], qa[1], qb[0], qb[1], DC, w); seg(qc[0], qc[1], qd[0], qd[1], DC, w); seg((qa[0] + qc[0]) / 2, (qa[1] + qc[1]) / 2, (qb[0] + qd[0]) / 2, (qb[1] + qd[1]) / 2, DC, 1, [4, 3]);
         if (d.pts.length === 2) P.push(Q[2], Q[3]);   // 그리는 중(점 2개+폭)에도 손잡이 4개
@@ -2314,7 +2339,8 @@ function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까�
   let best = null, bd = Infinity; const maxDx = Math.max(viewSlot * 1.6, 26);
   for (let k = a - 2; k <= a + 2; k++){
     const c = candles[k]; if (!c) continue; const dx = Math.abs(viewT2X(c.t) - x); if (dx > maxDx) continue;
-    for (const v of [c.o, c.h, c.l, c.c]){ const dy = Math.abs(Yv(v) - yy); if (dy > 18) continue; const d = Math.hypot(dx * 0.5, dy); if (d < bd){ bd = d; best = { t:c.t, p:v, snap:true }; } }
+    const bl = (candles[k + 1] ? candles[k + 1].t : c.t + viewStepMs) - c.t;
+    for (const [kk, v] of [['o', c.o], ['h', c.h], ['l', c.l], ['c', c.c]]){ const dy = Math.abs(Yv(v) - yy); if (dy > 18) continue; const d = Math.hypot(dx * 0.5, dy); if (d < bd){ bd = d; best = { t:c.t, p:v, snap:true, k:kk, d:bl }; } }   // k·d: 어느 값에 붙었는지와 그 봉 길이 (작은 봉으로 바꿀 때 실제 자리 찾기)
   }
   return best || { t:t0, p:p0 };
 }
@@ -2330,13 +2356,13 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
   const dSeg = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (yy - ay) * dy) / L2)) : 0; return Math.hypot(x - ax - u * dx, yy - ay - u * dy); };
   for (let i = draws.length - 1; i >= 0; i--){
     const d = draws[i]; if (d.lock && !withLocked) continue;
-    const P = d.pts.map(q => [viewT2X(q.t), Yv(q.p)]), [a, b] = P; let hit = false;
+    const P = d.pts.map((q, i) => [ptX(d, i), Yv(q.p)]), [a, b] = P; let hit = false;
     if (d.k === 'trend') hit = dSeg(a[0], a[1], b[0], b[1]) < 6;
     else if (d.k === 'ray'){ const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.abs(dx) < 1e-6 ? 1 : ((dx > 0 ? viewCW : 0) - a[0]) / dx; hit = dSeg(a[0], a[1], a[0] + dx * Math.max(1, k), a[1] + dy * Math.max(1, k)) < 6; }
     else if (d.k === 'hline') hit = Math.abs(yy - a[1]) < 6;
     else if (d.k === 'box' && edgeOnly) hit = dSeg(a[0], a[1], b[0], a[1]) < 6 || dSeg(b[0], a[1], b[0], b[1]) < 6 || dSeg(b[0], b[1], a[0], b[1]) < 6 || dSeg(a[0], b[1], a[0], a[1]) < 6;
     else if (d.k === 'box') hit = x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5 && yy >= Math.min(a[1], b[1]) - 5 && yy <= Math.max(a[1], b[1]) + 5;
-    else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map(q => [viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
+    else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
     }   // 채널은 양쪽 선만 (안쪽은 눌러도 차트 이동)
     else if (EW[d.k]){ for (let k = 1; k < P.length && !hit; k++) hit = dSeg(P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]) < 6; }
     else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
@@ -2378,7 +2404,7 @@ cv.addEventListener('pointerdown', e => {
     // 선택한 작도의 동그라미(손잡이)를 잡으면 그 점만 옮김 → 기울기·크기가 바뀜 (채널의 폭 손잡이는 폭만)
     const topHit = drawHit(pp.x, pp.y), above = topHit && draws.indexOf(topHit) > draws.indexOf(drawSel);   // 선택한 것보다 나중에 그린 작도가 그 자리에 있으면 그쪽이 먼저
     if (drawSel && !drawSel.lock && !above){
-      const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map(q => [viewT2X(q.t), Yv(q.p)]);
+      const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map((q, i) => [ptX(drawSel, i), Yv(q.p)]);
       let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= (e.pointerType === 'touch' ? 16 : 8));   // 손가락은 동그라미를 넉넉하게
    // 평행선 양 끝 손잡이 = 폭
       if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(drawSel.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
@@ -2386,7 +2412,7 @@ cv.addEventListener('pointerdown', e => {
     const hit = drawHit(pp.x, pp.y);
     const touch = e.pointerType === 'touch', grab = hit && (!touch || hit === drawSel);   // 터치는 이미 선택한 작도만 끌 수 있음
     if (grab && hit.k === 'channel' && !hit.lock){   // 채널의 평행선(세 번째 클릭으로 생긴 선)을 잡고 끌면 위치 이동 대신 폭 조절
-      const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, [, , c, d] = hit.pts, a = [viewT2X(c.t), Yv(c.p)], b = [viewT2X(d.t), Yv(d.p)];
+      const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, [, , c, d] = hit.pts, a = [ptX(hit, 2), Yv(c.p)], b = [ptX(hit, 3), Yv(d.p)];
       const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((pp.x - a[0]) * dx + (pp.y - a[1]) * dy) / L2)) : 0;
       if (Math.hypot(pp.x - a[0] - u * dx, pp.y - a[1] - u * dy) < 6){
         const gt = viewX2T(pp.x), gp = d.t === c.t ? c.p : c.p + (d.p - c.p) * (gt - c.t) / (d.t - c.t);   // 잡은 지점의 평행선 위 가격
@@ -2505,9 +2531,9 @@ cv.addEventListener('pointermove', e => {
     if (!c && !drawing && !(measure && measure.st) && q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh){
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
       const th = drawHit(q.x, q.y);
-      if (drawSel && !drawSel.lock && !(th && draws.indexOf(th) > draws.indexOf(drawSel)) && drawSel.pts.some(pt => Math.hypot(viewT2X(pt.t) - q.x, Yv(pt.p) - q.y) <= 8)) c = 'pointer';
+      if (drawSel && !drawSel.lock && !(th && draws.indexOf(th) > draws.indexOf(drawSel)) && drawSel.pts.some((pt, i) => Math.hypot(ptX(drawSel, i) - q.x, Yv(pt.p) - q.y) <= 8)) c = 'pointer';
       else { const d = drawHit(q.x, q.y);
-        if (d && d.k === 'channel' && d.pts.length === 4){ const cc = d.pts[2], dd = d.pts[3], a2 = [viewT2X(cc.t), Yv(cc.p)], b2 = [viewT2X(dd.t), Yv(dd.p)], dx = b2[0] - a2[0], dy = b2[1] - a2[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q.x - a2[0]) * dx + (q.y - a2[1]) * dy) / L2)) : 0;
+        if (d && d.k === 'channel' && d.pts.length === 4){ const cc = d.pts[2], dd = d.pts[3], a2 = [ptX(d, 2), Yv(cc.p)], b2 = [ptX(d, 3), Yv(dd.p)], dx = b2[0] - a2[0], dy = b2[1] - a2[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q.x - a2[0]) * dx + (q.y - a2[1]) * dy) / L2)) : 0;
           c = Math.hypot(q.x - a2[0] - u * dx, q.y - a2[1] - u * dy) < 6 ? 'ns-resize' : 'move'; }
         else if (d) c = 'move'; }
     }   // 기본은 검은 십자선(CSS), 누르는 버튼은 손가락   // 기본은 십자선, 누르는 버튼은 손가락
