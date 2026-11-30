@@ -2623,7 +2623,7 @@ const menu = $('ctx'), hideMenu = () => { menu.hidden = true; };
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
   const r = $('wrap').getBoundingClientRect();
-  { const h = drawHit(posOf(e).x, posOf(e).y, true); if (h) drawSel = h; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택 (잠긴 것도)
+  { const h = drawHit(posOf(e).x, posOf(e).y, true); drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
   $('ctxLock').hidden = !drawSel; $('ctxLock').textContent = drawSel && drawSel.lock ? tr('작도 잠금 해제') : tr('작도 잠금');
   $('ctxDelSel').hidden = !drawSel || !!drawSel.lock; $('ctxDelAll').hidden = !draws.some(d => !d.lock);
   menu.hidden = false;
