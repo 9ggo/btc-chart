@@ -415,7 +415,7 @@ async function loadOI(iv){
 let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') || '[]'); return Array.isArray(a) ? a.filter(d => d && d.k && Array.isArray(d.pts)) : []; } catch (e){ return []; } })();
 let drawing = null, drawSel = null, dMove = null, keyHeld = null;
 const chPts = d => d.pts.length >= 4 ? d.pts : [d.pts[0], d.pts[1], { t:d.pts[0].t, p:d.pts[0].p + (d.off || 0) }, { t:d.pts[1].t, p:d.pts[1].p + (d.off || 0) }];   // 채널 점 4개
-for (const d of draws) if (d.k === 'channel' && d.pts.length === 2){ d.pts = chPts(d); delete d.off; }
+for (const d of draws) if (d.k === 'channel'){ if (d.pts.length === 2){ d.pts = chPts(d); delete d.off; } else { const [a, b, c] = d.pts, off = c.p - a.p; d.pts = [a, b, { t:a.t, p:a.p + off }, { t:b.t, p:b.p + off }]; } }
 const saveDraws = () => { try { localStorage.setItem('btcDraw', JSON.stringify(draws)); } catch (e){} };
 const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyB:'box' };   // 키 위치 기준(한글 입력 상태여도 동작)
 let drawFreeze = null;   // 작도·측정 중 차트 고정: { lo, hi, lastT, added }
@@ -2329,7 +2329,7 @@ cv.addEventListener('pointerdown', e => {
       const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, P = drawSel.pts.map(q => [viewT2X(q.t), Yv(q.p)]);
       let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= 8);
    // 평행선 양 끝 손잡이 = 폭
-      if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
+      if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(drawSel.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
     }
     const hit = drawHit(pp.x, pp.y);
     if (hit && hit.k === 'channel' && !hit.lock){   // 채널의 평행선(세 번째 클릭으로 생긴 선)을 잡고 끌면 위치 이동 대신 폭 조절
@@ -2405,6 +2405,10 @@ cv.addEventListener('pointermove', e => {
       if (dMove.handle === 'par'){   // 평행선 폭: 두 점을 같은 만큼 위아래로 (자석이 붙으면 잡은 지점이 그 가격에 정확히)
         const dp = m.snap ? m.p - dMove.gp : (viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo)) - dMove.p0;
         drawSel.pts[2] = { ...dMove.orig[2], p:dMove.orig[2].p + dp }; drawSel.pts[3] = { ...dMove.orig[3], p:dMove.orig[3].p + dp };
+      } else if (drawSel.k === 'channel' && drawSel.pts.length === 4){
+        // 채널 동그라미: 그 점과 맞은편 선의 짝 점(같은 시각)이 함께 움직여 두 선이 늘 평행 (폭은 그대로, 폭은 평행선을 끌어서)
+        const i = dMove.handle, o = dMove.orig, j = (i + 2) % 4, off = o[j].p - o[i].p;
+        drawSel.pts[i] = m; drawSel.pts[j] = { t:m.t, p:m.p + off };
       } else drawSel.pts[dMove.handle] = m;   // 동그라미: 그 점만 자유롭게
       if (e.pointerType === 'mouse') hover = magHover(p);
       redraw(); return;
