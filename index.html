@@ -1715,7 +1715,7 @@ function render(){
         }
       }
       line(pts, '#8e5bd6');
-      // 다이버전스 (일반형): RSI 저점·고점(좌우 5봉 기준)을 60봉 안의 앞선 저점·고점과 비교. 첫 시점이 30 아래(상승)·70 위(하락)일 때만. 가격은 더 낮은 저점인데 RSI는 더 높은 저점 → 상승, 가격은 더 높은 고점인데 RSI는 더 낮은 고점 → 하락
+      // 다이버전스 (일반형): RSI 저점·고점(좌우 5봉 기준)을 60봉 안의 앞선 저점·고점과 비교. 첫 점 30 아래 → 둘째 점 30 위(상승), 첫 점 70 위 → 둘째 점 70 아래(하락)만, 첫 점 하나당 가장 먼저 나온 것 하나만. 첫 시점이 30 아래(상승)·70 위(하락)일 때만. 가격은 더 낮은 저점인데 RSI는 더 높은 저점 → 상승, 가격은 더 높은 고점인데 RSI는 더 낮은 고점 → 하락
       { const LB = 5, MINR = 5, MAXR = 60, lowP = [], highP = [], L = endG, X = g => xOf(g - startI);
         const isPiv = (g, high) => { const v = rG.get(g); if (v == null) return false;
           for (let k = 1; k <= LB; k++){ const a = rG.get(g - k), b = rG.get(g + k); if (a == null || b == null) return false;
@@ -1730,15 +1730,16 @@ function render(){
           for (let i = j - 1; i >= 0; i--){
             const q = P[i]; if (p - q > MAXR) break; if (p - q < MINR) continue;
             const rq = rG.get(q), rp = rG.get(p);
-            if (high ? !(rq > 70 && rp < rq && candles[p].h > candles[q].h) : !(rq < 30 && rp > rq && candles[p].l < candles[q].l)) continue;
+            if (high ? !(rq > 70 && rp < 70 && candles[p].h > candles[q].h) : !(rq < 30 && rp > 30 && candles[p].l < candles[q].l)) continue;   // 첫 점은 과매수(70 위)·과매도(30 아래), 둘째 점은 그 경계를 벗어난 곳
             let clean = true;
             for (let g = q + 1; g < p && clean; g++){ const v = rG.get(g), ln = rq + (rp - rq) * (g - q) / (p - q); if (v == null || (high ? v > ln : v < ln)) clean = false; }
             if (clean) return q;
           }
           return -1;
         };
-        lowP.forEach((p, j) => { if (p < startI) return; const q = pairOf(lowP, j, p, false); if (q >= 0 && q < endI) divs.push([q, p, true]); });
-        highP.forEach((p, j) => { if (p < startI) return; const q = pairOf(highP, j, p, true); if (q >= 0 && q < endI) divs.push([q, p, false]); });
+        // 같은 첫 점에서는 가장 먼저 나온 다이버전스 하나만 (뒤따르는 것은 지저분해서 생략)
+        const usedQ = new Set();
+        for (const [P, high] of [[lowP, false], [highP, true]]) P.forEach((p, j) => { const q = pairOf(P, j, p, high); if (q < 0 || usedQ.has(q)) return; usedQ.add(q); if (p >= startI && q < endI) divs.push([q, p, !high]); });
         // 확인 중: 최근 5봉 안의 고점·저점 후보(왼쪽 5봉은 확인됨, 오른쪽은 지금까지 넘지 않음)를 이전 확정 고점·저점과 비교해 점선으로. 오른쪽 5봉이 채워지면 확정, 넘어서면 사라짐
         if (L === candles.length && endI >= L - LB) for (const high of [false, true]){
           const P = high ? highP : lowP; if (!P.length) continue;
@@ -1750,7 +1751,7 @@ function render(){
             if (ok) best = i;
           }
           if (best < 0) continue;
-          const q = pairOf(P, P.length, best, high); if (q < 0) continue;
+          const q = pairOf(P, P.length, best, high); if (q < 0 || usedQ.has(q)) continue;
           const col = high ? '#e5322d' : '#0f9d58';
           ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(q), Y(rG.get(q))); ctx.lineTo(X(best), Y(rG.get(best))); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
           dot(X(q), Y(rG.get(q)), col); dot(X(best), Y(rG.get(best)), col, true);
