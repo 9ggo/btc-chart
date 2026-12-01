@@ -1529,15 +1529,14 @@ function render(){
           const k = col + lt; if (!hatchCache[k]){ const c = document.createElement('canvas'), n = 8 * dpr; c.width = c.height = n; const g = c.getContext('2d');
           g.strokeStyle = `rgba(${col},${col.startsWith('230,60') || col.startsWith('255,145') ? (lt ? .75 : .6) : lt ? .5 : .45})`; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, n); g.lineTo(n, 0); g.moveTo(-n / 2, n / 2); g.lineTo(n / 2, -n / 2); g.moveTo(n / 2, n * 1.5); g.lineTo(n * 1.5, n / 2); g.stroke();
           const pt = ctx.createPattern(c, 'repeat'); pt.setTransform && pt.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, 0, 0])); hatchCache[k] = pt; } return hatchCache[k]; };
-        // 현재가에 가장 가까운 저항(아래 경계)·지지(위 경계)에 가격 숫자: 최신 봉 오른쪽, 저항은 선 위, 지지는 선 아래
+        // 현재가에 가장 가까운 저항(아래 경계)·지지(위 경계) 가격: 오른쪽 가격축에 색 가격표 (현재가 라벨과 같은 자리·모양, 저항 주황·지지 보라)
         { const rs = o.zones.filter(z => z.kind === 'r'), ss = o.zones.filter(z => z.kind === 's');
           const nr = rs.length ? rs.reduce((a, b) => b.lo < a.lo ? b : a) : null, ns = ss.length ? ss.reduce((a, b) => b.hi > a.hi ? b : a) : null;
-          const lastVis = vis.length && vis[vis.length - 1].t === candles[candles.length - 1].t, lx = Math.min(cw - 90, lastVis ? xOf(vis.length - 1) + 50 : cw - 90);
-          for (const [z, v, up] of [[nr, nr && nr.lo, true], [ns, ns && ns.hi, false]]){ if (!z) continue;
-            const col = up ? (lt ? '230,60,0' : '255,145,60') : (lt ? '123,31,162' : '206,147,216'), yy = y(v); if (yy < top + 8 || yy > bot - 8) continue;
-            const txt = v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
-            L.push(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt).width, ty = up ? yy - 9 : yy + 9;
-              ctx.globalAlpha = .9; ctx.fillStyle = T.lbg; ctx.fillRect(lx - 3, ty - 7, tw + 6, 14); ctx.globalAlpha = 1; ctx.fillStyle = `rgb(${col})`; ctx.fillText(txt, lx, ty); });
+          for (const [v, up] of [[nr && nr.lo, true], [ns && ns.hi, false]]){ if (v == null) continue;
+            const yy = y(v); if (yy < top + 8 || yy > bot - 8) continue;
+            const fill = up ? (lt ? '#e63c00' : '#ff913c') : (lt ? '#7b1fa2' : '#ce93d8'), tc = lt ? '#fff' : '#111', txt = v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
+            L.unshift(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt.replace(/\d/g, '8')).width;
+              ctx.fillStyle = fill; ctx.fillRect(cw - tw - 8, yy - 9, tw + 8, 18); ctx.fillStyle = tc; ctx.fillText(txt, cw - 4, yy); });   // 맨 앞에 넣어 현재가 라벨이 위에 오게
           } }
         for (const z of o.zones){
           const col = z.kind === 'r' ? (lt ? '230,60,0' : '255,145,60') : z.kind === 's' ? (lt ? '123,31,162' : '206,147,216') : (lt ? '96,96,96' : '190,190,190');
@@ -1546,8 +1545,10 @@ function render(){
           const hh = Math.max(3, y1 - y0);
           ctx.fillStyle = `rgba(${col},${lt ? .07 : .06})`; ctx.fillRect(x0, y0, cw - x0, hh);
           if (z.kind !== 'in'){ ctx.fillStyle = hatch(col); ctx.fillRect(x0, y0, cw - x0, hh); }   // 지금 가격이 든 구간은 빗금 없이 (캔들이 잘 보이게)
-          ctx.strokeStyle = `rgba(${col},${z.kind === 'r' ? .95 : .75})`; ctx.lineWidth = z.kind === 'r' ? 1.4 : 1; ctx.beginPath();
-          ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(cw, Math.round(y0) + .5); ctx.moveTo(x0, Math.round(y0 + hh) - .5); ctx.lineTo(cw, Math.round(y0 + hh) - .5); ctx.stroke();
+          // 경계선: 배경색 테두리(4px) 위에 색 선 → 빨강·파랑 청산 띠 위에서도 또렷하게
+          const edge = () => { ctx.beginPath(); ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(cw, Math.round(y0) + .5); ctx.moveTo(x0, Math.round(y0 + hh) - .5); ctx.lineTo(cw, Math.round(y0 + hh) - .5); ctx.stroke(); };
+          if (z.kind !== 'in'){ ctx.strokeStyle = T.bg; ctx.globalAlpha = .85; ctx.lineWidth = 4.5; edge(); ctx.globalAlpha = 1; }
+          ctx.strokeStyle = `rgba(${col},${z.kind === 'in' ? .75 : 1})`; ctx.lineWidth = z.kind === 'in' ? 1 : 2; edge();
           const txt = z.kind === 'r' ? TT`저항 ${z.n}회` : z.kind === 's' ? TT`지지 ${z.n}회` : TT`현재 구간 ${z.n}회`, lx = Math.max(x0 + 4, cw * 0.15), ly = y0 + hh / 2;   // 라벨은 화면 가로 15% 쯤 (처음 닿은 봉이 그보다 오른쪽이면 그 봉 옆)
           L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt).width;
             if (ly < top + 6 || ly > bot - 6) return; ctx.globalAlpha = .85; ctx.fillStyle = T.lbg; ctx.fillRect(lx - 3, ly - 7, tw + 6, 14); ctx.globalAlpha = 1; ctx.fillStyle = `rgb(${col})`; ctx.fillText(txt, lx, ly); });
