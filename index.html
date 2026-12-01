@@ -1055,7 +1055,8 @@ function render(){
   const pView = scrollable ? Math.max(0, H - AX - 12 - mainMin) : full;
   const paneH = p => p.open ? p.h : 0;
   const panesTotal = pView;
-  paneView.max = scrollable ? full - pView + 28 : 0;   // 끝까지 내리면 맨 아래 지표가 오른쪽 아래 버튼에 가리지 않게 조금 더 paneScroll = Math.max(0, Math.min(paneView.max, paneScroll));
+  // 끝까지 내리면 맨 아래 지표가 오른쪽 아래 버튼에 가리지 않게 조금 더
+  paneView.max = scrollable ? full - pView + 28 : 0; paneScroll = Math.max(0, Math.min(paneView.max, paneScroll));
   const cw = W - panelW, top = 8, bot = H - AX - panesTotal - 4, ph = bot - top;
   const axTop = bot + 4;   // 시간축은 메인 차트 바로 밑, 지표 패널은 그 아래
   { const b = $('toNow');
