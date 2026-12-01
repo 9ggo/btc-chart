@@ -46,7 +46,9 @@ header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #mkFund[hidden],#mkEcon[hidden]{display:none}
 #mkEcon{cursor:pointer}#mkEcon .cd{color:var(--dim);font-weight:500}#mkEcon.soon{border-color:#f57c00;color:#f57c00}
 #etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}
-#mkFund .cd{color:var(--dim);font-weight:500}
+#mkFund .cd{color:var(--dim);font-weight:500;display:none}
+#mkFund:hover .cd,#mkFund.open .cd{display:inline}   /* 남은 시간은 마우스를 올렸을 때(터치는 누르면)만 */
+#mkFund{cursor:default}
 #etfPop{position:fixed;z-index:50;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--btn);box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;font-weight:600;line-height:1.6;white-space:pre;font-variant-numeric:tabular-nums}
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
 header .mk b.fu{color:#e5322d}header .mk b.fd{color:#1f6fe5}
@@ -2647,6 +2649,7 @@ function showPop(id){
   popEl.style.top = (b.bottom + 6) + 'px'; popEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
 }
 for (const id of ['mkEtf', 'mkUsdt', 'mkEcon']){
+  $(id).removeAttribute('title');   // 마우스를 올리면 목록 상자가 바로 뜨므로, 브라우저 설명 풍선은 빼서 상자를 가리지 않게
   $(id).addEventListener('click', e => { e.stopPropagation(); showPop(popFor === id ? '' : id); });
   $(id).addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showPop(id); });
   $(id).addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') showPop(''); });
@@ -3219,6 +3222,7 @@ function drawFund(){
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
+$('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
 const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
 ST.econ = store.get('btcEcon') !== '0';     // 주요 경제 일정 (기본 켜짐)
