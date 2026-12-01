@@ -68,7 +68,7 @@ button{display:inline-flex;align-items:center;gap:4px}
   var g = document.getElementById('grid'); g.dataset.l = LAY;
   for (var i = 1; i <= N; i++){
     var f = document.createElement('iframe');
-    f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '');
+    f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '') + '&r=' + Math.floor(Date.now() / 60000);   // r: 업데이트 직후에도 캐시된 옛 화면이 뜨지 않게
     f.title = L('차트 ', 'Chart ') + i; g.appendChild(f);
   }
   // 언어: 바꾸면 칸 전체를 그 언어로 다시 띄움
