@@ -1732,8 +1732,9 @@ function render(){
         ctx.textBaseline = 'middle';
       }
       if (d.lock){   // 자물쇠 표시
-        const lx = P[0][0] + 6, ly = P[0][1] - 14; ctx.fillStyle = DC; ctx.globalAlpha = .85; ctx.fillRect(lx, ly + 4, 9, 7);
-        ctx.strokeStyle = DC; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(lx + 4.5, ly + 4, 3, Math.PI, 0); ctx.stroke(); ctx.globalAlpha = 1;
+        const k = Math.max(.45, Math.min(1, slot / 7));   // 캔들이 촘촘해질수록(줌아웃) 자물쇠도 작게
+        const lx = P[0][0] + 6 * k, ly = P[0][1] - 14 * k; ctx.fillStyle = DC; ctx.globalAlpha = .85; ctx.fillRect(lx, ly + 4 * k, 9 * k, 7 * k);
+        ctx.strokeStyle = DC; ctx.lineWidth = 1.4 * k; ctx.beginPath(); ctx.arc(lx + 4.5 * k, ly + 4 * k, 3 * k, Math.PI, 0); ctx.stroke(); ctx.globalAlpha = 1;
       }
       if (sel && !d.lock){ for (const q of P) handle(q[0], q[1]); }   // 채널: 평행선 양 끝에도 손잡이 (모두 4개)
     }
