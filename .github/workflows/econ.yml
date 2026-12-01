@@ -1,0 +1,18 @@
+name: Econ calendar
+on:
+  schedule:
+    - cron: '41 */6 * * *'   # 6시간마다 (이번 주 일정·예상치 갱신)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/econ.py
+      - run: |
+          git config user.name "econ-bot"
+          git config user.email "econ-bot@users.noreply.github.com"
+          git add econ.json
+          git diff --cached --quiet || (git commit -m "경제 일정 갱신" && git pull --rebase && git push)

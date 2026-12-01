@@ -1,0 +1,201 @@
+{
+ "source": "Forex Factory (this week) + Federal Reserve / BLS schedules",
+ "updated": "2026-12-01T11:15Z",
+ "events": [
+  {
+   "t": 1781719200000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1785348000000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1789581600000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1793210400000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1796391000000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1796842800000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1796909400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1799415000000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1799847000000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1801076400000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1801834200000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1802352600000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1804253400000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1804685400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1805306400000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1806669000000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1807619400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1808935200000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1809693000000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1810125000000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1812112200000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1812564000000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1812630600000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1814531400000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1815568200000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1816797600000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1817555400000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1817987400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1819974600000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1820925000000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1821031200000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1822998600000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1823517000000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1824660000000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1825417800000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1825853400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  },
+  {
+   "t": 1826478000000,
+   "title": "Federal Funds Rate",
+   "src": "fed"
+  },
+  {
+   "t": 1827840600000,
+   "title": "Non-Farm Employment Change",
+   "src": "bls"
+  },
+  {
+   "t": 1828445400000,
+   "title": "CPI m/m",
+   "src": "bls"
+  }
+ ]
+}

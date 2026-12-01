@@ -43,7 +43,9 @@ header .mk{padding:2px 9px;border:1px solid var(--line);border-radius:7px;backgr
 header .mk b{color:var(--ink);font-weight:500}   /* 숫자는 너무 굵지 않게 */
 header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #mkEtf,#mkUsdt{cursor:pointer}
-#mkFund[hidden]{display:none}
+#mkFund[hidden],#mkEcon[hidden]{display:none}
+#mkEcon{cursor:pointer}#mkEcon .cd{color:var(--dim);font-weight:500}#mkEcon.soon{border-color:#f57c00;color:#f57c00}
+#etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}
 #mkFund .cd{color:var(--dim);font-weight:500}
 #etfPop{position:fixed;z-index:50;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--btn);box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;font-weight:600;line-height:1.6;white-space:pre;font-variant-numeric:tabular-nums}
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
@@ -166,6 +168,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <span id="ovBar" class="ovbar" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span>
   <button id="reset" type="button">Reset</button>
   <div class="right">
+  <span class="mk" id="mkEcon" title="다음 미국 주요 경제 일정 (누르면 2주 목록)" hidden></span>
   <span class="mk" id="mkFund" title="8시간 펀딩비 · 다음 정산까지 남은 시간 (양수면 롱이 숏에게 지불)" hidden></span>
   <span class="mk" id="mkUsdt">USDT ₩—</span>
     <span class="mk" id="mkEtf" >ETF —</span>
@@ -1536,6 +1539,22 @@ function render(){
       let last = -1e9; for (const [x, nm] of marks){ if (x - last < 50) continue; ctx.fillText(nm, x + 3, bot - 14); last = x; }
     });
   }
+  // 주요 경제 일정: 발표 시각에 주황 점선 + 아래쪽 이름표 (같은 시각 여러 개면 가장 중요한 것 하나 + 개수). 4시간봉 이하에서만
+  if (ST.econ && ECON.length && tStep <= 144e5 && vis.length){
+    const tA = vis[0].t, tB = vis[vis.length - 1].t + tStep * Math.max(0, -Math.floor(ST.xOff)) + tStep, grp = new Map();
+    for (const e of ECON){ if (e.t < tA || e.t > tB) continue; const g = grp.get(e.t) || []; g.push(e); grp.set(e.t, g); }
+    if (grp.size){
+      const col = ST.theme === 'light' ? '#e65100' : '#ffa040', marks = [];
+      ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
+      ctx.strokeStyle = col; ctx.globalAlpha = .7; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+      for (const [t, g] of grp){ const x = Math.round(viewT2X(t)) + .5; if (x < 0 || x > cw) continue;
+        ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke();
+        g.sort((a, b) => econRank(a) - econRank(b)); marks.push([x, econShort(g[0]) + (g.length > 1 ? ` +${g.length - 1}` : '')]); }
+      ctx.restore();
+      L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+        let last = -1e9; for (const [x, nm] of marks){ if (x - last < 46) continue; ctx.strokeStyle = T.bg; ctx.strokeText(nm, x + 3, bot - 28); ctx.fillStyle = col; ctx.fillText(nm, x + 3, bot - 28); last = x + ctx.measureText(nm).width; } });
+    }
+  }
   // 거래량 프로파일: 보이는 봉의 거래대금을 각 봉의 고가~저가에 고르게 나눠 가격대별로 쌓음 (왼쪽 막대, 매수 초록·매도 빨강, 가장 많은 곳 POC)
   if (ST.vp && vis.length && hi > lo){
     const nb = Math.max(24, Math.min(120, Math.round(ph / 5))), bs = (hi - lo) / nb, buy = new Float64Array(nb), sel = new Float64Array(nb);
@@ -2614,6 +2633,7 @@ function binanceSpotMid(){   // 바이낸스 현물 호가 중간값 (없으면 
 // 상단 박스 팝업 (ETF 최근 5거래일, 테더 전일 대비): 탭(터치)·클릭하면 열고 닫음, 마우스는 올리면 열림
 let etfRecent = [], popEl = null, popFor = '';
 const POP = {
+  mkEcon: () => econPopHtml(),
   mkEtf: () => etfRecent.length ? etfRecent.map(r => { const [, m, d] = r.date.split('-'); return `${+m}/${+d} <span class="${r.total >= 0 ? 'up' : 'dn'}">${r.total >= 0 ? '+' : '-'}${Math.round(Math.abs(r.total))}M</span>`; }).join('\n') : '',
   mkUsdt: () => { if (!usdtKrw || !usdtPrev) return ''; const d = usdtKrw - usdtPrev, c = d > 0 ? 'kup' : d < 0 ? 'kdn' : '', f = v => v.toLocaleString(LOC, { maximumFractionDigits:1 });
     return TT`전일 종가 ₩${f(usdtPrev)}\n<span class="${c}">${d > 0 ? '+' : d < 0 ? '-' : ''}₩${f(Math.abs(d))} (${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(d / usdtPrev * 100).toFixed(2)}%)</span>`; },
@@ -2626,7 +2646,7 @@ function showPop(id){
   const b = $(id).getBoundingClientRect(), w = popEl.offsetWidth;
   popEl.style.top = (b.bottom + 6) + 'px'; popEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
 }
-for (const id of ['mkEtf', 'mkUsdt']){
+for (const id of ['mkEtf', 'mkUsdt', 'mkEcon']){
   $(id).addEventListener('click', e => { e.stopPropagation(); showPop(popFor === id ? '' : id); });
   $(id).addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showPop(id); });
   $(id).addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') showPop(''); });
@@ -2647,6 +2667,52 @@ async function loadEtf(){
   }
 }
 loadEtf(); setInterval(loadEtf, 1800000);
+// 미국 주요 경제 일정: GitHub Actions가 6시간마다 만든 econ.json (이번 주는 Forex Factory, 먼 일정은 연준·BLS 공식 일정)
+const LL = (ko, en) => LANG === 'en' ? en : ko;
+let ECON = [];
+const ECON_DEF = [   // [이름에 들어가면, 짧은 이름 한국어, 영어, 긴 이름 한국어, 순위(작을수록 중요)]
+  [/^Federal Funds Rate/i, 'FOMC', 'FOMC', '기준금리 결정 (FOMC)', 0],
+  [/^FOMC Press Conference/i, 'FOMC 회견', 'FOMC presser', 'FOMC 기자회견', 1],
+  [/^Core CPI/i, 'CPI', 'CPI', '근원 소비자물가(CPI)', 3], [/^CPI/i, 'CPI', 'CPI', '소비자물가(CPI)', 2],
+  [/^Non-Farm Employment/i, 'NFP', 'NFP', '비농업 고용', 2], [/^ADP Non-Farm/i, 'ADP', 'ADP', 'ADP 민간 고용', 6],
+  [/^Unemployment Rate/i, LL('실업률', 'Unemp.'), 'Unemp.', '실업률', 4], [/^Average Hourly/i, LL('임금', 'Wages'), 'Wages', '평균 시간당 임금', 5],
+  [/^Unemployment Claims/i, LL('실업수당', 'Claims'), 'Claims', '신규 실업수당 청구', 7],
+  [/^Core PCE/i, 'PCE', 'PCE', '근원 PCE 물가', 3], [/PCE/i, 'PCE', 'PCE', 'PCE 물가', 4],
+  [/^Core PPI/i, 'PPI', 'PPI', '근원 생산자물가(PPI)', 5], [/^PPI/i, 'PPI', 'PPI', '생산자물가(PPI)', 5],
+  [/GDP/i, 'GDP', 'GDP', 'GDP 성장률', 4], [/^Core Retail Sales/i, LL('소매판매', 'Retail'), 'Retail', '근원 소매판매', 5], [/^Retail Sales/i, LL('소매판매', 'Retail'), 'Retail', '소매판매', 5],
+  [/^ISM Manufacturing/i, 'ISM', 'ISM', 'ISM 제조업 PMI', 6], [/^ISM Services/i, 'ISM', 'ISM', 'ISM 서비스업 PMI', 6],
+  [/^JOLTS/i, 'JOLTS', 'JOLTS', 'JOLTS 구인 건수', 6], [/^FOMC Meeting Minutes/i, LL('의사록', 'Minutes'), 'Minutes', 'FOMC 의사록', 6],
+  [/Fed Chair.*Speaks|Powell/i, LL('의장 발언', 'Fed Chair'), 'Fed Chair', '연준 의장 발언', 5],
+  [/Consumer Sentiment/i, LL('소비심리', 'Sentiment'), 'Sentiment', '미시간대 소비자심리', 7], [/Consumer Confidence/i, LL('소비자신뢰', 'Confidence'), 'Confidence', '소비자신뢰지수', 7],
+];
+const econDef = e => e._d !== undefined ? e._d : (e._d = ECON_DEF.find(d => d[0].test(e.title)) || null);
+const econShort = e => { const d = econDef(e); return d ? (LANG === 'en' ? d[2] : d[1]) : e.title.slice(0, 10); };
+const econLong = e => { const d = econDef(e); return d && LANG !== 'en' ? d[3] : e.title; };
+const econRank = e => { const d = econDef(e); return d ? d[4] : 8; };
+const econWhen = t => { const d = new Date(t), p2 = v => String(v).padStart(2, '0'), wd = LANG === 'en' ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['일','월','화','수','목','금','토'];
+  return `${d.getMonth() + 1}/${d.getDate()}(${wd[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function econPopHtml(){
+  const now = Date.now(), up = ECON.filter(e => e.t > now - 36e5 && e.t < now + 14 * 864e5);
+  if (!up.length) return LL('앞으로 2주 동안 주요 일정이 없어요', 'No major releases in the next 2 weeks');
+  return up.slice(0, 16).map(e => { const x = [e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
+    return `<span class="ec-t">${econWhen(e.t)}</span> <span class="${econRank(e) <= 2 ? 'ec-h' : ''}">${escH(econLong(e))}</span>${x ? ` <span class="ec-t">${x}</span>` : ''}`; }).join('\n');
+}
+function drawEcon(){
+  const el = $('mkEcon'), now = Date.now(), nx = ECON.find(e => e.t > now - 30 * 60000);   // 발표 뒤 30분까지는 그 일정을 계속 보여줌
+  el.hidden = !ST.econ || !nx; if (el.hidden) return;
+  const g = ECON.filter(e => e.t === nx.t).sort((a, b) => econRank(a) - econRank(b)), s = Math.floor((nx.t - now) / 1000), p2 = v => String(v).padStart(2, '0');
+  const cd = s <= 0 ? LL('발표됨', 'released') : s >= 86400 ? (LANG === 'en' ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : `${Math.floor(s / 86400)}일 ${Math.floor(s % 86400 / 3600)}시간`) : `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
+  const html = `${escH(econShort(g[0]))}${g.length > 1 ? ` +${g.length - 1}` : ''} <span class="cd">${econWhen(nx.t).replace(/\(.\w*\) /, ' ')} · ${cd}</span>`;
+  el.classList.toggle('soon', s < 3600);
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+async function loadEcon(){
+  for (const u of ['econ.json', 'https://9ggo.github.io/btc-chart/econ.json']){
+    try { const r = await fetch(u + '?t=' + Math.floor(Date.now() / 600000), { cache:'no-store' }); if (!r.ok) continue;
+      const j = await r.json(); if (!Array.isArray(j.events)) continue; ECON = j.events.filter(e => e && e.t && e.title).sort((a, b) => a.t - b.t); dirty = true; drawEcon(); return; } catch (e){}
+  }
+}
+loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
 setInterval(() => futBook.merge(), 20000);
 setInterval(pruneLiq, 60000);
 setInterval(priceFallback, 3000);
@@ -3063,6 +3129,7 @@ function buildMenu(){
     row('disp', 'tri', { full:tr('실제 청산 ▲▼'), desc:tr('실제로 체결된 롱(▼)·숏(▲) 청산 삼각형') }, ST.tri) +
     row('disp', 'liqNum', { full:tr('실제 청산 금액'), desc:tr('실제 청산 옆에 금액 숫자') }, ST.liqNum) +
     row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund) +
+    row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트에 주황 점선', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, orange dashed lines on 4h and smaller charts') }, ST.econ) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
@@ -3099,7 +3166,7 @@ $('indBody').addEventListener('change', e => {
       if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0) panes.splice(i, 1);
       savePanes(); }
     else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; buildMenu(); }
-    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); }
+    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); }
     if (g === 'ov') syncOvBar();
     redraw(); return;
   }
@@ -3152,8 +3219,9 @@ function drawFund(){
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
-const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
+const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
+ST.econ = store.get('btcEcon') !== '0';     // 주요 경제 일정 (기본 켜짐)
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
 ST.timer = store.get('btcTimer') !== '0';
