@@ -1551,7 +1551,8 @@ function render(){
     ctx.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yo - yc)));
   };
   // 세션 구분선: 아시아(도쿄 09:00)·유럽(런던 08:00)·미국(뉴욕 09:30) 장 시작 시각, 서머타임 반영. 1시간봉 이하에서만
-  if (ST.sess && tStep <= 36e5 && vis.length){
+  // 줌아웃해서 하루 폭이 좁아지면(선 3개가 촘촘해져 점선이 격자처럼 보임) 그리지 않음
+  if (ST.sess && tStep <= 36e5 && vis.length && slot * 864e5 / tStep >= 120){
     const SES = [['Asia/Tokyo', 9 * 60, tr('아시아')], ['Europe/London', 8 * 60, tr('유럽')], ['America/New_York', 9 * 60 + 30, tr('미국')]];
     const tA = vis[0].t, tB = vis[vis.length - 1].t + tStep * Math.max(0, -Math.floor(ST.xOff)) + tStep;
     const lt = ST.theme === 'light';
@@ -1570,7 +1571,8 @@ function render(){
   // 주요 경제 일정: 발표 시각에 주황 점선 + 아래쪽 이름표 (같은 시각 여러 개면 가장 중요한 것 하나 + 개수). 4시간봉 이하에서만
   if (ST.econ && ECON.length && tStep <= 144e5 && vis.length){
     const tA = vis[0].t, tB = vis[vis.length - 1].t + tStep * Math.max(0, -Math.floor(ST.xOff)) + tStep, grp = new Map();
-    for (const e of ECON){ if (e.t < tA || e.t > tB) continue; const g = grp.get(e.t) || []; g.push(e); grp.set(e.t, g); }
+    const nowE = Date.now();   // 지난 일정은 그리지 않음
+    for (const e of ECON){ if (e.t < tA || e.t > tB || e.t < nowE) continue; const g = grp.get(e.t) || []; g.push(e); grp.set(e.t, g); }
     if (grp.size){
       const col = ST.theme === 'light' ? '#e65100' : '#ffa040', marks = [];
       ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
