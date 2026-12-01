@@ -1282,16 +1282,20 @@ function render(){
           // 동일 고점·저점(EQH·EQL): 비슷한 높이(ATR 0.15배 안)의 스윙 두 개 → 그 위·아래에 손절 물량이 몰림. 꼬리로 넘었다가 종가는 안쪽이면 '스윕'
           const { hi, lo } = pivots(P_[0]);
           for (const [arr, up] of [[hi, true], [lo, false]]){
-            for (let a = 0; a < arr.length; a++) for (let b = a + 1; b < Math.min(arr.length, a + 6); b++){
+            const used = new Set(), lvls = [];   // 한 스윙은 한 쌍에만, 이미 그린 선과 같은 높이·겹치는 구간이면 건너뜀 (EQH 두 번 겹침 방지)
+            for (let a = 0; a < arr.length; a++){ if (used.has(arr[a])) continue; for (let b = a + 1; b < Math.min(arr.length, a + 6); b++){
               const i = arr[a], j = arr[b], pi = up ? C[i].h : C[i].l, pj = up ? C[j].h : C[j].l, tol = atr(j) * .15;
-              if (Math.abs(pi - pj) > tol) continue;
+              if (used.has(j) || Math.abs(pi - pj) > tol) continue;
               const lv = up ? Math.max(pi, pj) : Math.min(pi, pj); let mid = false; for (let q = i + 1; q < j && !mid; q++) if (up ? C[q].h > lv : C[q].l < lv) mid = true;   // 사이에 이미 넘은 봉이 있으면 동일 고점 아님
               if (mid) continue;
               let end = -1, sw = false; for (let q = j + 1; q < g1; q++){ if (up ? C[q].h > lv : C[q].l < lv){ end = q; sw = up ? C[q].c < lv : C[q].c > lv; break; } }
+              const ge = end < 0 ? Infinity : end;
+              if (lvls.some(q => Math.abs(q.p - lv) <= tol && q.ga <= ge && i <= q.ge)){ used.add(i); used.add(j); break; }
+              used.add(i); used.add(j); lvls.push({ p:lv, ga:i, ge });
               segs.push({ ga:i, gb:end < 0 ? null : end, p:lv, col:lc ? '96,96,96' : '200,200,200', w:1, dash:[1, 3], label:up ? 'EQH' : 'EQL', up });
               if (end >= 0 && sw) marks.push({ g:end, p:up ? C[end].h : C[end].l, up, txt:tr('스윕'), col:up ? (lc ? '211,47,47' : '239,108,108') : (lc ? '0,137,90' : '102,187,106') });
               break;
-            }
+            } }
           }
           ovs.push({ segs, marks, leg:[[['EQH·EQL · ' + tr('스윕') + '   ', T.inkS]]] });
         }
@@ -1607,11 +1611,13 @@ function render(){
         if (bx.border || bx.dash){ ctx.strokeStyle = `rgba(${bx.col},.8)`; ctx.lineWidth = 1; ctx.setLineDash(bx.dash ? [4, 3] : []); ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(cw - x0), Math.max(2, Math.round(y1 - y0))); ctx.setLineDash([]); }
         { const tx = x0 + 3, ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); if (lbPut.some(([px, py]) => Math.abs(px - tx) < 34 && Math.abs(py - ty) < 11)) continue; lbPut.push([tx, ty]); L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
       }
-      // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨
+      // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
+      const sgPut = [];
       for (const sg of o.segs || []){
         const xa = xOf(sg.ga - gV0), xb = sg.gb == null ? cw : xOf(sg.gb - gV0), yy = Math.round(y(sg.p)) + .5; if (xb < 0 || xa > cw || yy < top || yy > bot) continue;
         ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yy); ctx.lineTo(Math.min(cw, xb), yy); ctx.stroke(); ctx.setLineDash([]);
         const mx = (Math.max(0, xa) + Math.min(cw, xb)) / 2; if (Math.min(cw, xb) - Math.max(0, xa) < 18) continue;
+        if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - yy) < 10)) continue; sgPut.push([mx, yy]);
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
       // 스윕 표시: 꼬리 끝에 작은 글자
