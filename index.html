@@ -138,7 +138,6 @@ footer{position:relative}
   <label title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)">청산 퍼짐 <select id="spread"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></label>
   <label>범위 <select id="range"><option value="0" selected>자동</option><option value="0.5">±0.5%</option><option value="1">±1%</option><option value="2">±2%</option><option value="3">±3%</option><option value="5">±5%</option></select></label>
   <label>최소 규모 $<input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px">M</label>
-  <label title="호가 매물대에 바이낸스 현물 호가도 합쳐서 보여줌 (선물은 항상 포함)" style="cursor:pointer"><input id="spotOn" type="checkbox" style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">현물 호가</label>
   <label title="추정 청산 매물대(파란·빨간·회색 띠) 표시" style="cursor:pointer"><input id="liqOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 매물대</label>
   <label title="실제 청산 삼각형 표시" style="cursor:pointer"><input id="triOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 ▲▼</label>
   <label title="실제 청산 금액 숫자 표시" style="cursor:pointer"><input id="liqNumOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 금액</label>
@@ -164,7 +163,6 @@ footer{position:relative}
   <div class="legend">
     <section><h4>화면 구성</h4><dl>
       <div class="row"><dt><i class="sw" style="background:var(--bid)"></i><i class="sw" style="background:var(--ask)"></i>진한 초록·빨강 막대</dt><dd>선물 호가의 매수벽·매도벽입니다.</dd></div>
-      <div class="row"><dt><i class="sw" style="background:rgba(38,166,154,.45)"></i><i class="sw" style="background:rgba(239,83,80,.45)"></i>옅은 초록·빨강 막대</dt><dd>현물 호가의 매수벽·매도벽입니다.</dd></div>
       <div class="row"><dt><i class="sw" id="swL"></i>파란 띠</dt><dd>롱 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.</dd></div>
       <div class="row"><dt><i class="sw" id="swS"></i>빨간 띠</dt><dd>숏 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.</dd></div>
       <div class="row"><dt><i class="sw" style="background:rgba(128,128,134,.5)"></i>회색 띠</dt><dd>가격이 닿아 소진된 청산 물량입니다. 시간이 지나면 옅어지다 사라집니다.</dd></div>
@@ -183,7 +181,6 @@ footer{position:relative}
       <div class="row"><dt>청산 퍼짐</dt><dd>추정 청산을 가격 앞뒤로 퍼뜨려 그리는 폭입니다. 점은 추정 가격 한 곳에만 그립니다.</dd></div>
       <div class="row"><dt>범위</dt><dd>현재가 위아래로 최소한 보여줄 가격 폭입니다. 자동은 보이는 캔들에 맞춥니다.</dd></div>
       <div class="row"><dt>최소 규모</dt><dd>입력한 금액보다 작은 매물벽은 숨깁니다.</dd></div>
-      <div class="row"><dt>현물 호가</dt><dd>켜면 바이낸스 현물 호가를 선물 호가에 합쳐 보여줍니다.</dd></div>
       <div class="row"><dt>청산 매물대</dt><dd>끄면 추정 청산 띠를 숨깁니다.</dd></div>
       <div class="row"><dt>ƒx 지표</dt><dd>메인 차트 지표와 아래 패널 지표를 켜고 끄고, 기간을 바꿉니다. 오른쪽 호가창도 여기서 끄고 켭니다. "추천 화면으로"는 EMA 20·50·200, 거래량·RSI·MACD·CVD·OI 패널, 호가창 켜기로 맞춥니다.</dd></div>
       <div class="row"><dt>패널 ▲ ▼ · 접기 · ×</dt><dd>아래 패널의 순서를 바꾸고, 접고(값은 제목줄에 계속 나옴), 뺍니다. 뺀 직후 아래 알림에서 되돌릴 수 있고, 지표 메뉴에서 다시 넣을 수 있습니다.</dd></div>
@@ -270,7 +267,7 @@ const SUB_DEF = {
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
 // 추천 기본 화면: 추세는 EMA 20·50·200, 아래는 거래량 → 모멘텀(RSI·MACD) → 수급(CVD·OI) 순
-const REC = { ov:{ ema:true }, panes:['vol', 'rsi', 'macd', 'cvd', 'oi'] };
+const REC = { ov:{ ema:true, sr:true }, panes:['vol', 'rsi', 'macd', 'cvd', 'oi'] };
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
 const IND = { on:{}, p:indDefP() };
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
@@ -293,6 +290,7 @@ try {
                                      .map(p => ({ id:p.id, open:!!p.open, h:Math.max(30, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
+try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
 try { ST.book = localStorage.getItem('btcBook') !== '0'; } catch (e){ ST.book = true; }   // 오른쪽 호가창 (기본 켜짐)
 const indP = k => IND.p[k] || [];
 const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };
@@ -401,6 +399,7 @@ const hatchCache = {};   // 지지·저항 빗금 무늬 (색·테마별)
 const wallBoxes = [];   // 오른쪽 매물벽 라벨 자리 (취소·체결 표시가 피해 가도록)
 const cvdR = { iv:'', f:null, s:null };   // CVD 표시 범위(선물·현물) — 천천히 좁히려고 기억   // 전체 접기 직전에 펼쳐져 있던 지표
 let paneHits = [];
+let paneScroll = 0, paneView = { y0:0, y1:0, max:0 };   // 지표가 화면에 다 안 들어갈 때 지표 칸 위아래 스크롤 (오른쪽 칸에서 휠)
 let hover = null;
 let priceTag = null, priceBox = null, copiedAt = 0, freezeY = null;   // 가격표의 + 버튼(복사) / 가격표 전체 / 복사 시각 / 가격표 위에 있는 동안 고정할 세로 범위   // 커서(또는 탭) 위치 {x, y}: 그 시점의 시가·고가·저가·종가와 지표 값 표시      // 렌더할 때 채움: 제목줄·버튼 클릭 영역
 let oiHist = [];        // [{t, v}] 미결제약정(BTC)
@@ -671,7 +670,7 @@ Book.prototype.merge = async function(){
 };
 
 const futBook  = new Book('fut',  `${FAPI}/fapi/v1/depth?symbol=${SYM}&limit=1000`);
-const spotBook = new Book('spot', `${SAPI}/api/v3/depth?symbol=${SYM}&limit=5000`);
+const spotBT = { b:0, a:0 };   // 바이낸스 현물 최우선 호가 (CB 프리미엄 최신값 계산용). 현물 호가 매물대는 없앰
 
 function openWS(url, onMsg, onOpen, onClose){
   let ws, closed = false;
@@ -885,7 +884,7 @@ function scanLevels(){
       else { if (q > L.pk) L.pk = q; L.g = lvlGen; }
     }
   };
-  scan(futBook, 'fb', 'fa'); scan(spotBook, 'sb', 'sa');
+  scan(futBook, 'fb', 'fa');
   for (const [key, L] of lvl) if (L.g !== lvlGen) lvl.delete(key);   // 호가창에서 사라진 가격은 기록 삭제
 }
 setInterval(scanLevels, 250);
@@ -960,11 +959,13 @@ function render(){
   const AX = 18;   // 하단 시간축 높이 (한 줄로 최소화, 연도는 해가 바뀌는 눈금에 붙여 씀)
   // 지표 패널 높이: 메인 차트가 최소 160px은 남도록 필요하면 비율대로 줄임
   const HDR = 18, nOpen = panes.filter(p => p.open).length;
-  const room = Math.max(0, H - AX - 8 - 160 - HDR * panes.length);
-  const want = panes.reduce((a, p) => a + (p.open ? p.h : 0), 0);
-  const pf = want > room && want > 0 ? room / want : 1;
-  const paneH = p => p.open ? Math.max(20, Math.floor(p.h * pf)) : 0;
-  const panesTotal = panes.reduce((a, p) => a + HDR + paneH(p), 0);
+  // 지표가 많아 다 들어가지 않으면: 지표는 원래 높이 그대로 두고 지표 칸을 스크롤 (메인 차트는 화면의 42% 이상 유지)
+  const full = panes.reduce((a, p) => a + HDR + (p.open ? p.h : 0), 0);
+  const scrollable = full > H - AX - 12 - 160;
+  const pView = scrollable ? Math.max(0, H - AX - 12 - Math.max(160, Math.round((H - AX - 12) * 0.42))) : full;
+  const paneH = p => p.open ? p.h : 0;
+  const panesTotal = pView;
+  paneView.max = scrollable ? full - pView + 28 : 0;   // 끝까지 내리면 맨 아래 지표가 오른쪽 아래 버튼에 가리지 않게 조금 더 paneScroll = Math.max(0, Math.min(paneView.max, paneScroll));
   const cw = W - panelW, top = 8, bot = H - AX - panesTotal - 4, ph = bot - top;
   const axTop = bot + 4;   // 시간축은 메인 차트 바로 밑, 지표 패널은 그 아래
   { const b = $('toNow');
@@ -1118,7 +1119,7 @@ function render(){
             return { lo, hi, n:z.m.length, sc, g:Math.min(...z.m.map(q => q.g)), kind:lo > last ? 'r' : hi < last ? 's' : 'in' };
           });
           const pick = kd => zones.filter(z => z.kind === kd).sort((a, b) => b.sc - a.sc).slice(0, kd === 'in' ? 1 : cnt);
-          ovs.push({ zones:[...pick('r'), ...pick('s'), ...pick('in')], leg:[[[tr('지지') , lc ? '#7b1fa2' : '#ce93d8'], ['·', T.mute], [tr('저항') + '   ', lc ? '#e65100' : '#ff8a3d']]] });
+          ovs.push({ zones:[...pick('r'), ...pick('s'), ...pick('in')], leg:[[[tr('지지') , lc ? '#7b1fa2' : '#ce93d8'], ['·', T.mute], [tr('저항') + '   ', lc ? '#e63c00' : '#ff913c']]] });
         }
       } else if (k === 'ichi'){
         ovs.push({ ichi:true, leg:[[[TT`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
@@ -1293,6 +1294,9 @@ function render(){
       }
       const gMax = Math.max(0, ...groups.map(g => g.su));
       groups.sort((a, b) => b.su - a.su);   // 큰 묶음부터 자리 잡기
+      // 현재가 라벨(+ 아래 타이머) 자리: 그 높이의 청산 라벨은 현재가 라벨 왼쪽에서 끝나게
+      ctx.font = '700 11px sans-serif';
+      const ypL = y(P), pbx = cw - 4 - ctx.measureText(P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 })).width - 6, pby0 = ypL - 11, pby1 = ypL + 25;
       for (const g of groups){
         if (!gMax || g.su <= 0) continue;
         const yA = y((g.b + 1) * B), yB = y(g.a * B);   // 묶음의 위·아래 끝
@@ -1304,7 +1308,7 @@ function render(){
         const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
         const tw = ctx.measureText(t).width, b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
-        const xr = cw - axW - 12, x = Math.max(2, xr - tw - 8);   // 오른쪽 빈 공간, 가격 눈금 바로 왼쪽에서 끝나게 (캔들 위에 겹쳐도 그대로)
+        const xr = b1 > pby0 && b0 < pby1 ? Math.min(cw - axW - 12, pbx - 6) : cw - axW - 12, x = Math.max(2, xr - tw - 8);   // 오른쪽 빈 공간, 가격 눈금 바로 왼쪽에서 끝나게 (캔들 위에 겹쳐도 그대로)
         if (hit(x, xr, b0, b1)) continue;
         boxes.push([x, xr, b0, b1]);
         L.push(() => {
@@ -1378,17 +1382,18 @@ function render(){
       for (const l of o.lines || []) ovLine(l.a, l.col, l.w, l.dash, l.brk);
       if (o.zones){   // 지지·저항 구간: 빗금 띠 + 실선 테두리 (점선인 매물벽·청산 띠와 모양으로 구분). 저항은 주황, 지지는 보라, 지금 가격이 든 구간은 회색
         const lt = ST.theme === 'light';
-        const hatch = col => { const k = col + lt; if (!hatchCache[k]){ const c = document.createElement('canvas'), n = 8 * dpr; c.width = c.height = n; const g = c.getContext('2d');
-          g.strokeStyle = `rgba(${col},${lt ? .5 : .45})`; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, n); g.lineTo(n, 0); g.moveTo(-n / 2, n / 2); g.lineTo(n / 2, -n / 2); g.moveTo(n / 2, n * 1.5); g.lineTo(n * 1.5, n / 2); g.stroke();
+        const hatch = col => {   // 주황은 배경·캔들에 묻히기 쉬워 빗금을 더 진하게
+          const k = col + lt; if (!hatchCache[k]){ const c = document.createElement('canvas'), n = 8 * dpr; c.width = c.height = n; const g = c.getContext('2d');
+          g.strokeStyle = `rgba(${col},${col.startsWith('230,60') || col.startsWith('255,145') ? (lt ? .75 : .6) : lt ? .5 : .45})`; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, n); g.lineTo(n, 0); g.moveTo(-n / 2, n / 2); g.lineTo(n / 2, -n / 2); g.moveTo(n / 2, n * 1.5); g.lineTo(n * 1.5, n / 2); g.stroke();
           const pt = ctx.createPattern(c, 'repeat'); pt.setTransform && pt.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, 0, 0])); hatchCache[k] = pt; } return hatchCache[k]; };
         for (const z of o.zones){
-          const col = z.kind === 'r' ? (lt ? '230,81,0' : '255,138,61') : z.kind === 's' ? (lt ? '123,31,162' : '206,147,216') : (lt ? '96,96,96' : '190,190,190');
+          const col = z.kind === 'r' ? (lt ? '230,60,0' : '255,145,60') : z.kind === 's' ? (lt ? '123,31,162' : '206,147,216') : (lt ? '96,96,96' : '190,190,190');
           let x0 = Math.max(0, xOf(z.g - gV0)); if (x0 > cw - 60) x0 = 0;   // 처음 닿은 봉이 화면 오른쪽 밖(더 과거를 보는 중)이면 전체 폭으로
           const y0 = y(z.hi), y1 = y(z.lo); if (y1 < top || y0 > bot) continue;
           const hh = Math.max(3, y1 - y0);
           ctx.fillStyle = `rgba(${col},${lt ? .07 : .06})`; ctx.fillRect(x0, y0, cw - x0, hh);
           ctx.fillStyle = hatch(col); ctx.fillRect(x0, y0, cw - x0, hh);
-          ctx.strokeStyle = `rgba(${col},.75)`; ctx.lineWidth = 1; ctx.beginPath();
+          ctx.strokeStyle = `rgba(${col},${z.kind === 'r' ? .95 : .75})`; ctx.lineWidth = z.kind === 'r' ? 1.4 : 1; ctx.beginPath();
           ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(cw, Math.round(y0) + .5); ctx.moveTo(x0, Math.round(y0 + hh) - .5); ctx.lineTo(cw, Math.round(y0 + hh) - .5); ctx.stroke();
           const txt = z.kind === 'r' ? TT`저항 ${z.n}회` : z.kind === 's' ? TT`지지 ${z.n}회` : TT`현재 구간 ${z.n}회`, lx = Math.max(6, x0 + 4), ly = y0 + hh / 2;
           L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt).width;
@@ -1555,7 +1560,8 @@ function render(){
         const xa = Math.min(a[0], b[0]), xb = Math.max(a[0], b[0]), p1 = d.pts[0].p, p2 = d.pts[1].p;
         seg(a[0], a[1], b[0], b[1], '#787b86', 1, [3, 3]);   // 두 점을 잇는 기준 점선
         ctx.font = '500 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        for (const [lv, col] of FIB){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.fillStyle = col; ctx.fillText(`${lv} (${fpd(v)})`, xa + 3, yy - 2); }
+        const xe = xb + (xb - xa);   // 레벨 선은 두 점 사이 폭만큼 오른쪽으로 더 (1:1)
+        for (const [lv, col] of FIB){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = .6; seg(xb, yy, xe, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillText(`${lv} (${fpd(v)})`, xa + 3, yy - 2); }
         ctx.textBaseline = 'middle';
       }
       if (d.lock){   // 자물쇠 표시
@@ -1623,7 +1629,6 @@ function render(){
     for (const [p, [q]] of book.asks){ if (p < pA || p >= pB) continue; const k = Math.floor(p / B); const o = bk.get(k) || { k, fb:0, fa:0, sb:0, sa:0, lq:0, ls:now }; o[fa] += q; bk.set(k, o); lvlLead(fa, p, q, o, now); }
   };
   if (ST.fut) agg(futBook, 'fb', 'fa');
-  if (ST.spot) agg(spotBook, 'sb', 'sa');
   const allRows = [...bk.values()].map(o => { o.bid = o.fb + o.sb; o.ask = o.fa + o.sa; o.tot = o.bid + o.ask; o.side = o.bid >= o.ask ? 'b' : 'a'; return o; })
                                  .filter(o => o.tot > 0);
   if (allRows.length) trackWalls(allRows, B, lo, hi, P, now, Math.max(...allRows.map(o => o.tot)));
@@ -1708,7 +1713,7 @@ function render(){
   });
   // 호가 스냅샷 범위 끝 (이 바깥은 데이터가 불완전)
   ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.setLineDash([2, 3]);
-  for (const [bkx, name] of [[futBook, tr('선물')], [spotBook, tr('현물')]]){
+  for (const [bkx, name] of [[futBook, tr('선물')]]){
     if (!bkx.ready || (name === tr('선물') ? !ST.fut : !ST.spot)) continue;
     for (const e of [bkx.edgeLo, bkx.edgeHi]){
       if (e <= lo || e >= hi) continue;
@@ -1721,7 +1726,8 @@ function render(){
 
   // 현재가
   const yp = y(P);
-  ctx.strokeStyle = T.price; ctx.lineWidth = ST.theme === 'light' ? 1.6 : 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(W, yp); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  // 현재가 선: 라이트=검정, 다크=흰색
+  ctx.strokeStyle = ST.theme === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, yp); ctx.lineTo(W, yp); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
   if (ST.view || ST.span || Math.abs(ST.xOff) >= 0.5) L.push(() => {
     const t = ST.view || Math.abs(ST.xOff) >= 0.5 ? tr('이동·확대 중 · 두 번 탭/더블클릭으로 현재가 복귀') : tr('확대 비율 유지 중 · 한 번 더 두 번 탭/더블클릭하면 차트 기본값으로');
     ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right';
@@ -1740,8 +1746,9 @@ function render(){
   ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right';
   const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = ctx.measureText(pt).width;
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
-  ctx.fillStyle = T.price; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
-  ctx.fillStyle = T.priceTxt; ctx.fillText(pt, px, yp);
+  // 현재가 라벨: 거의 검정 바탕 + 흰 글씨 + 흰 테두리 → 흰 배경·검은 배경·빨강/파랑 띠 어디 위에서도 또렷하게
+  ctx.fillStyle = '#121212'; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(pt, px, yp);
   if (candles.length){   // 현재가 라벨 아래: 다음 봉이 생길 때까지 남은 시간
     const lt = candles[candles.length - 1].t, iv = ST.interval, d0 = new Date(lt);
     const nx = iv === '1M' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1) : iv === '1y' ? Date.UTC(d0.getUTCFullYear() + 1, 0, 1) : lt + IV_MIN[iv] * 60000;
@@ -1749,8 +1756,9 @@ function render(){
     const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
     const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
     ctx.font = '600 10px sans-serif'; const ctw = ctx.measureText(ct).width, bw = Math.max(ptw + 8, ctw + 8);
-    ctx.globalAlpha = .82; ctx.fillStyle = T.price; ctx.fillRect(px + 4 - bw, yp + 9, bw, 14); ctx.globalAlpha = 1;
-    ctx.fillStyle = T.priceTxt; ctx.fillText(ct, px, yp + 16);
+    ctx.fillStyle = '#3a3a3a'; ctx.fillRect(px + 4 - bw, yp + 9, bw, 14);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(ct, px, yp + 16);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.strokeRect(Math.round(px + 4 - bw) - .5, Math.round(yp - 9) - .5, Math.round(bw) + 1, 33);   // 라벨·타이머 전체 흰 테두리
   }
 
   // ---------- 하단 지표 패널 ----------
@@ -1764,7 +1772,9 @@ function render(){
     if (b.hidden === show) b.hidden = !show;   // 차트를 처음 그릴 때 자리 잡고 보이게 (지표 패널이 하나도 없으면 숨김)
     if (show){ const bw2 = b.offsetWidth; b.style.left = Math.round(Math.max(4, Math.min(cw + (W - cw) / 2 - bw2 / 2, W - bw2 - 4))) + 'px'; b.style.top = Math.round(axTop + AX / 2 - b.offsetHeight / 2) + 'px'; }
   }
-  let py = axTop + AX;
+  let py = axTop + AX - paneScroll;
+  paneView.y0 = axTop + AX; paneView.y1 = H;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, axTop + AX, W, H - axTop - AX); ctx.clip();   // 스크롤로 위로 밀린 지표가 시간축·메인 차트 위로 올라오지 않게
   panes.forEach((pn, pi) => {
     const h = paneH(pn), y0 = py, y1 = py + HDR;
     // 제목줄
@@ -2132,6 +2142,12 @@ function render(){
     }
     py += h;
   });
+  ctx.restore();
+  paneHits = paneHits.filter(h => h.y1 > paneView.y0 + 2 && h.y0 < H).map(h => ({ ...h, y0:Math.max(h.y0, paneView.y0) }));   // 가려진 제목줄 버튼은 누를 수 없게
+  if (paneView.max > 0){   // 스크롤 위치 표시: 오른쪽 끝 가는 막대
+    const vh = H - paneView.y0, th = Math.max(24, vh * vh / (vh + paneView.max)), ty = paneView.y0 + (vh - th) * paneScroll / paneView.max;
+    ctx.fillStyle = ST.theme === 'light' ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.3)'; ctx.fillRect(W - 4, ty, 3, th);
+  }
 
   // ---------- 커서 위치 정보: 세로·가로 선, 그 봉의 시가·고가·저가·종가, 가격·시각 표시 ----------
   if ((hIdx >= 0 && vis[hIdx]) || hFut >= 0){
@@ -2243,7 +2259,7 @@ async function changeInterval(iv){
 }
 
 openWS(`wss://fstream.binance.com/public/stream?streams=${sym}@depth@100ms`, m => { if (m.data) futBook.handle(m.data); }, () => futBook.resync());
-openWS(`wss://stream.binance.com:9443/ws/${sym}@depth@100ms`, d => spotBook.handle(d), () => spotBook.resync());
+openWS(`wss://stream.binance.com:9443/ws/${sym}@bookTicker`, d => { spotBT.b = +d.b; spotBT.a = +d.a; }, () => {});
 changeInterval(ST.interval).then(initLiq);
 setInterval(pollOI, 15000);
 
@@ -2280,11 +2296,7 @@ async function pollCb(){
 }
 pollCb(); setInterval(pollCb, 10000);
 function binanceSpotMid(){   // 바이낸스 현물 호가 중간값 (없으면 선물 현재가)
-  if (!spotBook.ready) return lastPrice;
-  let bb = -Infinity, ba = Infinity;
-  for (const p of spotBook.bids.keys()) if (p > bb) bb = p;
-  for (const p of spotBook.asks.keys()) if (p < ba) ba = p;
-  return isFinite(bb) && isFinite(ba) && ba > bb ? (bb + ba) / 2 : lastPrice;
+  const { b, a } = spotBT; return b > 0 && a > b ? (b + a) / 2 : lastPrice;
 }
 // 미국 현물 ETF 전일 순유입: GitHub Actions가 하루 세 번 Farside에서 받아 저장한 etf.json을 읽음
 // 상단 박스 팝업 (ETF 최근 5거래일, 테더 전일 대비): 탭(터치)·클릭하면 열고 닫음, 마우스는 올리면 열림
@@ -2324,7 +2336,6 @@ async function loadEtf(){
 }
 loadEtf(); setInterval(loadEtf, 1800000);
 setInterval(() => futBook.merge(), 20000);
-setInterval(() => spotBook.merge(), 60000);
 setInterval(pruneLiq, 60000);
 setInterval(priceFallback, 3000);
 // 화면 갱신: 바뀐 게 있으면 다음 화면 주사 때 바로 그림 (최대 초당 약 16번, 탭이 안 보이면 자동으로 쉼)
@@ -2401,6 +2412,9 @@ function zoomAt(ft, fp, cx, cy, sync){
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const f = Math.exp(e.deltaY * 0.0015), p = posOf(e);
+  if (p.x > viewCW && paneView.max > 0 && !e.ctrlKey && !e.metaKey){   // 오른쪽 칸(호가창·지표 눈금 쪽)에서 휠: 지표 칸 위아래 스크롤
+    paneScroll = Math.max(0, Math.min(paneView.max, paneScroll + (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY))); redraw(); return;
+  }
   if (p.y > viewTop + viewPh) p.y = viewTop + viewPh / 2;   // 지표 패널 위에서 돌려도 차트에서 돌린 것과 똑같이 (세로 기준은 차트 가운데)
   if (!ST.view){
     // 현재가가 가운데 고정된 상태: 가로만 커서 기준으로 확대·축소하고, 세로는 현재가를 가운데 둔 채 같은 비율로
@@ -2451,7 +2465,7 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
     else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
     }   // 채널은 양쪽 선만 (안쪽은 눌러도 차트 이동)
     else if (EW[d.k]){ for (let k = 1; k < P.length && !hit; k++) hit = dSeg(P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]) < 6; }
-    else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
+    else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + Math.abs(b[0] - a[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
     if (hit) return d;
   }
   return null;
@@ -2678,11 +2692,10 @@ function applyLook(){
   $('swL').style.background = heat('L', 1, 1); $('swS').style.background = heat('S', 1, 1);
   dirty = true;
 }
-ST.spread = ['0','0.05','0.1'].includes(store.get('btcSpread')) ? +store.get('btcSpread') : 0.1;   // 기본 ±0.1%
+ST.spread = ['0','0.05','0.1'].includes(store.get('btcSpread')) ? +store.get('btcSpread') : 0.05;   // 기본 ±0.05%
 $('spread').value = String(ST.spread);
 $('spread').addEventListener('change', e => { ST.spread = +e.target.value; store.set('btcSpread', e.target.value); dirty = true; });
-ST.spot = store.get('btcSpot') === '1'; $('spotOn').checked = ST.spot;   // 선물은 항상, 현물은 선택 (기본 꺼짐)
-$('spotOn').addEventListener('change', e => { ST.spot = e.target.checked; store.set('btcSpot', ST.spot ? '1' : '0'); depthCache = null; redraw(); });
+ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
 ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq;   // 청산 매물대 (기본 켜짐)
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
@@ -2857,8 +2870,7 @@ $('reset').addEventListener('click', () => {
   ST.bucket = 0; $('bucket').value = '0';
   ST.range = 0; $('range').value = '0';
   ST.minQty = 0; $('minQty').value = '0';
-  ST.spread = 0.1; $('spread').value = '0.1'; store.set('btcSpread', '0.1');
-  ST.spot = false; $('spotOn').checked = false; store.set('btcSpot', '0');
+  ST.spread = 0.05; $('spread').value = '0.05'; store.set('btcSpread', '0.05');
   ST.tri = true; $('triOn').checked = true; store.set('btcTri', '1');
   ST.liqNum = true; $('liqNumOn').checked = true; store.set('btcLiqNum', '1');
   ST.bookLbl = true; $('bookLblOn').checked = true; store.set('btcBookLbl', '1');
