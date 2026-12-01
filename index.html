@@ -1634,21 +1634,21 @@ function render(){
       let last = -1e9; for (const [x, nm] of marks){ if (x - last < 50) continue; ctx.fillText(nm, x + 3, bot - 14); last = x; }
     });
   }
-  // 주요 경제 일정: 발표 시각에 주황 점선 + 아래쪽 이름표 (같은 시각 여러 개면 가장 중요한 것 하나 + 개수). 4시간봉 이하에서만
+  // 주요 경제 일정: 앞으로 12주 안의 일정만, 발표 시각 자리 아래쪽에 작은 표시(▲) + 이름표 (세로선 없음). 같은 시각 여러 개면 가장 중요한 것 하나 + 개수. 4시간봉 이하에서만
   if (ST.econ && ECON.length && tStep <= 144e5 && vis.length){
     const tA = vis[0].t, tB = vis[vis.length - 1].t + tStep * Math.max(0, -Math.floor(ST.xOff)) + tStep, grp = new Map();
-    const nowE = Date.now();   // 지난 일정은 그리지 않음
-    for (const e of ECON){ if (e.t < tA || e.t > tB || e.t < nowE) continue; const g = grp.get(e.t) || []; g.push(e); grp.set(e.t, g); }
+    const nowE = Date.now(), endE = nowE + 84 * 864e5;   // 지난 일정·12주 넘는 일정은 그리지 않음
+    for (const e of ECON){ if (e.t < tA || e.t > tB || e.t < nowE || e.t > endE) continue; const g = grp.get(e.t) || []; g.push(e); grp.set(e.t, g); }
     if (grp.size){
-      const col = ST.theme === 'light' ? '#e65100' : '#ffa040', marks = [];
-      ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
-      ctx.strokeStyle = col; ctx.globalAlpha = .7; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+      const col = ST.theme === 'light' ? '#e65100' : '#e08a3a', marks = [];
       for (const [t, g] of grp){ const x = Math.round(viewT2X(t)) + .5; if (x < 0 || x > cw) continue;
-        ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke();
         g.sort((a, b) => econRank(a) - econRank(b)); marks.push([x, econShort(g[0]) + (g.length > 1 ? ` +${g.length - 1}` : '')]); }
-      ctx.restore();
-      L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
-        let last = -1e9; for (const [x, nm] of marks){ if (x - last < 46) continue; ctx.strokeStyle = T.bg; ctx.strokeText(nm, x + 3, bot - 28); ctx.fillStyle = col; ctx.fillText(nm, x + 3, bot - 28); last = x + ctx.measureText(nm).width; } });
+      marks.sort((a, b) => a[0] - b[0]);
+      L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+        let last = -1e9; for (const [x, nm] of marks){
+          ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, bot - 7); ctx.lineTo(x - 4, bot - 1); ctx.lineTo(x + 4, bot - 1); ctx.closePath(); ctx.fill();   // 발표 시각 자리 ▲
+          const tw = ctx.measureText(nm).width; if (x - tw / 2 < last + 6) continue;   // 이름표가 겹치면 ▲만
+          ctx.strokeStyle = T.bg; ctx.strokeText(nm, x, bot - 9); ctx.fillText(nm, x, bot - 9); last = x + tw / 2; } });
     }
   }
   // 거래량 프로파일: 보이는 봉의 거래대금을 각 봉의 고가~저가에 고르게 나눠 가격대별로 쌓음 (왼쪽 막대, 매수 초록·매도 빨강, 가장 많은 곳 POC)
@@ -3296,7 +3296,7 @@ function buildMenu(){
     row('disp', 'tri', { full:tr('실제 청산 ▲▼'), desc:tr('실제로 체결된 롱(▼)·숏(▲) 청산 삼각형') }, ST.tri) +
     row('disp', 'liqNum', { full:tr('실제 청산 금액'), desc:tr('실제 청산 옆에 금액 숫자') }, ST.liqNum) +
     row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund) +
-    row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트에 주황 점선', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, orange dashed lines on 4h and smaller charts') }, ST.econ) +
+    row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트 아래쪽에 앞으로 12주 일정 표시(▲)', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, upcoming 12 weeks marked (▲) at the bottom of 4h and smaller charts') }, ST.econ) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
