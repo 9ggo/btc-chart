@@ -1306,7 +1306,7 @@ function render(){
         if (htf.w) hl.push([htf.w.h, tr('전주 고'), 1.6, [10, 4]], [htf.w.l, tr('전주 저'), 1.6, [10, 4]]);
         if (hl.length) ovs.push({ hls:hl.map(([p, label, w, dash]) => ({ p, label, w, dash, col:lc ? '55,71,79' : '176,190,197' })) });
       } else if (k === 'ichi'){
-        ovs.push({ ichi:true, leg:[[[TT`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
+        ovs.push({ ichi:true });
       }
     }
   }
