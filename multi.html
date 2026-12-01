@@ -29,6 +29,11 @@ body{display:flex;flex-direction:column}
 .bar .sp{flex:1}
 select,button{height:24px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:12px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
 button{display:inline-flex;align-items:center;gap:4px}
+.prof{position:relative;display:inline-flex}
+#profBtn{width:24px;padding:0;justify-content:center}
+#profPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+#profPop[hidden]{display:none}
+#profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #grid{flex:1;min-height:0;display:grid;gap:3px;background:var(--line)}
 #grid iframe{border:0;width:100%;height:100%;display:block;background:var(--bg);min-width:0;min-height:0}
 #grid[data-l="2h"]{grid-template-columns:1fr 1fr}
@@ -42,8 +47,7 @@ button{display:inline-flex;align-items:center;gap:4px}
 <body>
 <div class="bar">
   <b title="BINANCE USDⓈ-M BTCUSDT perpetual">BINANCE:BTCUSDT.P</b>
-  <select id="profSel"></select>
-  <select id="laySel"></select>
+  <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></span></span>
   <span class="sp"></span>
   <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
   <button id="theme" type="button"></button>
@@ -63,6 +67,11 @@ button{display:inline-flex;align-items:center;gap:4px}
   ps.value = String(PR.cur); ls.value = LAY;
   ps.title = L('화면 구성 프로필: 화면마다 분할 방식과 칸별 봉·지표 설정을 따로 기억해요', "Layout profiles: each one remembers its split and each pane's interval and indicators");
   ls.title = L('이 화면을 몇 칸으로 나눌지', 'How to split this layout');
+  document.getElementById('profLbl').textContent = L('화면', 'Layout'); document.getElementById('layLbl').textContent = L('분할', 'Split');
+  var pb = document.getElementById('profBtn'), pop = document.getElementById('profPop');
+  pb.title = L('화면 구성 프로필·분할', 'Layout profile & split') + ' · ' + ps.options[ps.selectedIndex].text + ' · ' + ls.options[ls.selectedIndex].text;
+  pb.onclick = function(e){ e.stopPropagation(); pop.hidden = !pop.hidden; };
+  document.addEventListener('pointerdown', function(e){ if (!pop.hidden && !pb.parentNode.contains(e.target)) pop.hidden = true; });
   ps.onchange = function(){ PR.cur = +ps.value; go(); };
   ls.onchange = function(){ PR.lay[PR.cur] = ls.value; go(); };
   var g = document.getElementById('grid'); g.dataset.l = LAY;
