@@ -1620,9 +1620,9 @@ function render(){
         if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - yy) < 10)) continue; sgPut.push([mx, yy]);
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
-      // 스윕 표시: 꼬리 끝에 작은 글자
+      // 스윕 표시: 꼬리 끝에 꺾인 화살표 + 글자 (EQH 스윕은 위로 찔렀다 꺾여 내려옴 ⤵, EQL 스윕은 아래로 찔렀다 올라옴 ⤴)
       for (const mk of o.marks || []){ const x = xOf(mk.g - gV0), yy = y(mk.p); if (x < 0 || x > cw || yy < top || yy > bot) continue;
-        L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText('✕ ' + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
+        L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
