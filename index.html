@@ -2853,7 +2853,7 @@ cv.addEventListener('wheel', e => {
 }, { passive:false });
 const ptrs = new Map();
 let drag = null, pinch = null, lastTap = { t:0, x:0, y:0 };
-let paneDrag = null;
+let paneDrag = null, paneTouch = null, paneFling = 0;
 const paneAt = p => paneHits.find(h => p.x >= h.x0 && p.x <= h.x1 && p.y >= h.y0 && p.y <= h.y1);
 // 화면 y → 가격. 약한 자석: 그 봉의 시가·고가·저가·종가가 12px 안에 있으면 거기에 붙음 (멀면 커서 위치 그대로)
 function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까지)의 시가·고가·저가·종가 중 가장 가까운 곳 → { t, p } (가로 거리는 절반만 반영)
@@ -2979,6 +2979,12 @@ cv.addEventListener('pointerdown', e => {
     paneDrag = { id:hp.id, y:e.clientY, h0:panes[i].open ? panes[i].h : 0, moved:false, pid:e.pointerId };
     return;
   }
+  // 터치·펜: 아래 지표 칸의 오른쪽(눈금) 영역을 위아래로 끌면 지표 칸 스크롤 (마우스 휠과 같은 기능)
+  if (e.pointerType !== 'mouse' && ptrs.size === 0 && paneView.max > 0 && pp.x > viewCW && pp.y >= paneView.y0){
+    try { cv.setPointerCapture(e.pointerId); } catch (_){}
+    paneTouch = { pid:e.pointerId, y:e.clientY, s0:paneScroll, ly:e.clientY, lt:performance.now(), v:0 }; if (paneFling) { cancelAnimationFrame(paneFling); paneFling = 0; }
+    return;
+  }
   ptrs.set(e.pointerId, pp);
   try { cv.setPointerCapture(e.pointerId); } catch (_){}
   if (ptrs.size === 2){
@@ -2996,6 +3002,11 @@ cv.addEventListener('pointerdown', e => {
   }
 });
 cv.addEventListener('pointermove', e => {
+  if (paneTouch && e.pointerId === paneTouch.pid){   // 지표 칸 터치 스크롤 (손가락 방향대로)
+    const now = performance.now(), dt = Math.max(1, now - paneTouch.lt);
+    paneTouch.v = 0.8 * paneTouch.v + 0.2 * (paneTouch.ly - e.clientY) / dt; paneTouch.ly = e.clientY; paneTouch.lt = now;
+    paneScroll = Math.max(0, Math.min(paneView.max, paneTouch.s0 - (e.clientY - paneTouch.y))); redraw(); return;
+  }
   if (drawing){   // 그리는 중: 두 번째 점(채널 2단계는 폭)을 커서에 맞춤
     const p = posOf(e), x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y));
     const yPr = v => viewHi - (v - viewTop) / viewPh * (viewHi - viewLo);
@@ -3096,6 +3107,14 @@ cv.addEventListener('pointermove', e => {
   }
 });
 function endPtr(e){
+  if (paneTouch && e.pointerId === paneTouch.pid){   // 손을 떼면 관성으로 조금 더 미끄러짐
+    let v = performance.now() - paneTouch.lt > 80 ? 0 : paneTouch.v; paneTouch = null;
+    if (Math.abs(v) > 0.05){ let t0 = performance.now();
+      const step = now => { const dt = now - t0; t0 = now; paneScroll = Math.max(0, Math.min(paneView.max, paneScroll + v * dt)); v *= Math.pow(0.995, dt); redraw();
+        paneFling = Math.abs(v) > 0.02 && paneScroll > 0 && paneScroll < paneView.max ? requestAnimationFrame(step) : 0; };
+      paneFling = requestAnimationFrame(step); }
+    return;
+  }
   if (dMove && e.pointerId === dMove.pid){ if (dMove.moved) saveDraws(); dMove = null; redraw(); return; }
   if (mDrag && e.pointerId === mDrag.pid){ mDrag = null; if (measure && measure.t0 === measure.t1 && measure.p0 === measure.p1) measure = null; redraw(); return; }   // 끌지 않고 뗐으면 측정 없음
   if (paneDrag && e.pointerId === paneDrag.pid){
