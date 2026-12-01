@@ -1302,8 +1302,8 @@ function render(){
       } else if (k === 'pdl'){
         // 전일·전주 고가·저가: 바이낸스 일봉·주봉(UTC 기준, 한국 09시에 바뀜)
         const hl = [];
-        if (htf.d) hl.push([htf.d.h, tr('전일 고'), 1.2, [6, 3]], [htf.d.l, tr('전일 저'), 1.2, [6, 3]]);
-        if (htf.w) hl.push([htf.w.h, tr('전주 고'), 1.6, [10, 4]], [htf.w.l, tr('전주 저'), 1.6, [10, 4]]);
+        if (htf.d) hl.push([htf.d.h, 'PDH', 1.2, [6, 3]], [htf.d.l, 'PDL', 1.2, [6, 3]]);
+        if (htf.w) hl.push([htf.w.h, 'PWH', 1.6, [10, 4]], [htf.w.l, 'PWL', 1.6, [10, 4]]);
         if (hl.length) ovs.push({ hls:hl.map(([p, label, w, dash]) => ({ p, label, w, dash, col:lc ? '55,71,79' : '176,190,197' })) });
       } else if (k === 'ichi'){
         ovs.push({ ichi:true });
