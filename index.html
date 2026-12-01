@@ -298,7 +298,7 @@ const OV_DEF = {
   bb:   { sh:'BB', full:tr('볼린저밴드'), desc:tr('평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요'), prm:[[tr('기간'), 20, 2, 500], [tr('배수'), 2, 0.5, 5, 0.1]] },
   vwap: { sh:'VWAP', full:'VWAP', desc:tr('거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요') },
   st:   { sh:'Supertrend', full:tr('슈퍼트렌드'), desc:tr('ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세'), prm:[['ATR', 10, 1, 200], [tr('배수'), 3, 0.5, 10, 0.1]] },
-  sr:   { sh:'S/R', full:tr('지지·저항 구간'), desc:tr('최근 고점·저점이 여러 번 모인 가격대. 위는 저항, 아래는 지지. 여러 번, 최근에 닿은 곳일수록 우선'), prm:[[tr('찾는 범위(봉)'), 300, 50, 2000], [tr('고점·저점 강도'), 5, 2, 20], [tr('위·아래 개수'), 3, 1, 6]] },
+  sr:   { sh:'S/R', full:tr('지지·저항 구간'), desc:tr('최근 고점·저점이 여러 번 모인 가격대. 위는 저항, 아래는 지지. 여러 번, 최근에 닿은 곳일수록 우선'), prm:[[tr('찾는 범위(봉)'), 450, 50, 2000], [tr('고점·저점 강도'), 5, 2, 20], [tr('위·아래 개수'), 2, 1, 6]] },
   fvg:  { sh:'FVG', full:tr('FVG · iFVG'), desc:tr('캔들 3개 중 1번 고가와 3번 저가 사이처럼 급하게 지나간 빈 구간. 종가로 반대편까지 뚫리면 성격이 뒤집혀 iFVG(점선)'), prm:[[tr('최근 개수'), 6, 1, 30], [tr('최소 크기(ATR배)'), 0.3, 0, 3, 0.1]] },
   pdl:  { sh:'PDH/PDL', full:tr('전일·전주 고가·저가'), desc:tr('바이낸스 일봉·주봉 기준(한국 09시에 바뀜) 전날·전주의 고가와 저가') },
   ms:   { sh:'BOS', full:tr('시장 구조 BOS · CHoCH'), desc:tr('확정된 스윙 고점·저점을 종가로 돌파. 같은 방향이면 BOS(점선), 추세가 바뀌면 CHoCH(실선)'), prm:[[tr('스윙 강도'), 5, 2, 20]] },
@@ -344,6 +344,7 @@ try {
     for (const k in OV_DEF) IND.on[k] = !!si.on[k];
     if (si.off && typeof si.off === 'object') for (const k of ['ema', 'sma']) if (Array.isArray(si.off[k])) IND.off[k] = si.off[k].map(Boolean);
     for (const k in IND.p){ const a = si.p && si.p[k]; if (Array.isArray(a)) IND.p[k] = IND.p[k].map((v, j) => a[j] == null ? v : clampPrm(k, j, +a[j])); }
+    if (IND.p.sr && IND.p.sr.join() === '300,5,3') IND.p.sr = [450, 5, 2];   // 예전 기본값을 그대로 쓰던 경우만 새 기본값으로
     const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
     if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
                                      .map(p => ({ id:p.id, open:!!p.open, h:Math.max(30, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
