@@ -501,7 +501,20 @@ function syncWhale(){
   }
   else if (!want && whale.ws){ whale.ws.close(); whale.ws = null; whale.open = false; }
 }
-setInterval(() => { if (whale.open) whaleMin(Date.now()); }, 10000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
+setInterval(() => { if (whale.open) whaleMin(Date.now()); }, 10000);
+// 24시간 수집기(있으면): 사이트를 안 켜 둔 동안 모인 기록을 받아 빈 구간을 채움. 2분보다 오래된 분은 수집기 값을 우선 (늘 연결돼 있어 더 완전)
+const WHALE_API = (() => { try { return localStorage.getItem('btcWhaleApi') || ''; } catch (e){ return ''; } })() || '';
+async function loadWhaleApi(){
+  if (!WHALE_API) return;
+  try {
+    const r = await fetch(`${WHALE_API.replace(/\/$/, '')}/whale?since=${Date.now() - 3 * 864e5}`, { cache:'no-store' }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !Array.isArray(j.rows) || !Array.isArray(j.tiers) || j.tiers.join() !== WH_T.join()) return;
+    const cut = Date.now() - 120000;
+    for (const [t, ...v] of j.rows) if (v.length === WH_T.length * 2 && (t < cut || !whale.m.has(t))) whale.m.set(t, v);
+    dirty = true;
+  } catch (e){}
+}
+loadWhaleApi(); setInterval(loadWhaleApi, 300000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
 setInterval(() => { if (!whale.m.size) return; const lim = Date.now() - 3 * 864e5; const a = []; for (const [t, v] of whale.m){ if (t < lim) whale.m.delete(t); else a.push([t, ...v.map(x => Math.round(x))]); } try { localStorage.setItem('btcWhale', JSON.stringify(a)); } catch (e){} }, 30000);
 // 작도: { id, k:'trend'|'ray'|'hline'|'channel'|'fib'|'box'|'text', pts:[{t,p}], txt(텍스트) } — 이 브라우저에 기억
 let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') || '[]'); return Array.isArray(a) ? a.filter(d => d && d.k && Array.isArray(d.pts)) : []; } catch (e){ return []; } })();

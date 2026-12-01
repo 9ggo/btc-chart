@@ -1,0 +1,79 @@
+// 고래 체결 수집기: 바이낸스·OKX·바이비트 선물 + 코인베이스 현물의 큰 시장가 체결을 1분 단위로 모아 HTTP로 내줌
+// 실행: node whale-collector.js   (Node 22 이상, 설치할 패키지 없음)
+// 주소: GET /whale?since=<ms>  →  { tiers:[...], rows:[[분 시각, 단계별 매수..., 단계별 매도...], ...] }
+//       GET /health           →  { ok, minutes, connected:{...} }
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+
+const PORT = +process.env.PORT || 8787;
+const FILE = path.join(__dirname, 'whale-data.json');
+const KEEP = 3 * 864e5;                                  // 3일치 보관
+const WH_T = [50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6]; // 사이트와 같은 기준 금액 단계 ($)
+const N = WH_T.length;
+
+const m = new Map();   // 분 시각 → [단계별 매수…, 단계별 매도…]
+const conn = { binance:false, okx:false, bybit:false, coinbase:false };
+
+// 저장해 둔 기록 불러오기 (재시작해도 이어서)
+try { for (const [t, ...v] of JSON.parse(fs.readFileSync(FILE, 'utf8'))) if (t > Date.now() - KEEP && v.length === N * 2) m.set(t, v); } catch (e) {}
+
+const minute = t => { const k = Math.floor(t / 60000) * 60000; let v = m.get(k); if (!v) { v = new Array(N * 2).fill(0); m.set(k, v); } return v; };
+function add(t, usd, buy) {
+  if (!(usd > 0) || !(t > 0)) return;
+  const v = minute(t), off = buy ? 0 : N;
+  for (let i = 0; i < N && usd >= WH_T[i]; i++) v[off + i] += usd;
+}
+
+// 끊기면 다시 붙는 웹소켓 (Node 22 기본 WebSocket)
+function stream(name, url, onOpen, onMsg, pingMs, pingMsg) {
+  let ws, ping;
+  const go = () => {
+    ws = new WebSocket(url);
+    ws.onopen = () => { conn[name] = true; onOpen && onOpen(ws); if (pingMs) ping = setInterval(() => { try { ws.send(pingMsg); } catch (e) {} }, pingMs); log(`${name} 연결됨`); };
+    ws.onmessage = ev => { let d; try { d = JSON.parse(ev.data); } catch (e) { return; } try { onMsg(d); } catch (e) {} };
+    ws.onclose = () => { conn[name] = false; clearInterval(ping); setTimeout(go, 3000); };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  };
+  go();
+}
+const log = s => console.log(new Date().toISOString().slice(0, 19), s);
+
+stream('binance', 'wss://fstream.binance.com/ws/btcusdt@aggTrade', null,
+  d => add(+d.T, +d.p * +d.q, !d.m));                                   // m=true → 시장가 매도
+stream('okx', 'wss://ws.okx.com:8443/ws/v5/public',
+  ws => ws.send(JSON.stringify({ op:'subscribe', args:[{ channel:'trades', instId:'BTC-USDT-SWAP' }] })),
+  d => { if (d.arg && d.arg.channel === 'trades' && d.data) for (const x of d.data) add(+x.ts, +x.px * +x.sz * 0.01, x.side === 'buy'); },   // 1계약 = 0.01 BTC
+  25000, 'ping');
+stream('bybit', 'wss://stream.bybit.com/v5/public/linear',
+  ws => ws.send(JSON.stringify({ op:'subscribe', args:['publicTrade.BTCUSDT'] })),
+  d => { if (d.topic === 'publicTrade.BTCUSDT' && d.data) for (const x of d.data) add(+x.T, +x.p * +x.v, x.S === 'Buy'); },
+  20000, '{"op":"ping"}');
+stream('coinbase', 'wss://ws-feed.exchange.coinbase.com',
+  ws => ws.send(JSON.stringify({ type:'subscribe', product_ids:['BTC-USD'], channels:['matches'] })),
+  d => { if (d.type === 'match' && d.product_id === 'BTC-USD') add(Date.parse(d.time), +d.price * +d.size, d.side === 'sell'); });   // side = 지정가 쪽
+
+// 바이낸스에 붙어 있는 동안은 큰 체결이 없어도 그 분을 '0'으로 기록 (빈 구간과 구분)
+setInterval(() => { if (conn.binance) minute(Date.now()); }, 10000);
+
+// 1분마다 오래된 것 정리 + 파일로 저장
+setInterval(() => {
+  const lim = Date.now() - KEEP, out = [];
+  for (const [t, v] of m) { if (t < lim) m.delete(t); else out.push([t, ...v.map(Math.round)]); }
+  out.sort((a, b) => a[0] - b[0]);
+  fs.writeFile(FILE + '.tmp', JSON.stringify(out), e => { if (!e) fs.rename(FILE + '.tmp', FILE, () => {}); });
+}, 60000);
+
+http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (u.pathname === '/whale') {
+    const since = +u.searchParams.get('since') || 0, rows = [];
+    for (const [t, v] of m) if (t >= since) rows.push([t, ...v.map(Math.round)]);
+    rows.sort((a, b) => a[0] - b[0]);
+    res.end(JSON.stringify({ tiers:WH_T, rows }));
+  } else if (u.pathname === '/health') {
+    res.end(JSON.stringify({ ok:true, minutes:m.size, connected:conn }));
+  } else { res.statusCode = 404; res.end('{"error":"not found"}'); }
+}).listen(PORT, () => log(`수집기 시작: http://localhost:${PORT}/health`));
