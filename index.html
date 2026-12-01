@@ -1799,7 +1799,7 @@ function render(){
   { const bxs = (ST.drawHide ? [] : draws).filter(d => d.k === 'box'); if (drawing && drawing.k === 'box' && !drawing.arm) bxs.push(drawing);
     if (bxs.length){ ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
       for (const d of bxs){ const xa0 = ptX(d, 0), xb0 = ptX(d, 1), ya0 = y(d.pts[0].p), yb0 = y(d.pts[1].p), xa = Math.min(xa0, xb0), ya = Math.min(ya0, yb0), bw2 = Math.abs(xb0 - xa0), bh2 = Math.abs(yb0 - ya0);
-        ctx.fillStyle = 'rgba(41,98,255,.025)'; ctx.fillRect(xa, ya, bw2, bh2); ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(xa) + .5, Math.round(ya) + .5, Math.round(bw2), Math.round(bh2)); }
+        ctx.fillStyle = 'rgba(41,98,255,.025)'; ctx.fillRect(xa, ya, bw2, bh2); ctx.strokeStyle = 'rgba(41,98,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(xa) + .5, Math.round(ya) + .5, Math.round(bw2), Math.round(bh2)); }
       ctx.restore(); } }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
   if (slot >= MG) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
@@ -1896,7 +1896,8 @@ function render(){
   if ((draws.length && !ST.drawHide) || drawing){
     const DC = '#2962ff', FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, '#787b86']];
     const fpd = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
-    const seg = (x1, y1, x2, y2, col, w, dash) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); };
+    // 작도 선은 살짝 투명하게(85%) → 캔들이 비쳐 보여 선이 캔들 위에 붕 떠 보이는 느낌을 줄임
+    const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .85; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = ga; };
     const handle = (x, yy) => { ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = DC; ctx.lineWidth = 1.5; ctx.stroke(); };
     // 두 점을 지나는 반직선을 차트 가장자리까지 늘린 끝점
     const toEdge = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; if (Math.abs(dx) < 1e-6) return [x2, dy > 0 ? top + ph : top]; const k = ((dx > 0 ? cw : 0) - x1) / dx; return [x1 + dx * k, y1 + dy * k]; };
