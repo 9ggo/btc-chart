@@ -159,6 +159,7 @@ header label,header button,header select{font-weight:600}   /* 한국어·영어
 header select,#indBtn,#reset,header input[type=number],header label.chip,.ovbar label,header .mk,header .ref{box-sizing:border-box;height:26px}
 header select,header input[type=number]{padding-top:0;padding-bottom:0}
 #indBtn,#reset{padding-top:0;padding-bottom:0;line-height:1}
+#reset{width:26px;padding:0;display:inline-grid;place-items:center}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
 header .mk,header .ref{font-size:12px;padding-left:7px;padding-right:7px}
 header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서 */
@@ -2707,11 +2708,9 @@ const econWhen = t => { const d = new Date(t), p2 = v => String(v).padStart(2, '
 function econPopHtml(){
   const now = Date.now(), up = ECON.filter(e => e.t > now - 36e5 && e.t < now + 14 * 864e5);
   if (!up.length) return LL('앞으로 2주 동안 주요 일정이 없어요', 'No major releases in the next 2 weeks');
-  const nx = up.find(e => e.t > now), hd = nx ? `<span class="ec-h">${LL('다음', 'Next')}: ${escH(econLong(nx))} · ${econCd(nx.t - now)}</span>\n` : '';
-  return hd + up.slice(0, 16).map(e => { const x = [e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
+  return up.slice(0, 16).map(e => { const x = [e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
     return `<span class="ec-t">${econWhen(e.t)}</span> <span class="${econRank(e) <= 2 ? 'ec-h' : ''}">${escH(econLong(e))}</span>${x ? ` <span class="ec-t">${x}</span>` : ''}`; }).join('\n');
 }
-const econCd = ms => { const s = Math.floor(ms / 1000), p2 = v => String(v).padStart(2, '0'); return s <= 0 ? LL('발표됨', 'released') : s >= 86400 ? (LANG === 'en' ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : `${Math.floor(s / 86400)}일 ${Math.floor(s % 86400 / 3600)}시간`) : `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`; };
 function drawEcon(){
   const el = $('mkEcon'), now = Date.now(), nx = ECON.find(e => e.t > now - 30 * 60000);   // 발표 뒤 30분까지는 그 일정을 계속 보여줌
   el.hidden = !ST.econ || !nx; if (el.hidden) return;
@@ -3376,6 +3375,8 @@ $('toNow').addEventListener('click', () => { if ($('toNow').dataset.mode === 'no
 }
 $('theme').addEventListener('change', e => { ST.theme = e.target.checked ? 'light' : 'dark'; store.set('btcTheme', ST.theme); applyLook(); });
 // 설정 초기화: 모든 선택을 기본값으로
+{ const b = $('reset'), t = LL('설정 초기화 (지표·호가창은 추천 화면으로, 다크/라이트는 유지)', 'Reset settings (indicators and order book to the recommended layout, theme kept)');
+  b.innerHTML = ICON_RESET; b.title = t; b.setAttribute('aria-label', t); }
 $('reset').addEventListener('click', () => {
   // 다크/라이트 모드, 설명 접기·펼치기는 유지
   setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
