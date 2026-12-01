@@ -1916,7 +1916,7 @@ function render(){
       else if (d.k === 'trend') seg(a[0], a[1], b[0], b[1], DC, w);
       else if (d.k === 'ray'){ const e = toEdge(a[0], a[1], b[0], b[1]); seg(a[0], a[1], e[0], e[1], DC, w); }
       else if (d.k === 'hline'){ seg(0, a[1], cw, a[1], DC, w); tags.push([a[1], d.pts[0].p]); }
-      else if (d.k === 'box'){ const xa = Math.min(a[0], b[0]), ya = Math.min(a[1], b[1]); ctx.fillStyle = 'rgba(41,98,255,.12)'; ctx.fillRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.strokeStyle = DC; ctx.lineWidth = w; ctx.strokeRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
+      else if (d.k === 'box'){ const xa = Math.min(a[0], b[0]), ya = Math.min(a[1], b[1]); ctx.fillStyle = 'rgba(41,98,255,.05)'; ctx.fillRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.strokeStyle = DC; ctx.lineWidth = w; ctx.strokeRect(xa, ya, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
       else if (d.k === 'channel'){
         const Q = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), y(q.p)]), [qa, qb, qc, qd] = Q;   // 기준선 a-b, 평행선 c-d (각 점이 독립)
         ctx.fillStyle = 'rgba(41,98,255,.08)'; ctx.beginPath(); ctx.moveTo(qa[0], qa[1]); ctx.lineTo(qb[0], qb[1]); ctx.lineTo(qd[0], qd[1]); ctx.lineTo(qc[0], qc[1]); ctx.closePath(); ctx.fill();
