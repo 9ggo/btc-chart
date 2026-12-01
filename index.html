@@ -18,7 +18,8 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em}   /* 두 글꼴 모두 기본 자간이 넓은 편이라 살짝 좁힘 */
 button,select,input{letter-spacing:inherit}
 select,input{font-family:inherit}
-body{display:flex;flex-direction:column}
+body{display:flex;flex-direction:column;overflow-x:hidden}
+html{overflow-x:hidden}
 #toNow{position:absolute;z-index:4;width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.9}
 #toNow[hidden],#foldAllBtn[hidden],#paneHBtn[hidden]{display:none}
 #toNow:hover{opacity:1;background:var(--btn2)}
@@ -54,7 +55,7 @@ header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
 header .mk b.fu{color:#e5322d}header .mk b.fd{color:#1f6fe5}
 header .mk b{transition:color .25s}
-header .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+header .right{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;min-width:0;max-width:100%}   /* 좁은 화면(아이폰)에선 칩이 다음 줄로 → 페이지가 오른쪽으로 삐져나가지 않게 */
 .switch{position:relative;cursor:pointer;gap:6px}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch i{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:var(--btn2);border:1px solid var(--line)}
@@ -147,7 +148,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 기본 �
 .num .spin button{flex:1;display:grid;place-items:center;min-height:0;padding:0;border:0;background:transparent;color:var(--dim);font-size:7px;line-height:1;cursor:pointer;border-radius:3px}
 .num .spin button:hover{color:var(--ink);background:var(--btn2)}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.ovbar{display:inline-flex;flex-wrap:wrap;gap:4px}
+.ovbar{display:inline-flex;flex-wrap:wrap;gap:4px;max-width:100%;min-width:0}
+header>*{max-width:100%}
 /* 켜고 끄는 칩: 체크박스는 숨기고 켜지면 색을 채움 */
 .ovbar label,header label.chip{position:relative;padding:2px 9px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;font-size:12px;user-select:none}
 .ovbar label.on,header label.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -164,7 +166,7 @@ header select,header input[type=number]{padding-top:0;padding-bottom:0}
 #indBtn,#reset{padding-top:0;padding-bottom:0;line-height:1}
 #reset{width:26px;padding:0;display:inline-grid;place-items:center}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
-header .mk,header .ref{font-size:12px;padding-left:7px;padding-right:7px}
+header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
 header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서 */
 header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받아 숫자만 커지던 것 */
 </style>
