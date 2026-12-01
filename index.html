@@ -129,7 +129,12 @@ footer{position:relative}
 @media (max-width:600px){.sheet{align-items:flex-end;padding:0}.sheet-box{width:100%;max-height:90vh;border-radius:14px 14px 0 0}}
 #toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast[hidden]{display:none}
-input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 숫자 칸의 위아래 화살표(흰 바탕) 숨김 */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 기본 위아래 화살표(흰 바탕)는 숨기고 바탕 없는 화살표를 따로 붙임 */
+.num{position:relative;display:inline-flex;align-items:center}
+.num input{padding-right:17px!important}
+.num .spin{position:absolute;right:2px;top:2px;bottom:2px;width:13px;display:flex;flex-direction:column}
+.num .spin button{flex:1;display:grid;place-items:center;min-height:0;padding:0;border:0;background:transparent;color:var(--dim);font-size:7px;line-height:1;cursor:pointer;border-radius:3px}
+.num .spin button:hover{color:var(--ink);background:var(--btn2)}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .ovbar{display:inline-flex;flex-wrap:wrap;gap:4px}
 /* 켜고 끄는 칩: 체크박스는 숨기고 켜지면 색을 채움 */
@@ -2462,8 +2467,9 @@ function zoomAt(ft, fp, cx, cy, sync){
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const f = Math.exp(e.deltaY * 0.0015), p = posOf(e);
-  if (p.x > viewCW && paneView.max > 0 && !e.ctrlKey && !e.metaKey){   // 오른쪽 칸(호가창·지표 눈금 쪽)에서 휠: 지표 칸 위아래 스크롤
-    paneScroll = Math.max(0, Math.min(paneView.max, paneScroll + (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY))); redraw(); return;
+  if (p.x > viewCW && !e.ctrlKey && !e.metaKey){   // 오른쪽 칸(호가창·눈금 쪽)에서 휠은 언제나 위아래 스크롤 (확대·축소 안 함). 넘칠 게 없으면 그대로
+    if (paneView.max > 0){ paneScroll = Math.max(0, Math.min(paneView.max, paneScroll + (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY))); redraw(); }
+    return;
   }
   if (p.y > viewTop + viewPh) p.y = viewTop + viewPh / 2;   // 지표 패널 위에서 돌려도 차트에서 돌린 것과 똑같이 (세로 기준은 차트 가운데)
   if (!ST.view){
@@ -2751,6 +2757,16 @@ ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liq
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
 const dlg = $('indDlg');
+// 숫자 칸 옆 위아래 화살표 (바탕 없음): 누르면 한 칸씩 올리고 내린 뒤 입력 완료처럼 반영
+function addSpin(inp){
+  if (inp.parentNode.classList.contains('num')) return;
+  const w = document.createElement('span'); w.className = 'num'; inp.replaceWith(w); w.append(inp);
+  const sp = document.createElement('span'); sp.className = 'spin';
+  for (const [g, d] of [['▲', 1], ['▼', -1]]){ const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = g; b.setAttribute('aria-label', d > 0 ? '+' : '−');
+    b.addEventListener('click', () => { if (d > 0) inp.stepUp(); else inp.stepDown(); inp.dispatchEvent(new Event('input', { bubbles:true })); inp.dispatchEvent(new Event('change', { bubbles:true })); }); sp.append(b); }
+  w.append(sp);
+}
+addSpin($('minQty'));
 const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 function buildMenu(){
   const prms = (k, d) => (d.prm || []).map((q, j) => { const [nm, , mn, mx, st = 1] = q, v = indP(k)[j];
@@ -2767,6 +2783,7 @@ function buildMenu(){
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
+  $('indBody').querySelectorAll('input[type=number]').forEach(addSpin);
 }
 function syncMenu(){ if (!dlg.hidden) buildMenu(); syncOvBar(); }
 // 상단바의 메인 차트 지표 켜기·끄기 (세부 값은 ƒx 지표에서)
