@@ -2963,6 +2963,13 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
   }
   return null;
 }
+// 박스 테두리: 커서가 어느 변 위에 있는지 → 'bx0'|'bx1'(왼쪽·오른쪽 변 = 그 점의 시각) / 'by0'|'by1'(위·아래 변 = 그 점의 가격), 없으면 null
+function boxEdge(d, x, yy, tol){
+  const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, x0 = ptX(d, 0), x1 = ptX(d, 1), y0 = Yv(d.pts[0].p), y1 = Yv(d.pts[1].p);
+  const inY = yy >= Math.min(y0, y1) - tol && yy <= Math.max(y0, y1) + tol, inX = x >= Math.min(x0, x1) - tol && x <= Math.max(x0, x1) + tol;
+  const ex = inY ? [[Math.abs(x - x0), 'bx0'], [Math.abs(x - x1), 'bx1']].filter(v => v[0] < tol) : [], ey = inX ? [[Math.abs(yy - y0), 'by0'], [Math.abs(yy - y1), 'by1']].filter(v => v[0] < tol) : [];
+  const all = ex.concat(ey).sort((a, b) => a[0] - b[0]); return all.length ? all[0][1] : null;
+}
 let pendTap = null;   // 터치: 작도를 탭하면 손을 뗄 때 선택 (누르자마자 잡지 않음 → 차트를 밀다가 작도가 딸려 오지 않게)
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse'){
@@ -3024,12 +3031,20 @@ cv.addEventListener('pointerdown', e => {
         drawSel = hit; dMove = { pid:e.pointerId, handle:'par', moved:false, x:pp.x, y:pp.y, gp, p0:yP(pp.y, -1), orig:JSON.parse(JSON.stringify(hit.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} redraw(); return;
       }
     }
+    // 박스: 테두리를 끌면 그 변만 늘리고 줄임(좌우 변 = 가로, 위아래 변 = 세로). 안쪽을 끌면 이미 선택된 박스만 옮김 (선택 안 된 박스 안쪽은 눌러서 선택 + 차트 이동)
+    let boxPick = false;
+    if (grab && hit.k === 'box' && !hit.lock){
+      const be = boxEdge(hit, pp.x, pp.y, touch ? 12 : 6);
+      if (be){ drawSel = hit; dMove = { pid:e.pointerId, handle:be, moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(hit.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} redraw(); return; }
+      if (hit !== drawSel){ drawSel = hit; redraw(); boxPick = true; }   // 선택만 하고 아래 차트 이동으로
+    }
     // 잡은 지점의 작도 위 가격(선이면 선 위의 정확한 가격) → 옮길 때 이 지점이 자석 자리에 정확히 붙게
-    if (grab){
+    if (grab && !boxPick){
       const gt = viewX2T(pp.x), [ga, gb] = hit.pts;
       const gp = hit.k === 'hline' ? ga.p : (hit.k === 'trend' || hit.k === 'ray' || hit.k === 'channel') && gb && gb.t !== ga.t ? ga.p + (gb.p - ga.p) * (gt - ga.t) / (gb.t - ga.t) : yP(pp.y, -1);
       drawSel = hit; dMove = { pid:e.pointerId, x:pp.x, y:pp.y, t0:gt, p0:yP(pp.y, -1), gp, orig:JSON.parse(JSON.stringify(hit.pts)), moved:false }; try { cv.setPointerCapture(e.pointerId); } catch (_){} redraw(); return; }
-    if (touch) pendTap = { pid:e.pointerId, sel:hit || null };   // 터치: 선택·해제는 손을 뗄 때 (밀거나 확대하면 그대로)
+    if (boxPick){}
+    else if (touch) pendTap = { pid:e.pointerId, sel:hit || null };   // 터치: 선택·해제는 손을 뗄 때 (밀거나 확대하면 그대로)
     else if (drawSel){ drawSel = null; redraw(); }
   }
   // 십자선 오른쪽 가격표를 누르면 그 가격(쉼표 없는 숫자)을 복사
@@ -3098,7 +3113,10 @@ cv.addEventListener('pointermove', e => {
     if (dMove.moved && dMove.handle != null){   // 손잡이: 그 점만 (자석 적용)
       const x = Math.max(0, Math.min(viewCW, p.x)), yy = Math.max(viewTop, Math.min(viewTop + viewPh, p.y)), t = viewX2T(x);
       const m = magnetTP(x, yy);
-      if (dMove.handle === 'par'){   // 평행선 폭: 두 점을 같은 만큼 위아래로 (자석이 붙으면 잡은 지점이 그 가격에 정확히)
+      if (typeof dMove.handle === 'string' && dMove.handle[0] === 'b'){   // 박스 변: 그 점의 시각(좌우 변) 또는 가격(위아래 변)만
+        const i = +dMove.handle[2], o = dMove.orig[i];
+        drawSel.pts[i] = dMove.handle[1] === 'x' ? { t:m.t, p:o.p } : { t:o.t, p:m.snap ? m.p : viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo) };
+      } else if (dMove.handle === 'par'){   // 평행선 폭: 두 점을 같은 만큼 위아래로 (자석이 붙으면 잡은 지점이 그 가격에 정확히)
         // 커서의 가로 위치까지 반영: 원래 평행선의 '커서 시각' 가격과 커서 가격의 차이만큼 → 선이 늘 십자선을 지남
         const [, , c, d] = dMove.orig, lineAt = t => d.t === c.t ? c.p : c.p + (d.p - c.p) * (t - c.t) / (d.t - c.t);
         const dp = m.snap ? m.p - lineAt(m.t) : (viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo)) - lineAt(viewX2T(x)) - (dMove.p0 - dMove.gp);
@@ -3151,6 +3169,7 @@ cv.addEventListener('pointermove', e => {
       else { const d = drawHit(q.x, q.y);
         if (d && d.k === 'channel' && d.pts.length === 4){ const cc = d.pts[2], dd = d.pts[3], a2 = [ptX(d, 2), Yv(cc.p)], b2 = [ptX(d, 3), Yv(dd.p)], dx = b2[0] - a2[0], dy = b2[1] - a2[1], L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((q.x - a2[0]) * dx + (q.y - a2[1]) * dy) / L2)) : 0;
           c = Math.hypot(q.x - a2[0] - u * dx, q.y - a2[1] - u * dy) < 6 ? 'ns-resize' : 'move'; }
+        else if (d && d.k === 'box' && !d.lock){ const be = boxEdge(d, q.x, q.y, 6); c = be ? (be[1] === 'x' ? 'ew-resize' : 'ns-resize') : d === drawSel ? 'move' : 'pointer'; }
         else if (d) c = 'move'; }
     }   // 기본은 검은 십자선(CSS), 누르는 버튼은 손가락   // 기본은 십자선, 누르는 버튼은 손가락
     if (cv.style.cursor !== c) cv.style.cursor = c;
