@@ -275,6 +275,16 @@ const FAPI = 'https://fapi.binance.com';
 const SAPI = 'https://api.binance.com';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
+// 가격 숫자는 자릿수마다 같은 폭으로 (글꼴 숫자 폭이 제각각이라 라벨끼리 자간이 달라 보이던 것) — CSS의 tabular-nums 대신
+const tabW = t => { const dw = ctx.measureText('0').width; let w = 0; for (const c of t) w += c >= '0' && c <= '9' ? dw : ctx.measureText(c).width; return w; };
+const fillTab = (t, x, y) => {
+  const a = ctx.textAlign, dw = ctx.measureText('0').width, tw = tabW(t);
+  let sx = a === 'right' || a === 'end' ? x - tw : a === 'center' ? x - tw / 2 : x;
+  ctx.textAlign = 'left';
+  for (const c of t){ const d = c >= '0' && c <= '9', cw0 = ctx.measureText(c).width; ctx.fillText(c, d ? sx + (dw - cw0) / 2 : sx, y); sx += d ? dw : cw0; }
+  ctx.textAlign = a; return tw;
+};
+const NUM_FONT = '700 11px sans-serif';   // 오른쪽 가격 칸 라벨(현재가·남은 시간·지지저항·십자선 가격) 공통
 
 const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, bb:false, liqNum:true, bookLbl:true, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
 let autoHalf = 0, autoBucket = 0;
@@ -1149,13 +1159,13 @@ function render(){
   const hit = (x0, x1, y0, y1) => boxes.some(b => x0 < b[1] && x1 > b[0] && y0 < b[3] && y1 > b[2]);
   // 그리드
   const gs = nice((hi - lo) / 8);
-  ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';   // 크기는 가격표와 같게, 눈금이라 한 단계 가늘게
   for (let p = Math.ceil(lo / gs) * gs; p <= hi; p += gs){
     const yy = Math.round(y(p)) + .5;
     ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
-    ctx.fillStyle = T.mute; ctx.fillText(fp(p), cw - 4, yy - 7);
+    ctx.fillStyle = T.mute; fillTab(fp(p), cw - 4, yy - 7);
   }
-  const axW = ctx.measureText(fp(hi)).width;   // 차트 안 오른쪽 가격 눈금 글자 폭 (청산 라벨이 그 바로 왼쪽에서 끝나게)
+  const axW = tabW(fp(hi));   // 차트 안 오른쪽 가격 눈금 글자 폭 (청산 라벨이 그 바로 왼쪽에서 끝나게)
   ctx.strokeStyle = T.line; ctx.beginPath(); ctx.moveTo(cw + .5, 0); ctx.lineTo(cw + .5, H); ctx.stroke();
 
   const plotW = plotW0, slot = plotW / ST.n; viewSlot = slot; const _s = slot, bw = Math.max(1 / dpr, _s * 0.7), off = ST.n - (vis.length - ex) + frac;
@@ -1499,7 +1509,7 @@ function render(){
       groups.sort((a, b) => b.su - a.su);   // 큰 묶음부터 자리 잡기
       // 현재가 라벨(+ 아래 타이머) 자리: 그 높이의 청산 라벨은 현재가 라벨 왼쪽에서 끝나게
       ctx.font = '700 11px sans-serif';
-      const ypL = y(P), pbx = cw - 4 - ctx.measureText(P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 })).width - 6, pby0 = ypL - 11, pby1 = ypL + 25;
+      const ypL = y(P), pbx = cw - 4 - tabW(P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 })) - 6, pby0 = ypL - 11, pby1 = ypL + 25;
       for (const g of groups){
         if (!gMax || g.su <= 0) continue;
         const yA = y((g.b + 1) * B), yB = y(g.a * B);   // 묶음의 위·아래 끝
@@ -1659,7 +1669,7 @@ function render(){
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
-        L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`; ctx.fillStyle = `rgb(${h.col})`; ctx.fillText(t, cw * 0.86, yy - 2); }); }
+        L.push(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, cw * 0.86, yy - 2); }); }
       if (o.zones){   // 지지·저항 구간: 빗금 띠 + 실선 테두리 (점선인 매물벽·청산 띠와 모양으로 구분). 저항은 주황, 지지는 보라, 지금 가격이 든 구간은 회색
         const lt = ST.theme === 'light';
         const hatch = col => {   // 주황은 배경·캔들에 묻히기 쉬워 빗금을 더 진하게
@@ -1670,10 +1680,12 @@ function render(){
         { const rs = o.zones.filter(z => z.kind === 'r'), ss = o.zones.filter(z => z.kind === 's');
           const nr = rs.length ? rs.reduce((a, b) => b.lo < a.lo ? b : a) : null, ns = ss.length ? ss.reduce((a, b) => b.hi > a.hi ? b : a) : null;
           for (const [v, up] of [[nr && nr.lo, true], [ns && ns.hi, false]]){ if (v == null) continue;
-            const yy = y(v); if (yy < top + 8 || yy > bot - 8) continue;
+            let yy = y(v); if (yy < top + 8 || yy > bot - 8) continue;
+            { const yp0 = y(P), b0 = yp0 - 9, b1 = yp0 + (ST.timer ? 25 : 9);   // 현재가(+남은 시간) 라벨에 가리면 바로 위·아래로 비켜 놓음
+              if (yy + 9 > b0 && yy - 9 < b1) yy = up ? b0 - 10 : b1 + 10; }
             const fill = up ? (lt ? '#e63c00' : '#ff913c') : (lt ? '#7b1fa2' : '#ce93d8'), tc = lt ? '#fff' : '#111', txt = v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
-            L.unshift(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt.replace(/\d/g, '8')).width;
-              ctx.fillStyle = fill; ctx.fillRect(cw - tw - 8, yy - 9, tw + 8, 18); ctx.fillStyle = tc; ctx.fillText(txt, cw - 4, yy); });   // 맨 앞에 넣어 현재가 라벨이 위에 오게
+            L.unshift(() => { ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const tw = tabW(txt);
+              ctx.fillStyle = fill; ctx.fillRect(cw - tw - 8, yy - 9, tw + 8, 18); ctx.fillStyle = tc; fillTab(txt, cw - 4, yy); });   // 맨 앞에 넣어 현재가 라벨이 위에 오게
           } }
         for (const z of o.zones){
           const col = z.kind === 'r' ? (lt ? '230,60,0' : '255,145,60') : z.kind === 's' ? (lt ? '123,31,162' : '206,147,216') : (lt ? '96,96,96' : '190,190,190');
@@ -2049,21 +2061,21 @@ function render(){
     ctx.fillStyle = T.hint; ctx.fillText(t, cw / 2, 16);
   });
   for (const f of L) f();
-  ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right';
-  const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = ctx.measureText(pt.replace(/\d/g, '8')).width;   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
+  ctx.font = NUM_FONT; ctx.textAlign = 'right';
+  const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = tabW(pt);   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
   // 현재가 라벨: 커서 시각 라벨(시간축 위)과 같은 모양 — 진한 바탕 + 배경색 글씨
   ctx.fillStyle = T.ink; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
-  ctx.fillStyle = T.bg; ctx.fillText(pt, px, yp);
+  ctx.fillStyle = T.bg; fillTab(pt, px, yp);
   if (candles.length && ST.timer){   // 현재가 라벨 아래: 다음 봉이 생길 때까지 남은 시간
     const lt = candles[candles.length - 1].t, iv = ST.interval, d0 = new Date(lt);
     const nx = iv === '1M' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1) : iv === '1y' ? Date.UTC(d0.getUTCFullYear() + 1, 0, 1) : lt + IV_MIN[iv] * 60000;
     const r = Math.max(0, Math.floor((nx - Date.now()) / 1000)), p2 = v => String(v).padStart(2, '0');
     const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
     const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
-    ctx.font = '600 10px sans-serif'; const ctw = ctx.measureText(ct.replace(/\d/g, '8')).width, bw = Math.max(ptw + 8, ctw + 8);
-    ctx.globalAlpha = .78; ctx.fillStyle = T.ink; ctx.fillRect(px + 4 - bw, yp + 9, bw, 14); ctx.globalAlpha = 1;
-    ctx.fillStyle = T.bg; ctx.fillText(ct, px, yp + 16);
+    const ctw = tabW(ct), bw = Math.max(ptw + 8, ctw + 8);   // 현재가와 같은 글씨
+    ctx.globalAlpha = .78; ctx.fillStyle = T.ink; ctx.fillRect(px + 4 - bw, yp + 9, bw, 16); ctx.globalAlpha = 1;
+    ctx.fillStyle = T.bg; fillTab(ct, px, yp + 17);
   }
 
   // ---------- 하단 지표 패널 ----------
@@ -2505,10 +2517,10 @@ function render(){
     if (inMain){   // 커서 높이의 가격
       const pv = hi - (hover.y - top) / ph * (hi - lo);
       const txt = pv.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
-      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; const tw = ctx.measureText(txt).width;
+      ctx.font = NUM_FONT; ctx.textAlign = 'right'; const tw = tabW(txt);
       const PW = 18, bx = cw + 2;   // 호가창 쪽에 표시: 왼쪽 + 버튼 칸, 오른쪽 숫자
       ctx.fillStyle = T.ink; ctx.fillRect(bx, hover.y - 9, tw + 8 + PW, 18);   // 배경은 완전한 검정·흰색보다 살짝 연한 색
-      ctx.fillStyle = T.bg; ctx.textAlign = 'left'; ctx.fillText(txt, bx + PW + 4, hover.y); ctx.textAlign = 'right';
+      ctx.fillStyle = T.bg; ctx.textAlign = 'left'; fillTab(txt, bx + PW + 4, hover.y); ctx.textAlign = 'right';
       ctx.fillRect(bx + PW, hover.y - 6, 1, 12);   // 구분선
       ctx.strokeStyle = T.bg; ctx.lineWidth = 1.6; ctx.beginPath();
       ctx.moveTo(bx + PW / 2 - 4, hover.y); ctx.lineTo(bx + PW / 2 + 4, hover.y); ctx.moveTo(bx + PW / 2, hover.y - 4); ctx.lineTo(bx + PW / 2, hover.y + 4); ctx.stroke(); ctx.lineWidth = 1;
