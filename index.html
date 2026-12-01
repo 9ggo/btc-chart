@@ -204,10 +204,15 @@ header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서
 header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받아 숫자만 커지던 것 */
 
 /* 분할 화면의 칸(iframe): 상단바는 봉·지표 버튼만, 설명란 숨김. 오른쪽 위 칸만 펀딩비·USDT·ETF 등 표시 (언어·테마는 맨 위 공통 바에) */
-html.cellf header{padding:3px 6px;gap:4px 6px}
-html.cellf header>*:not(.ck):not(.right){display:none}
-html.cellf header .right{display:none}
-html.cellf.cellchips header .right{display:flex}
+html.cellf header{padding:3px 6px;gap:4px 6px;flex-wrap:nowrap}
+html.cellf header>*:not(.ck):not(.right){display:none!important}
+html.cellf header .ovbar{flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}   /* 지표 칩은 한 줄로 (넘치면 가로 스크롤) → 칸이 좁아도 상단바가 한 줄 */
+html.cellf header .ovbar::-webkit-scrollbar{display:none}
+html.cellf header .ovbar label{flex:none}
+html.cellf header .right{flex:none}
+html.cellf #legendBtn{display:none}
+html.cellf header .right{display:none!important}
+html.cellf.cellchips header .right{display:flex!important;flex-wrap:nowrap}
 html.cellf header .right #lang,html.cellf header .right .switch{display:none}
 html.cellf #foot{display:none}
 .prof{display:inline-flex;gap:4px;align-items:center}
@@ -217,7 +222,7 @@ html.cellf .prof{display:none}
 <body>
 <header>
   <b title="바이낸스 USDⓈ-M 선물 BTCUSDT 무기한 계약">BINANCE:BTCUSDT.P</b>
-  <span class="prof" id="profBox"><select id="profSel" aria-label="화면 구성"></select><select id="laySel" aria-label="분할"></select></span>
+  <span class="prof" id="profBox"><select id="profSel"></select><select id="laySel"></select></span>
   <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>12h</option><option>1d</option><option>1w</option><option value="1M">1mo</option><option value="1y">1y</option></select></label>
   <label>봉 개수 <select id="n"></select></label>
   <span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;opacity:.75;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span>
@@ -3534,6 +3539,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   ps.value = String(pr.cur); ls.value = pr.lay[pr.cur] || '1';
   ps.title = LL('화면 구성 프로필: 화면마다 분할 방식과 칸별 봉·지표 설정을 따로 기억해요', 'Layout profiles: each one remembers its split and each pane\'s interval and indicators');
   ls.title = LL('이 화면을 몇 칸으로 나눌지', 'How to split this layout');
+  ps.setAttribute('aria-label', LL('화면 구성 프로필', 'Layout profile')); ls.setAttribute('aria-label', LL('분할', 'Split'));
   ps.addEventListener('change', () => { const p = getPr(); p.cur = +ps.value; go(p); });
   ls.addEventListener('change', () => { const p = getPr(); p.lay[p.cur] = ls.value; go(p); });
 }
