@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules",
- "updated": "2026-12-01T11:15Z",
+ "updated": "2026-12-01T11:17Z",
  "events": [
   {
    "t": 1781719200000,
@@ -24,8 +24,24 @@
   },
   {
    "t": 1796391000000,
+   "title": "Average Hourly Earnings m/m",
+   "src": "ff",
+   "fc": "0.3%",
+   "prev": "0.4%"
+  },
+  {
+   "t": 1796391000000,
    "title": "Non-Farm Employment Change",
-   "src": "bls"
+   "src": "ff",
+   "fc": "94K",
+   "prev": "165K"
+  },
+  {
+   "t": 1796391000000,
+   "title": "Unemployment Rate",
+   "src": "ff",
+   "fc": "4.1%",
+   "prev": "4.1%"
   },
   {
    "t": 1796842800000,
