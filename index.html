@@ -1244,7 +1244,7 @@ function render(){
         //  · 묶는 폭은 ATR(14)의 0.6배 → 변동성이 클수록 넓게
         //  · 점수 = 닿은 횟수, 최근 것은 최대 2배 가중 → 위(저항)·아래(지지)에서 점수 높은 순으로 N개, 지금 가격이 들어 있는 구간은 1개
         //  · 고점·저점을 같이 묶음 (뚫린 저항이 지지로 바뀌는 자리도 잡힘)
-        const [LB, sN, cnt] = P_, g1 = candles.length, g0 = Math.max(0, g1 - LB);   // 화면 위치와 상관없이 최신 봉·현재가 기준 → 과거로 옮기거나 끌어도 같은 구간
+        const [LB, sN, cnt] = P_, g1 = candles.length - 1, g0 = Math.max(0, g1 - LB);   // 진행 중인 봉은 빼고 마감된 봉만 → 틱마다 ATR·고저점이 바뀌어 구간이 생겼다 사라졌다 하지 않게 (봉이 마감될 때만 다시 계산)   // 화면 위치와 상관없이 최신 봉·현재가 기준 → 과거로 옮기거나 끌어도 같은 구간
         if (g1 - g0 > sN * 2 + 3){
           const Hh = ser(g0, g1, c => c.h), Ll = ser(g0, g1, c => c.l), Cc = ser(g0, g1, c => c.c), at = TA.rma(TA.tr(Hh, Ll, Cc), 14), atr = at[at.length - 1] || (Hh[Hh.length - 1] - Ll[Ll.length - 1]) || 1;
           const pv = [];
@@ -1257,7 +1257,7 @@ function render(){
           const W = atr * 0.6, zs = []; let z = null;
           // 바로 붙은 가격대는 한 구간으로 (너무 넓어지지 않게 1.6배까지)
           for (const q of pv){ if (z && (q.p - z.lo <= W || (q.p - z.hi <= W * 0.4 && q.p - z.lo <= W * 1.6))){ z.m.push(q); z.hi = q.p; } else { z = { lo:q.p, hi:q.p, m:[q] }; zs.push(z); } }
-          const last = Cc[Cc.length - 1], span = Math.max(1, g1 - g0);
+          const last = candles[candles.length - 1].c, span = Math.max(1, g1 - g0);   // 위·아래 판단만 실시간 현재가로
           const zones = zs.filter(z => z.m.length >= 2).map(z => {
             const sc = z.m.reduce((a, q) => a + 1 + (q.g - g0) / span, 0), mn = atr * 0.25;
             let lo = z.lo, hi = z.hi; if (hi - lo < mn){ const c = (lo + hi) / 2; lo = c - mn / 2; hi = c + mn / 2; }
