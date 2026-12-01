@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<title>BTC Futures · Split view</title>
+<script>
+// 분할 화면: 지금 프로필이 1칸이면 원래 화면으로
+var PR = (function(){ var pr = null; try { pr = JSON.parse(localStorage.getItem('btcProfiles') || 'null'); } catch (e){} pr = pr && typeof pr === 'object' ? pr : {};
+  pr.cur = +pr.cur >= 1 && +pr.cur <= 5 ? +pr.cur : 1; pr.lay = pr.lay && typeof pr.lay === 'object' ? pr.lay : {}; return pr; })();
+var LAY = PR.lay[PR.cur] || '1';
+if (LAY === '1') location.replace('index.html' + (PR.cur === 1 ? '' : '?cell=p' + PR.cur + 'c1'));
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+document.documentElement.lang = LANG;
+</script>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--ink:#c9d1d9;--dim:#8b949e;--btn:#21262d;--btn2:#30363d}
+:root[data-theme=light]{--bg:#c9cfd5;--panel:#bdc4cb;--line:#a3abb4;--ink:#161a1f;--dim:#2f363d;--btn:#d8dde2;--btn2:#c4cad0}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:12px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;overflow:hidden}
+body{display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar b{font-size:13px;margin-right:4px}
+.bar .sp{flex:1}
+select,button{height:24px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:12px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
+button{display:inline-flex;align-items:center;gap:4px}
+#grid{flex:1;min-height:0;display:grid;gap:3px;background:var(--line)}
+#grid iframe{border:0;width:100%;height:100%;display:block;background:var(--bg);min-width:0;min-height:0}
+#grid[data-l="2h"]{grid-template-columns:1fr 1fr}
+#grid[data-l="2v"]{grid-template-rows:1fr 1fr}
+#grid[data-l="3"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#grid[data-l="3"] iframe:first-child{grid-row:1/3}
+#grid[data-l="3h"]{grid-template-columns:1fr 1fr 1fr}
+#grid[data-l="4"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b title="BINANCE USDⓈ-M BTCUSDT perpetual">BINANCE:BTCUSDT.P</b>
+  <select id="profSel"></select>
+  <select id="laySel"></select>
+  <span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
+  <button id="theme" type="button"></button>
+</div>
+<div id="grid"></div>
+<script>
+(function(){
+  var L = function(ko, en){ return LANG === 'en' ? en : ko; };
+  var LAYS = [['1', L('1칸', 'Single')], ['2h', L('2칸 좌우', '2 side by side')], ['2v', L('2칸 위아래', '2 stacked')], ['3', L('3칸 (왼쪽 크게)', '3 (big left)')], ['3h', L('3칸 가로', '3 in a row')], ['4', L('4칸', '4 grid')]];
+  var N = { '2h':2, '2v':2, '3':3, '3h':3, '4':4 }[LAY] || 1;
+  var CHIPS = { '2h':2, '2v':1, '3':2, '3h':3, '4':2 }[LAY] || 1;   // 화면 오른쪽 위 칸에만 펀딩비·USDT·ETF 등 표시
+  var save = function(){ try { localStorage.setItem('btcProfiles', JSON.stringify(PR)); } catch (e){} };
+  var go = function(){ save(); var lay = PR.lay[PR.cur] || '1'; if (lay === '1') location.href = 'index.html' + (PR.cur === 1 ? '' : '?cell=p' + PR.cur + 'c1'); else location.reload(); };
+  var ps = document.getElementById('profSel'), ls = document.getElementById('laySel');
+  ps.innerHTML = [1, 2, 3, 4, 5].map(function(i){ return '<option value="' + i + '">' + (i === 1 ? L('화면 1 (기본)', 'Layout 1 (default)') : L('화면 ', 'Layout ') + i) + '</option>'; }).join('');
+  ls.innerHTML = LAYS.map(function(a){ return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join('');
+  ps.value = String(PR.cur); ls.value = LAY;
+  ps.title = L('화면 구성 프로필: 화면마다 분할 방식과 칸별 봉·지표 설정을 따로 기억해요', "Layout profiles: each one remembers its split and each pane's interval and indicators");
+  ls.title = L('이 화면을 몇 칸으로 나눌지', 'How to split this layout');
+  ps.onchange = function(){ PR.cur = +ps.value; go(); };
+  ls.onchange = function(){ PR.lay[PR.cur] = ls.value; go(); };
+  var g = document.getElementById('grid'); g.dataset.l = LAY;
+  for (var i = 1; i <= N; i++){
+    var f = document.createElement('iframe');
+    f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '');
+    f.title = L('차트 ', 'Chart ') + i; g.appendChild(f);
+  }
+  // 언어: 바꾸면 칸 전체를 그 언어로 다시 띄움
+  var lg = document.getElementById('lang'); lg.value = LANG;
+  lg.onchange = function(){ try { localStorage.setItem('btcLang', lg.value); } catch (e){} location.reload(); };
+  // 다크/라이트: 칸들은 저장소 변경을 듣고 따라 바뀜
+  var tb = document.getElementById('theme');
+  var MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  var SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var showT = function(){ var dk = document.documentElement.dataset.theme === 'dark'; tb.innerHTML = dk ? SUN : MOON; tb.title = dk ? L('라이트 모드로', 'Light mode') : L('다크 모드로', 'Dark mode'); };
+  tb.onclick = function(){ var dk = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dk ? 'dark' : 'light'; try { localStorage.setItem('btcTheme', dk ? 'dark' : 'light'); } catch (e){} showT(); };
+  showT();
+})();
+</script>
+</body>
+</html>

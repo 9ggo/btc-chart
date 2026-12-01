@@ -3,6 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// ---------- 화면 구성 프로필(1~5)·분할 화면 ----------
+// btcProfiles = { cur:지금 프로필 번호, lay:{ 번호: '1'|'2h'|'2v'|'3'|'3h'|'4' } }
+// 분할 화면은 multi.html이 이 페이지를 칸마다 iframe(?cell=p2c3 = 2번 프로필 3번 칸)으로 띄움. 칸마다 설정을 따로 저장하려고 저장 키 앞에 'p2c3:'을 붙임
+// (1번 프로필 1번 칸은 원래 화면과 같은 설정을 씀)
+(function(){
+  var q = new URLSearchParams(location.search), cell = q.get('cell'), inFrame = false;
+  try { inFrame = window.top !== window; } catch (e){ inFrame = true; }
+  window.CELL = cell && /^p[1-5]c[1-4]$/.test(cell) ? cell : null;
+  window.CELL_FRAME = !!(window.CELL && inFrame);
+  window.CELL_CHIPS = q.get('chips') === '1';
+  if (!inFrame){   // 직접 연 경우: 마지막으로 쓰던 프로필 화면으로
+    var pr = null; try { pr = JSON.parse(localStorage.getItem('btcProfiles') || 'null'); } catch (e){}
+    var cur = pr && +pr.cur >= 1 && +pr.cur <= 5 ? +pr.cur : 1, lay = pr && pr.lay && pr.lay[cur] || '1';
+    if (lay !== '1'){ window.__REDIR = true; location.replace('multi.html'); }
+    else { var want = cur === 1 ? '' : 'p' + cur + 'c1'; if ((window.CELL || '') !== want){ window.__REDIR = true; location.replace(location.pathname + (want ? '?cell=' + want : '')); } }
+  }
+  if (window.CELL){
+    var ns = window.CELL === 'p1c1' ? '' : window.CELL + ':';
+    if (ns){   // 이 칸 전용 설정: 'btc…' 키에 칸 이름을 붙여 저장 (언어·테마·프로필·수집 데이터는 모든 칸 공통)
+      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1 };
+      var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
+      var k = function(key){ return typeof key === 'string' && key.indexOf('btc') === 0 && !G[key] ? ns + key : key; };
+      P.getItem = function(key){ return g.call(this, k(key)); };
+      P.setItem = function(key, v){ return st.call(this, k(key), v); };
+      P.removeItem = function(key){ return rm.call(this, k(key)); };
+    }
+    var de = document.documentElement;
+    if (window.CELL_FRAME) de.classList.add('cellf');
+    if (window.CELL_CHIPS) de.classList.add('cellchips');
+  }
+})();
+</script>
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
 <title>BTC 선물 매물대 차트</title>
@@ -169,21 +202,32 @@ header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-
 header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
 header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서 */
 header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받아 숫자만 커지던 것 */
+
+/* 분할 화면의 칸(iframe): 상단바는 봉·지표 버튼만, 설명란 숨김. 오른쪽 위 칸만 펀딩비·USDT·ETF 등 표시 (언어·테마는 맨 위 공통 바에) */
+html.cellf header{padding:3px 6px;gap:4px 6px}
+html.cellf header>*:not(.ck):not(.right){display:none}
+html.cellf header .right{display:none}
+html.cellf.cellchips header .right{display:flex}
+html.cellf header .right #lang,html.cellf header .right .switch{display:none}
+html.cellf #foot{display:none}
+.prof{display:inline-flex;gap:4px;align-items:center}
+html.cellf .prof{display:none}
 </style>
 </head>
 <body>
 <header>
   <b title="바이낸스 USDⓈ-M 선물 BTCUSDT 무기한 계약">BINANCE:BTCUSDT.P</b>
-  <label>봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>12h</option><option>1d</option><option>1w</option><option value="1M">1mo</option><option value="1y">1y</option></select></label>
+  <span class="prof" id="profBox"><select id="profSel" aria-label="화면 구성"></select><select id="laySel" aria-label="분할"></select></span>
+  <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>12h</option><option>1d</option><option>1w</option><option value="1M">1mo</option><option value="1y">1y</option></select></label>
   <label>봉 개수 <select id="n"></select></label>
   <span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;opacity:.75;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span>
-  <button id="indBtn" type="button" aria-haspopup="dialog">지표</button>
+  <button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button>
   <label>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)">청산 퍼짐 <select id="spread"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></label>
   <label>범위 <select id="range"><option value="0" selected>자동</option><option value="0.5">±0.5%</option><option value="1">±1%</option><option value="2">±2%</option><option value="3">±3%</option><option value="5">±5%</option></select></label>
   <label>최소 규모 $<input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px">M</label>
   <label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label>
-  <span id="ovBar" class="ovbar" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span>
+  <span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span>
   <button id="reset" type="button">Reset</button>
   <div class="right">
   <span class="mk" id="mkEcon" role="button" hidden></span>
@@ -244,6 +288,7 @@ header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받�
 </footer>
 
 <script>
+if (window.__REDIR) throw new Error('profile redirect');   // 다른 프로필 화면으로 넘어가는 중이면 차트를 띄우지 않음
 // ---------- 언어: 기본 영어, 한국어 선택 (바꾸면 새로고침해서 화면 전체를 그 언어로 다시 만듦) ----------
 const LANG = (() => { try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
 const LOC = LANG === 'en' ? 'en-US' : 'ko-KR';
@@ -464,6 +509,11 @@ const cvdR = { iv:'', f:null, s:null };   // CVD 표시 범위(선물·현물) �
 let paneHits = [];
 let paneScroll = 0, paneView = { y0:0, y1:0, max:0 };   // 지표가 화면에 다 안 들어갈 때 지표 칸 위아래 스크롤 (오른쪽 칸에서 휠)
 let hover = null;
+// 분할 화면(칸 사이) 크로스헤어 동기화 채널: 같은 프로필의 칸끼리만
+const XH = window.CELL_FRAME && 'BroadcastChannel' in window ? new BroadcastChannel('btcxh-' + window.CELL.slice(0, 2)) : null;
+let xhExt = null, xhOwn = false, xhLast = '';
+if (XH) XH.onmessage = ev => { const m = ev.data; if (!m || m.from === window.CELL) return; xhExt = m.off ? null : m; dirty = true; };
+const xhOff = () => { if (!XH) return; xhOwn = false; xhLast = ''; try { XH.postMessage({ from:window.CELL, off:true }); } catch (e){} };
 let priceTag = null, priceBox = null, copiedAt = 0, freezeY = null;   // 가격표의 + 버튼(복사) / 가격표 전체 / 복사 시각 / 가격표 위에 있는 동안 고정할 세로 범위   // 커서(또는 탭) 위치 {x, y}: 그 시점의 시가·고가·저가·종가와 지표 값 표시      // 렌더할 때 채움: 제목줄·버튼 클릭 영역
 let oiHist = [];        // [{t, v}] 미결제약정(BTC)
 const OI_PERIOD = { '1m':'5m', '3m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '2h':'2h', '4h':'4h', '12h':'12h', '1d':'1d', '1w':'1d', '1M':'1d', '1y':'1d' };
@@ -1191,6 +1241,14 @@ function render(){
   viewX2T = x => { const k = Math.round((x - slot / 2) / slot - off) + i0; return k < 0 ? candles[0].t + k * tStep : k >= cN ? candles[cN - 1].t + (k - cN + 1) * tStep : candles[k].t; };   // 화면 x → 가장 가까운 봉의 시각
   viewT2X = t => (off + cIdx(t) - i0) * slot + slot / 2;              // 시각 → x (봉 시각이면 그 봉 가운데)
   viewCIdx = cIdx; viewStepMs = tStep;
+  // 분할 화면 크로스헤어 동기화: 이 칸에 마우스가 없으면 다른 칸의 시각·가격 위치에 십자선, 있으면 내 위치를 다른 칸에 알림
+  if (XH){
+    if (!xhOwn){ if (xhExt){ const k = Math.floor(cIdx(xhExt.t)); hover = { x:(off + k - i0) * slot + slot / 2, y:xhExt.p == null ? -1e4 : y(xhExt.p), ext:true }; } else if (hover && hover.ext) hover = null; }
+    else if (hover && !hover.ext && hover.x >= 0 && hover.x <= cw){
+      const m = { from:window.CELL, t:viewX2T(hover.x), p:hover.y >= top && hover.y <= bot ? hi - (hover.y - top) / ph * (hi - lo) : null }, key = m.t + '|' + m.p;
+      if (key !== xhLast){ xhLast = key; try { XH.postMessage(m); } catch (e){} }
+    } else if (!hover && xhLast !== 'off'){ xhLast = 'off'; try { XH.postMessage({ from:window.CELL, off:true }); } catch (e){} }
+  }
   const hRaw = hover && hover.x >= 0 && hover.x <= cw ? Math.round((hover.x - slot / 2) / slot - off) : -1;
   const hFut = whole < 0 && hRaw > vis.length - 1 ? hRaw : -1;   // 오른쪽 빈 공간(미래)의 십자선: 봉 값 없이 위치·시각만
   const hIdx = hRaw < 0 && !(hover && hover.x >= 0 && hover.x <= cw) ? -1 : hFut >= 0 ? -1 : Math.max(0, Math.min(vis.length - 1, hRaw));
@@ -2614,7 +2672,7 @@ async function changeInterval(iv){
     const data = await fetchKlines(iv);
     if (req !== ivReq) return;                  // 그사이 다른 봉을 골랐으면 버림
     const ivRatio = IV_MIN[ST.interval] / IV_MIN[iv];   // 옛 봉 길이 / 새 봉 길이 → 보던 시간 위치 그대로 옮김
-    ST.interval = iv; noMoreOlder = false;
+    ST.interval = iv; noMoreOlder = false; if (window.CELL) try { localStorage.setItem('btcIvCell', iv); } catch (e){}
     // 보던 기간 유지. 긴 봉은 최소 개수를 보장하고, 그래서 늘어난 기간은 짧은 봉으로 돌아와도 그대로 (단, 짧은 봉에서 너무 무거워지지 않게 1500개까지)
     let nn = ST.dur / IV_MIN[iv];
     if (ST.durUp) nn = Math.min(nn, 1500);
@@ -2635,6 +2693,9 @@ async function changeInterval(iv){
 
 openWS(`wss://fstream.binance.com/public/stream?streams=${sym}@depth@100ms`, m => { if (m.data) futBook.handle(m.data); }, () => futBook.resync());
 openWS(`wss://stream.binance.com:9443/ws/${sym}@bookTicker`, d => { spotBT.b = +d.b; spotBT.a = +d.a; }, () => {});
+if (window.CELL){   // 분할 화면 칸: 칸마다 마지막 봉을 기억 (처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
+  try { const v = localStorage.getItem('btcIvCell'), d = ['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m'; ST.interval = v && IV_MIN[v] ? v : d; $('interval').value = ST.interval; } catch (e){}
+}
 changeInterval(ST.interval).then(initLiq);
 setInterval(pollOI, 15000);
 
@@ -3138,7 +3199,9 @@ function endPtr(e){
   }
   pendTap = null; drag = null;
 }
-cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; freezeY = null; redraw(); } });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; freezeY = null; xhOff(); redraw(); } });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && XH) xhOwn = true; });   // 이 칸에 마우스가 있음 → 내 위치를 다른 칸에 알림
+window.addEventListener('blur', () => { if (xhOwn) xhOff(); });
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('lostpointercapture', e => { if (ptrs.has(e.pointerId) || (paneTouch && paneTouch.pid === e.pointerId)) endPtr(e); });   // 뗀 신호 없이 캡처만 풀린 경우도 정리
@@ -3458,6 +3521,24 @@ $('reset').addEventListener('click', () => {
   redraw();
 });
 $('interval').addEventListener('change', e => changeInterval(e.target.value));
+// ---------- 화면 구성 프로필 선택 (상단바 맨 왼쪽): 화면 1(기본)~5, 각각 분할 방식과 칸별 설정을 따로 기억 ----------
+{
+  const LAYS = [['1', LL('1칸', 'Single')], ['2h', LL('2칸 좌우', '2 side by side')], ['2v', LL('2칸 위아래', '2 stacked')], ['3', LL('3칸 (왼쪽 크게)', '3 (big left)')], ['3h', LL('3칸 가로', '3 in a row')], ['4', LL('4칸', '4 grid')]];
+  const getPr = () => { let pr = null; try { pr = JSON.parse(localStorage.getItem('btcProfiles') || 'null'); } catch (e){} pr = pr && typeof pr === 'object' ? pr : {};
+    pr.cur = +pr.cur >= 1 && +pr.cur <= 5 ? +pr.cur : 1; pr.lay = pr.lay && typeof pr.lay === 'object' ? pr.lay : {}; return pr; };
+  const go = pr => { try { localStorage.setItem('btcProfiles', JSON.stringify(pr)); } catch (e){}
+    const lay = pr.lay[pr.cur] || '1'; location.href = lay !== '1' ? 'multi.html' : location.pathname + (pr.cur === 1 ? '' : '?cell=p' + pr.cur + 'c1'); };
+  const pr = getPr(), ps = $('profSel'), ls = $('laySel');
+  ps.innerHTML = [1, 2, 3, 4, 5].map(i => `<option value="${i}">${i === 1 ? LL('화면 1 (기본)', 'Layout 1 (default)') : LL('화면 ' + i, 'Layout ' + i)}</option>`).join('');
+  ls.innerHTML = LAYS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  ps.value = String(pr.cur); ls.value = pr.lay[pr.cur] || '1';
+  ps.title = LL('화면 구성 프로필: 화면마다 분할 방식과 칸별 봉·지표 설정을 따로 기억해요', 'Layout profiles: each one remembers its split and each pane\'s interval and indicators');
+  ls.title = LL('이 화면을 몇 칸으로 나눌지', 'How to split this layout');
+  ps.addEventListener('change', () => { const p = getPr(); p.cur = +ps.value; go(p); });
+  ls.addEventListener('change', () => { const p = getPr(); p.lay[p.cur] = ls.value; go(p); });
+}
+// 분할 화면 칸: 맨 위 공통 바에서 다크/라이트를 바꾸면 따라 바꿈
+window.addEventListener('storage', e => { if (e.key === 'btcTheme' && window.CELL_FRAME){ ST.theme = e.newValue === 'dark' ? 'dark' : 'light'; applyLook(); redraw(); } });
 }
 </script>
 </body>
