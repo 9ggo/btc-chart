@@ -1723,6 +1723,16 @@ function render(){
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
   ctx.fillStyle = T.price; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
   ctx.fillStyle = T.priceTxt; ctx.fillText(pt, px, yp);
+  if (candles.length){   // 현재가 라벨 아래: 다음 봉이 생길 때까지 남은 시간
+    const lt = candles[candles.length - 1].t, iv = ST.interval, d0 = new Date(lt);
+    const nx = iv === '1M' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1) : iv === '1y' ? Date.UTC(d0.getUTCFullYear() + 1, 0, 1) : lt + IV_MIN[iv] * 60000;
+    const r = Math.max(0, Math.floor((nx - Date.now()) / 1000)), p2 = v => String(v).padStart(2, '0');
+    const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
+    const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
+    ctx.font = '600 10px sans-serif'; const ctw = ctx.measureText(ct).width, bw = Math.max(ptw + 8, ctw + 8);
+    ctx.globalAlpha = .82; ctx.fillStyle = T.price; ctx.fillRect(px + 4 - bw, yp + 9, bw, 14); ctx.globalAlpha = 1;
+    ctx.fillStyle = T.priceTxt; ctx.fillText(ct, px, yp + 16);
+  }
 
   // ---------- 하단 지표 패널 ----------
   paneHits = []; priceTag = null; priceBox = null;
