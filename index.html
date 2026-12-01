@@ -1666,7 +1666,8 @@ function render(){
       for (const sg of o.segs || []){
         const xa = xOf(sg.ga - gV0), xb = sg.gb == null ? cw : xOf(sg.gb - gV0), yy = Math.round(y(sg.p)) + .5; if (xb < 0 || xa > cw || yy < top || yy > bot) continue;
         ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yy); ctx.lineTo(Math.min(cw, xb), yy); ctx.stroke(); ctx.setLineDash([]);
-        const mx = (Math.max(0, xa) + Math.min(cw, xb)) / 2; if (Math.min(cw, xb) - Math.max(0, xa) < 18) continue;
+        const xe = sg.gb == null ? Math.min(cw, xOf(candles.length - 1 - gV0)) : Math.min(cw, xb);   // 아직 안 뚫린 선은 오른쪽 빈 공간(미래)까지 뻗지만, 라벨은 마지막 봉까지의 가운데에
+        const mx = (Math.max(0, xa) + xe) / 2; if (xe - Math.max(0, xa) < 18) continue;
         if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - yy) < 10)) continue; sgPut.push([mx, yy]);
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
