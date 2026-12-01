@@ -155,6 +155,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .ind-row.sub{padding-left:29px;border-top:0;padding-top:0}
 .ind-row.sub.off{opacity:.45}
 #toast button{background:transparent;color:inherit;border:1px solid currentColor;padding:3px 10px}
+/* 상단바 높이 맞춤: 다크/라이트 스위치를 뺀 버튼·칩·선택·입력·표시를 모두 26px로 */
+header select,#indBtn,#reset,header input[type=number],header label.chip,.ovbar label,header .mk,header .ref{box-sizing:border-box;height:26px}
+header select,header input[type=number]{padding-top:0;padding-bottom:0}
+#indBtn,#reset{padding-top:0;padding-bottom:0;line-height:1}
+header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
+header .mk,header .ref{font-size:12px;padding-left:7px;padding-right:7px}
+header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서 */
+header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받아 숫자만 커지던 것 */
 </style>
 </head>
 <body>
@@ -276,14 +284,14 @@ const OV_DEF = {
   sma:  { sh:'MA', full:tr('단순이동평균 MA'), desc:tr('최근 N개 봉 종가의 단순 평균선. 색 칩을 누르면 그 선만 켜고 끕니다'), prm:[[tr('기간'), 20, 0, 1000], [tr('기간'), 60, 0, 1000], [tr('기간'), 120, 0, 1000]], cols:['#d9480f', '#0c8599', '#5c940d'] },
   bb:   { sh:'BB', full:tr('볼린저밴드'), desc:tr('평균선 ± 표준편차×배수. 밴드가 좁아지면 큰 움직임이 가까울 수 있어요'), prm:[[tr('기간'), 20, 2, 500], [tr('배수'), 2, 0.5, 5, 0.1]] },
   vwap: { sh:'VWAP', full:'VWAP', desc:tr('거래량을 가중한 평균 가격. CVD와 같은 시각에 다시 시작해요') },
-  st:   { sh:tr('슈퍼트렌드'), full:tr('슈퍼트렌드'), desc:tr('ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세'), prm:[['ATR', 10, 1, 200], [tr('배수'), 3, 0.5, 10, 0.1]] },
-  sr:   { sh:tr('지지·저항'), full:tr('지지·저항 구간'), desc:tr('최근 고점·저점이 여러 번 모인 가격대. 위는 저항, 아래는 지지. 여러 번, 최근에 닿은 곳일수록 우선'), prm:[[tr('찾는 범위(봉)'), 300, 50, 2000], [tr('고점·저점 강도'), 5, 2, 20], [tr('위·아래 개수'), 3, 1, 6]] },
+  st:   { sh:'Supertrend', full:tr('슈퍼트렌드'), desc:tr('ATR로 만든 추세선. 초록은 상승, 빨강은 하락 추세'), prm:[['ATR', 10, 1, 200], [tr('배수'), 3, 0.5, 10, 0.1]] },
+  sr:   { sh:'S/R', full:tr('지지·저항 구간'), desc:tr('최근 고점·저점이 여러 번 모인 가격대. 위는 저항, 아래는 지지. 여러 번, 최근에 닿은 곳일수록 우선'), prm:[[tr('찾는 범위(봉)'), 300, 50, 2000], [tr('고점·저점 강도'), 5, 2, 20], [tr('위·아래 개수'), 3, 1, 6]] },
   fvg:  { sh:'FVG', full:tr('FVG · iFVG'), desc:tr('캔들 3개 중 1번 고가와 3번 저가 사이처럼 급하게 지나간 빈 구간. 종가로 반대편까지 뚫리면 성격이 뒤집혀 iFVG(점선)'), prm:[[tr('최근 개수'), 6, 1, 30], [tr('최소 크기(ATR배)'), 0.3, 0, 3, 0.1]] },
-  pdl:  { sh:tr('전일 고저'), full:tr('전일·전주 고가·저가'), desc:tr('바이낸스 일봉·주봉 기준(한국 09시에 바뀜) 전날·전주의 고가와 저가') },
+  pdl:  { sh:'PDH/PDL', full:tr('전일·전주 고가·저가'), desc:tr('바이낸스 일봉·주봉 기준(한국 09시에 바뀜) 전날·전주의 고가와 저가') },
   ms:   { sh:'BOS', full:tr('시장 구조 BOS · CHoCH'), desc:tr('확정된 스윙 고점·저점을 종가로 돌파. 같은 방향이면 BOS(점선), 추세가 바뀌면 CHoCH(실선)'), prm:[[tr('스윙 강도'), 5, 2, 20]] },
   liqs: { sh:'EQH', full:tr('동일 고점·저점 · 스윕'), desc:tr('비슷한 높이의 스윙 고점(EQH)·저점(EQL)은 손절이 몰린 자리. 꼬리로 넘었다가 종가가 다시 안쪽이면 스윕'), prm:[[tr('스윙 강도'), 3, 2, 20]] },
   ob:   { sh:'OB', full:tr('오더블록 OB'), desc:tr('BOS·CHoCH 직전 마지막 반대색 캔들. 종가로 반대편이 깨지면 사라짐'), prm:[[tr('최근 개수'), 3, 1, 10], [tr('스윙 강도'), 5, 2, 20]] },
-  ichi: { sh:tr('일목'), full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
+  ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
 const SUB_DEF = {
   vol:  { full:tr('거래량'), desc:tr('봉마다 거래된 금액'), h:62 },
