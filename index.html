@@ -1799,7 +1799,7 @@ function render(){
   { const bxs = (ST.drawHide ? [] : draws).filter(d => d.k === 'box'); if (drawing && drawing.k === 'box' && !drawing.arm) bxs.push(drawing);
     if (bxs.length){ ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
       for (const d of bxs){ const xa0 = ptX(d, 0), xb0 = ptX(d, 1), ya0 = y(d.pts[0].p), yb0 = y(d.pts[1].p), xa = Math.min(xa0, xb0), ya = Math.min(ya0, yb0), bw2 = Math.abs(xb0 - xa0), bh2 = Math.abs(yb0 - ya0);
-        ctx.fillStyle = 'rgba(41,98,255,.025)'; ctx.fillRect(xa, ya, bw2, bh2); ctx.strokeStyle = 'rgba(41,98,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(xa) + .5, Math.round(ya) + .5, Math.round(bw2), Math.round(bh2)); }
+        ctx.fillStyle = 'rgba(41,98,255,.025)'; ctx.fillRect(xa, ya, bw2, bh2); ctx.strokeStyle = 'rgba(41,98,255,.85)'; ctx.lineWidth = 1.3; ctx.strokeRect(Math.round(xa) + .5, Math.round(ya) + .5, Math.round(bw2), Math.round(bh2)); }
       ctx.restore(); } }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
   if (slot >= MG) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
@@ -1910,7 +1910,7 @@ function render(){
         handle(ax, ay); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(nm).width;
         ctx.fillStyle = DC; ctx.fillRect(ax + 9, ay - 18, tw + 10, 16); ctx.fillStyle = '#fff'; ctx.fillText(nm, ax + 14, ay - 9); continue;
       }
-      const sel = d === drawSel || d === drawing, w = 1, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;   // 선은 늘 얇게 (선택·그리는 중에도 굵어지지 않음, 선택은 손잡이로 표시)
+      const sel = d === drawSel || d === drawing, w = 1.3, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;   // 선은 늘 얇게 (선택·그리는 중에도 굵어지지 않음, 선택은 손잡이로 표시)
       if (d.k === 'text'){   // 텍스트 상자: 점이 상자의 왼쪽 위
         if (d === txtEditing) continue;   // 고치는 중에는 입력 칸이 대신 보임
         const lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
