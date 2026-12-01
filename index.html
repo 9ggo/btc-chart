@@ -2979,8 +2979,8 @@ cv.addEventListener('pointerdown', e => {
     paneDrag = { id:hp.id, y:e.clientY, h0:panes[i].open ? panes[i].h : 0, moved:false, pid:e.pointerId };
     return;
   }
-  // 터치·펜: 아래 지표 칸의 오른쪽(눈금) 영역을 위아래로 끌면 지표 칸 스크롤 (마우스 휠과 같은 기능)
-  if (e.pointerType !== 'mouse' && ptrs.size === 0 && paneView.max > 0 && pp.x > viewCW && pp.y >= paneView.y0){
+  // 터치·펜: 오른쪽 칸(호가창·눈금 쪽)을 위아래로 끌면 지표 칸 스크롤 (마우스 휠과 같은 기능). 차트는 움직이지 않음 (넘칠 게 없으면 아무 일도 없음)
+  if (e.pointerType !== 'mouse' && ptrs.size === 0 && pp.x > viewCW){
     try { cv.setPointerCapture(e.pointerId); } catch (_){}
     paneTouch = { pid:e.pointerId, y:e.clientY, s0:paneScroll, ly:e.clientY, lt:performance.now(), v:0 }; if (paneFling) { cancelAnimationFrame(paneFling); paneFling = 0; }
     return;
