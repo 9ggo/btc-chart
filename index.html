@@ -127,9 +127,11 @@ footer{position:relative}
 #toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast[hidden]{display:none}
 .ovbar{display:inline-flex;flex-wrap:wrap;gap:4px}
-.ovbar label{padding:1px 7px 1px 5px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;font-size:12px;gap:3px}
-.ovbar label.on{border-color:var(--ink);color:var(--ink)}
-.ovbar input{margin:0;cursor:pointer}
+/* 켜고 끄는 칩: 체크박스는 숨기고 켜지면 색을 채움 */
+.ovbar label,header label.chip{position:relative;padding:2px 9px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;font-size:12px;user-select:none}
+.ovbar label.on,header label.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ovbar input,header label.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.ovbar label:focus-within,header label.chip:focus-within{outline:2px solid var(--hint);outline-offset:1px}
 :root[lang=ko] header label,:root[lang=ko] header button,:root[lang=ko] header select{font-weight:600}   /* 한글은 같은 굵기에서 더 얇아 보여서 */
 .ind-row.sub{padding-left:29px;border-top:0;padding-top:0}
 .ind-row.sub.off{opacity:.45}
@@ -147,7 +149,7 @@ footer{position:relative}
   <label title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)">청산 퍼짐 <select id="spread"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></label>
   <label>범위 <select id="range"><option value="0" selected>자동</option><option value="0.5">±0.5%</option><option value="1">±1%</option><option value="2">±2%</option><option value="3">±3%</option><option value="5">±5%</option></select></label>
   <label>최소 규모 $<input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px">M</label>
-  <label title="추정 청산 매물대(파란·빨간·회색 띠) 표시" style="cursor:pointer"><input id="liqOn" type="checkbox" checked style="cursor:pointer;margin:0 3px 0 0;vertical-align:-2px">청산 매물대</label>
+  <label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label>
   <span id="ovBar" class="ovbar" title="메인 차트 지표 (세부 값은 ƒx 지표에서)"></span>
   <button id="reset" type="button">Reset</button>
   <div class="right">
@@ -1787,7 +1789,7 @@ function render(){
   });
   for (const f of L) f();
   ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right';
-  const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = ctx.measureText(pt).width;
+  const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = ctx.measureText(pt.replace(/\d/g, '8')).width;   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
   // 현재가 라벨: 커서 시각 라벨(시간축 위)과 같은 모양 — 진한 바탕 + 배경색 글씨
   ctx.fillStyle = T.ink; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
@@ -1798,7 +1800,7 @@ function render(){
     const r = Math.max(0, Math.floor((nx - Date.now()) / 1000)), p2 = v => String(v).padStart(2, '0');
     const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
     const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
-    ctx.font = '600 10px sans-serif'; const ctw = ctx.measureText(ct).width, bw = Math.max(ptw + 8, ctw + 8);
+    ctx.font = '600 10px sans-serif'; const ctw = ctx.measureText(ct.replace(/\d/g, '8')).width, bw = Math.max(ptw + 8, ctw + 8);
     ctx.globalAlpha = .78; ctx.fillStyle = T.ink; ctx.fillRect(px + 4 - bw, yp + 9, bw, 14); ctx.globalAlpha = 1;
     ctx.fillStyle = T.bg; ctx.fillText(ct, px, yp + 16);
   }
@@ -2738,8 +2740,9 @@ ST.spread = ['0','0.05','0.1'].includes(store.get('btcSpread')) ? +store.get('bt
 $('spread').value = String(ST.spread);
 $('spread').addEventListener('change', e => { ST.spread = +e.target.value; store.set('btcSpread', e.target.value); dirty = true; });
 ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
-ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq;   // 청산 매물대 (기본 켜짐, 상단바)
-$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
+const chipOn = el => el.parentNode.classList.toggle('on', el.checked);
+ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
+$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
 const dlg = $('indDlg');
 const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
@@ -2955,7 +2958,7 @@ $('reset').addEventListener('click', () => {
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
-  ST.liq = true; $('liqOn').checked = true; store.set('btcLiq', '1');
+  ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); store.set('btcLiq', '1');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
   ST.dur = 900; ST.durUp = false; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
