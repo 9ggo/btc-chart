@@ -2702,14 +2702,6 @@ async function changeInterval(iv){
 
 openWS(`wss://fstream.binance.com/public/stream?streams=${sym}@depth@100ms`, m => { if (m.data) futBook.handle(m.data); }, () => futBook.resync());
 openWS(`wss://stream.binance.com:9443/ws/${sym}@bookTicker`, d => { spotBT.b = +d.b; spotBT.a = +d.a; }, () => {});
-// 봉 종류와 보던 기간(봉 개수)을 기억 → 새로고침해도 그대로 (분할 화면 칸은 칸마다 따로, 처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
-try {
-  const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = window.CELL ? (['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m') : '5m';
-  const iv = v && IV_MIN[v.iv] ? v.iv : (window.CELL && localStorage.getItem('btcIvCell')) || d;
-  ST.interval = IV_MIN[iv] ? iv : '5m'; $('interval').value = ST.interval;
-  if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; }
-} catch (e){}
-changeInterval(ST.interval).then(initLiq);
 setInterval(pollOI, 15000);
 
 /* ---------------- 상단 시세: 테더 원화 가격, 코인베이스 프리미엄 ---------------- */
@@ -2873,6 +2865,16 @@ function setN(n, keepDur){
 }
 setN(180);
 $('n').addEventListener('change', e => { setN(+e.target.value); redraw(); });
+// (IV_MIN 등이 정의된 뒤에 복원해야 함: 예전엔 위쪽에서 복원하다 오류가 나 항상 5분봉·180개로 시작했음)
+// 봉 종류와 보던 기간(봉 개수)을 기억 → 새로고침해도 그대로 (분할 화면 칸은 칸마다 따로, 처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
+try {
+  const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = window.CELL ? (['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m') : '5m';
+  const iv = v && IV_MIN[v.iv] ? v.iv : (window.CELL && localStorage.getItem('btcIvCell')) || d;
+  ST.interval = IV_MIN[iv] ? iv : '5m'; $('interval').value = ST.interval;
+  if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; }
+} catch (e){}
+setN(ST.dur / IV_MIN[ST.interval], true);
+changeInterval(ST.interval).then(initLiq);
 
 // 차트 조작: 휠 = 시간축 확대/축소, Ctrl(또는 트랙패드 핀치)+휠 = 가격축 확대/축소,
 // 드래그 = 상하좌우 이동, 두 손가락 핀치 = 가로는 시간축·세로는 가격축 확대/축소, 두 번 탭/더블클릭 = 복귀
