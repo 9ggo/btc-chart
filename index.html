@@ -2905,6 +2905,9 @@ cv.addEventListener('pointerdown', e => {
     if (ptrs.size && ![...ptrs.keys()].includes(e.pointerId)) ptrs.clear();
     pinch = null; if (paneDrag && paneDrag.pid !== e.pointerId) paneDrag = null;
   }
+  // 터치: 첫 손가락(isPrimary)이 닿는 순간엔 다른 손가락이 없음 → 손을 뗀 신호를 놓쳐 남은 손가락 기록을 지움
+  // (남아 있으면 한 손가락만 움직여도 두 손가락 확대·축소로 처리돼 차트 크기가 바뀌었음)
+  if (e.pointerType === 'touch' && e.isPrimary && !dMove){ ptrs.clear(); pinch = null; paneTouch = null; }
   const pp = posOf(e);
   if (dMove && e.pointerType === 'touch' && e.pointerId !== dMove.pid){   // 작도를 끄는 중에 두 번째 손가락이 닿으면: 작도는 원래 자리로, 두 손가락 확대·축소로 넘김
     drawSel.pts = dMove.orig; ptrs.set(dMove.pid, dMove.lp || { x:dMove.x, y:dMove.y }); dMove = null; redraw();
@@ -3136,6 +3139,7 @@ function endPtr(e){
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; freezeY = null; redraw(); } });
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('lostpointercapture', e => { if (ptrs.has(e.pointerId) || (paneTouch && paneTouch.pid === e.pointerId)) endPtr(e); });   // 뗀 신호 없이 캡처만 풀린 경우도 정리
 $('wrap').addEventListener('dragstart', e => e.preventDefault());   // 차트 위에서는 브라우저 끌어서 놓기 금지
 cv.addEventListener('dblclick', e => {
   if (e){ const q = posOf(e), h = drawHit(q.x, q.y, false); if (h && h.k === 'text'){ editText(h, false); return; } }   // 텍스트 상자 더블클릭: 고치기
