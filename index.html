@@ -148,6 +148,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* 켜고 끄는 칩: 체크박스는 숨기고 켜지면 색을 채움 */
 .ovbar label,header label.chip{position:relative;padding:2px 9px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;font-size:12px;user-select:none}
 .ovbar label.on,header label.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ovbar label.part{border-color:var(--ink);border-style:dashed}
 .ovbar input,header label.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .ovbar label:focus-within,header label.chip:focus-within{outline:2px solid var(--hint);outline-offset:1px}
 :root[lang=ko] header label,:root[lang=ko] header button,:root[lang=ko] header select{font-weight:600}   /* 한글은 같은 굵기에서 더 얇아 보여서 */
@@ -3144,12 +3145,38 @@ function buildMenu(){
 }
 function syncMenu(){ if (!dlg.hidden) buildMenu(); syncOvBar(); }
 // 상단바의 메인 차트 지표 켜기·끄기 (세부 값은 지표 메뉴에서)
+// BOS·OB·EQH는 같이 봐야 의미가 있어서 상단바에서는 SMC 칩 하나로 묶음 (하나씩은 지표 메뉴에서)
+const SMC_KEYS = ['ms', 'ob', 'liqs'];
 function syncOvBar(){
   const bar = $('ovBar');
-  if (!bar.childElementCount) bar.innerHTML = Object.entries(OV_DEF).map(([k, d]) => `<label title="${escH(d.full)}"><input type="checkbox" data-k="${k}">${escH(d.sh || d.full)}</label>`).join('');
-  for (const inp of bar.querySelectorAll('input')){ inp.checked = !!IND.on[inp.dataset.k]; inp.parentNode.classList.toggle('on', inp.checked); }
+  if (!bar.childElementCount){
+    let html = '', smcDone = false;
+    for (const [k, d] of Object.entries(OV_DEF)){
+      if (SMC_KEYS.includes(k)){
+        if (smcDone) continue; smcDone = true;
+        html += `<label class="grp" title="${escH(LL('시장 구조 BOS·CHoCH, 오더블록 OB, 동일 고점·저점 EQH/EQL을 한꺼번에 켜고 끕니다. 하나씩은 지표 메뉴에서', 'Toggles market structure (BOS/CHoCH), order blocks (OB) and equal highs/lows (EQH/EQL) together. Set them one by one in the Indicators menu'))}"><input type="checkbox" data-g="smc">SMC</label>`;
+        continue;
+      }
+      html += `<label title="${escH(d.full)}"><input type="checkbox" data-k="${k}">${escH(d.sh || d.full)}</label>`;
+    }
+    bar.innerHTML = html;
+  }
+  for (const inp of bar.querySelectorAll('input')){
+    if (inp.dataset.g === 'smc'){
+      const n = SMC_KEYS.filter(k => IND.on[k]).length;
+      inp.checked = n > 0; inp.parentNode.classList.toggle('on', n === SMC_KEYS.length); inp.parentNode.classList.toggle('part', n > 0 && n < SMC_KEYS.length);
+      continue;
+    }
+    inp.checked = !!IND.on[inp.dataset.k]; inp.parentNode.classList.toggle('on', inp.checked);
+  }
 }
-$('ovBar').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; IND.on[k] = e.target.checked; saveInd(); syncOvBar(); if (!dlg.hidden) buildMenu(); redraw(); });
+$('ovBar').addEventListener('change', e => {
+  const { k, g } = e.target.dataset;
+  if (g === 'smc'){ const all = SMC_KEYS.every(q => IND.on[q]); for (const q of SMC_KEYS) IND.on[q] = !all; }   // 모두 켜져 있으면 모두 끄고, 아니면 모두 켬
+  else if (k) IND.on[k] = e.target.checked;
+  else return;
+  saveInd(); syncOvBar(); if (!dlg.hidden) buildMenu(); redraw();
+});
 syncOvBar();
 function openInd(){ buildMenu(); dlg.hidden = false; hideMenu(); $('indDone').focus({ preventScroll:true }); }
 function closeInd(){ if (dlg.hidden) return; dlg.hidden = true; $('indBtn').focus({ preventScroll:true }); }
