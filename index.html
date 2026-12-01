@@ -1928,16 +1928,21 @@ function render(){
 
     } else if (pn.id === 'oi'){
       // 미결제약정: 바이낸스 OI 기록(봉 간격에 맞춘 주기) + 15초마다 받는 실시간 값
-      const t1 = vis[vis.length - 1].t + tStep, xEnd = (off + (vis[vis.length - 1].t - t0) / tStep) * slot + slot / 2;
-      // 마지막 봉 가운데(다른 지표의 최신값 위치)보다 오른쪽에 찍히는 실시간 값은 마지막 하나만 그 위치에 둠
-      let pts = oiHist.filter(o => o.t >= t0 - tStep * 2 && o.t <= t1 + tStep).map(o => [(off + (o.t - t0) / tStep) * slot + slot / 2, o.v]);
-      { const tail = pts.filter(p => p[0] > xEnd); pts = pts.filter(p => p[0] <= xEnd); if (tail.length) pts.push([xEnd, tail[tail.length - 1][1]]); pts.forEach(p => { p[0] = Math.min(cw, p[0]); }); }
-      if (pts.length){
-        lo2 = Math.min(...pts.map(p => p[1])); hi2 = Math.max(...pts.map(p => p[1])); const pad = (hi2 - lo2) * .1 || hi2 * .001; lo2 -= pad; hi2 += pad; grid();
+      // 봉마다 '그 봉이 끝나기 전 마지막 값' 하나로 맞춰 봉 가운데에 찍음 → 실시간 값이 마지막 봉 안에 몰려 세로로 튀는 선이 생기지 않음
+      const P = oiHist, hp = P.length > 2 ? Math.max(60000, P[1].t - P[0].t) : tStep, gap = Math.max(tStep, hp) * 2, arr = [];
+      let pts = [], k = 0;
+      for (let i = 0; i < vis.length; i++){
+        const te = vis[i].t + tStep; while (k < P.length && P[k].t < te) k++;
+        const o = P[k - 1], v = o && o.t >= vis[i].t - gap ? o.v : null;
+        arr[i] = v; if (v != null) pts.push([xOf(i), v]);   // 기록이 빈 봉은 건너뛰고 앞뒤 값을 이어 그림
+      }
+      const vals = arr.filter(v => v != null);
+      if (vals.length){
+        lo2 = Math.min(...vals); hi2 = Math.max(...vals); const pad = (hi2 - lo2) * .1 || hi2 * .001; lo2 -= pad; hi2 += pad; grid();
         line(pts, '#d18b00');
-        const b = pts[pts.length - 1][1];
-        if (hIdx >= 0){ const ht = vis[hIdx].t + tStep; const pr = oiHist.filter(o => o.t <= ht && o.t >= t0 - tStep * 2); if (pr.length){ hv = pr[pr.length - 1].v; const a0 = pts[0][1]; hTxt = `${fu(hv)} (${hv >= a0 ? '+' : ''}${((hv - a0) / a0 * 100).toFixed(2)}%)`; } else hNone = true; }   // 화면 왼쪽 끝 대비 그 봉까지의 변화율
-        const a = pts[0][1]; info = `${fu(b)} (${b >= a ? '+' : ''}${((b - a) / a * 100).toFixed(2)}%)`;
+        const a = vals[0], b = vals[vals.length - 1], pc = v => `${fu(v)} (${v >= a ? '+' : ''}${((v - a) / a * 100).toFixed(2)}%)`;   // 화면 왼쪽 끝 대비
+        if (hIdx >= 0){ if (arr[hIdx] != null){ hv = arr[hIdx]; hTxt = pc(hv); } else hNone = true; }
+        info = pc(b);
       } else info = ST.xOff > 0 ? tr('이 구간 기록 없음 (최근 약 30일까지만 제공)') : tr('불러오는 중…');
     } else if (pn.id === 'cbp'){
       // 코인베이스 프리미엄: 봉 마감 시점의 (코인베이스 BTC-USD − 바이낸스 현물 BTCUSDT) / 바이낸스 × 100. 최신 봉은 실시간 값
