@@ -1786,7 +1786,7 @@ function render(){
     const nameW = ctx.measureText(pName).width;
     // 오른쪽 끝 버튼: ▲ ▼ 순서 변경, ▾/▸ 접기·펼치기
     ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
-    [['▲', 'up', cw - 92], ['▼', 'down', cw - 68], ['', 'fold', cw - 44], ['', 'del', cw - 20]].forEach(([g, act, bx]) => {
+    [['', 'fold', cw - 92], ['▲', 'up', cw - 68], ['▼', 'down', cw - 44], ['', 'del', cw - 20]].forEach(([g, act, bx]) => {
       const dis = (act === 'up' && pi === 0) || (act === 'down' && pi === panes.length - 1);
       if (act === 'fold'){
         // 접기·펼치기 아이콘: 펼쳐져 있으면 안쪽으로 모이는 화살표(><를 90° 돌린 모양), 접혀 있으면 바깥으로 벌어지는 화살표(<>를 90° 돌린 모양)
