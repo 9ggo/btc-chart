@@ -1609,10 +1609,12 @@ function render(){
     const up = c.c >= c.o;
     ctx.strokeStyle = ctx.fillStyle = up ? '#26a69a' : '#ef5350';
     // 촘촘할 땐 심지를 실제 픽셀 1개 두께로 (레티나에서 이웃 봉 심지끼리 겹치지 않게)
-    const thin = slot < 3 && dpr > 1, xs = thin ? (Math.round(x * dpr - .5) + .5) / dpr : Math.round(x) + .5;
-    if (thin) ctx.lineWidth = 1 / dpr;
+    // 봉 간격이 넉넉하면(4px 이상) 심지를 1.5px로 (기기 픽셀에 맞춰 반올림해 번지지 않게: 레티나 1.5px, 일반 화면 2px)
+    const thin = slot < 3 && dpr > 1, wide = slot >= 4, wd = Math.max(1, Math.round(1.5 * dpr));
+    const xs = thin ? (Math.round(x * dpr - .5) + .5) / dpr : wide ? (Math.round(x * dpr) + (wd % 2 ? .5 : 0)) / dpr : Math.round(x) + .5;
+    ctx.lineWidth = thin ? 1 / dpr : wide ? wd / dpr : 1;
     ctx.beginPath(); ctx.moveTo(xs, y(c.h)); ctx.lineTo(xs, y(c.l)); ctx.stroke();
-    if (thin) ctx.lineWidth = 1;
+    ctx.lineWidth = 1;
     const yo = y(c.o), yc = y(c.c);
     ctx.fillRect(x - w / 2, Math.min(yo, yc), w, Math.max(1, Math.abs(yo - yc)));
   };
