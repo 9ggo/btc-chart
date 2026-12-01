@@ -1233,7 +1233,7 @@ function render(){
             return { lo, hi, n:z.m.length, sc, g:Math.min(...z.m.map(q => q.g)), kind:lo > last ? 'r' : hi < last ? 's' : 'in' };
           });
           const pick = kd => zones.filter(z => z.kind === kd).sort((a, b) => b.sc - a.sc).slice(0, kd === 'in' ? 1 : cnt);
-          ovs.push({ zones:[...pick('r'), ...pick('s'), ...pick('in')], leg:[[[tr('지지') , lc ? '#7b1fa2' : '#ce93d8'], ['·', T.mute], [tr('저항') + '   ', lc ? '#e63c00' : '#ff913c']]] });
+          ovs.push({ zones:[...pick('r'), ...pick('s'), ...pick('in')] });
         }
       } else if (k === 'fvg' || k === 'ms' || k === 'ob' || k === 'liqs'){
         // SMC 계열: 보이는 구간 앞 400봉부터 최신 봉까지 계산 (화면을 옮겨도 같은 결과), 그리는 건 화면에 걸친 것만
@@ -1264,11 +1264,11 @@ function render(){
           }
           const live = act.filter(f => !f.dead).slice(-N);
           for (const f of live) boxes.push({ g:f.inv ? f.ig : f.g, lo:f.lo, hi:f.hi, col:f.up ? (lc ? '0,150,136' : '77,208,190') : (lc ? '216,27,96' : '244,143,177'), a:.16, dash:f.inv, label:f.inv ? 'iFVG' : 'FVG' });
-          ovs.push({ boxes, leg:[[['FVG', lc ? '#00897b' : '#4dd0be'], ['·', T.mute], ['iFVG   ', lc ? '#d81b60' : '#f48fb1']]] });
+          ovs.push({ boxes });
         } else if (k === 'ms'){
           const ev = structure(P_[0]);
           for (const e of ev) segs.push({ ga:e.g, gb:e.b, p:e.p, col:e.up ? (lc ? '0,137,90' : '102,187,106') : (lc ? '211,47,47' : '239,108,108'), w:e.ch ? 1.6 : 1, dash:e.ch ? null : [4, 3], label:e.ch ? 'CHoCH' : 'BOS', up:e.up });
-          ovs.push({ segs, leg:[[['BOS·CHoCH   ', T.inkS]]] });
+          ovs.push({ segs });
         } else if (k === 'ob'){
           // 오더블록: 돌파(BOS·CHoCH) 직전 스윙에서 돌파 봉까지 사이의 마지막 반대색 캔들. 종가로 반대편이 깨지면 사라짐
           const [N, s] = P_, ev = structure(s), obs = [];
@@ -1277,7 +1277,7 @@ function render(){
           for (const o2 of obs) for (let i = o2.from + 1; i < g1; i++) if (o2.up ? C[i].c < o2.lo : C[i].c > o2.hi){ o2.dead = true; break; }
           for (const up of [true, false]) for (const o2 of obs.filter(q => q.up === up && !q.dead).slice(-N))
             boxes.push({ g:o2.g, lo:o2.lo, hi:o2.hi, col:up ? (lc ? '46,125,50' : '129,199,132') : (lc ? '183,28,28' : '229,115,115'), a:.12, border:true, label:'OB' });
-          ovs.push({ boxes, leg:[[[tr('오더블록') + '   ', T.inkS]]] });
+          ovs.push({ boxes });
         } else if (k === 'liqs'){
           // 동일 고점·저점(EQH·EQL): 비슷한 높이(ATR 0.15배 안)의 스윙 두 개 → 그 위·아래에 손절 물량이 몰림. 꼬리로 넘었다가 종가는 안쪽이면 '스윕'
           const { hi, lo } = pivots(P_[0]);
@@ -1297,14 +1297,14 @@ function render(){
               break;
             } }
           }
-          ovs.push({ segs, marks, leg:[[['EQH·EQL · ' + tr('스윕') + '   ', T.inkS]]] });
+          ovs.push({ segs, marks });
         }
       } else if (k === 'pdl'){
         // 전일·전주 고가·저가: 바이낸스 일봉·주봉(UTC 기준, 한국 09시에 바뀜)
         const hl = [];
         if (htf.d) hl.push([htf.d.h, tr('전일 고'), 1.2, [6, 3]], [htf.d.l, tr('전일 저'), 1.2, [6, 3]]);
         if (htf.w) hl.push([htf.w.h, tr('전주 고'), 1.6, [10, 4]], [htf.w.l, tr('전주 저'), 1.6, [10, 4]]);
-        if (hl.length) ovs.push({ hls:hl.map(([p, label, w, dash]) => ({ p, label, w, dash, col:lc ? '55,71,79' : '176,190,197' })), leg:[[[tr('전일·전주 고저') + '   ', T.inkS]]] });
+        if (hl.length) ovs.push({ hls:hl.map(([p, label, w, dash]) => ({ p, label, w, dash, col:lc ? '55,71,79' : '176,190,197' })) });
       } else if (k === 'ichi'){
         ovs.push({ ichi:true, leg:[[[TT`일목 ${P_.join(' ')}   `, lc ? '#2e7d32' : '#66bb6a']]] });
       }
