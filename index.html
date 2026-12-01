@@ -1603,13 +1603,14 @@ function render(){
         if (st){ ctx.closePath(); ctx.fill(); }
       }
       for (const l of o.lines || []) ovLine(l.a, l.col, l.w, l.dash, l.brk);
-      // SMC 상자(FVG·iFVG·OB): 생긴 봉부터 오른쪽 끝까지. 라벨은 상자 왼쪽 위 (가까이 겹치는 라벨은 하나만)
+      // SMC 상자(FVG·iFVG·OB): 생긴 봉부터 오른쪽 끝까지. 라벨은 상자 위쪽, 기준 봉 다음 봉 오른쪽 (가까이 겹치는 라벨은 하나만)
       const lbPut = [];
       for (const bx of o.boxes || []){
         const x0 = Math.max(0, xOf(bx.g - gV0)), y0 = y(bx.hi), y1 = y(bx.lo); if (x0 >= cw || y1 < top || y0 > bot) continue;
         ctx.fillStyle = `rgba(${bx.col},${bx.a})`; ctx.fillRect(x0, y0, cw - x0, Math.max(2, y1 - y0));
         if (bx.border || bx.dash){ ctx.strokeStyle = `rgba(${bx.col},.8)`; ctx.lineWidth = 1; ctx.setLineDash(bx.dash ? [4, 3] : []); ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(cw - x0), Math.max(2, Math.round(y1 - y0))); ctx.setLineDash([]); }
-        { const tx = x0 + 3, ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); if (lbPut.some(([px, py]) => Math.abs(px - tx) < 34 && Math.abs(py - ty) < 11)) continue; lbPut.push([tx, ty]); L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
+        { // 라벨은 기준 봉 다음 봉의 오른쪽 끝 바깥에 (캔들 몸통과 안 겹치게) + 배경색 테두리로 또렷하게
+          const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); if (lbPut.some(([px, py]) => Math.abs(px - tx) < 34 && Math.abs(py - ty) < 11)) continue; lbPut.push([tx, ty]); L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
       }
       // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
       const sgPut = [];
