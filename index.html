@@ -974,8 +974,9 @@ function render(){
   const HDR = 18, nOpen = panes.filter(p => p.open).length;
   // 지표가 많아 다 들어가지 않으면: 지표는 원래 높이 그대로 두고 지표 칸을 스크롤 (메인 차트는 화면의 42% 이상 유지)
   const full = panes.reduce((a, p) => a + HDR + (p.open ? p.h : 0), 0);
-  const scrollable = full > H - AX - 12 - 160;
-  const pView = scrollable ? Math.max(0, H - AX - 12 - Math.max(160, Math.round((H - AX - 12) * 0.42))) : full;
+  const mainMin = Math.max(160, Math.round((H - AX - 12) * 0.42));   // 메인 차트는 언제나 화면의 42% 이상
+  const scrollable = full > H - AX - 12 - mainMin;
+  const pView = scrollable ? Math.max(0, H - AX - 12 - mainMin) : full;
   const paneH = p => p.open ? p.h : 0;
   const panesTotal = pView;
   paneView.max = scrollable ? full - pView + 28 : 0;   // 끝까지 내리면 맨 아래 지표가 오른쪽 아래 버튼에 가리지 않게 조금 더 paneScroll = Math.max(0, Math.min(paneView.max, paneScroll));
