@@ -30,7 +30,7 @@ body{display:flex;flex-direction:column}
 #ctxLock{display:flex;align-items:center;padding:6px 12px}
 #ctxLock svg{display:block}
 #ctxLock[hidden]{display:none}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
-header .ref{padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
+header .ref{padding:2px 9px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
 header .ref:hover{background:var(--btn2)}
 /* 레퍼럴 링크 두 개를 같은 자리에 겹쳐 두고 5초마다 짧게 페이드로 교체 */
 header .ref-rot{display:inline-grid}
@@ -127,7 +127,7 @@ footer{position:relative}
 #toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast[hidden]{display:none}
 .ovbar{display:inline-flex;flex-wrap:wrap;gap:4px}
-.ovbar label{padding:1px 7px 1px 5px;border:1px solid var(--line);border-radius:999px;background:var(--btn);cursor:pointer;font-size:12px;gap:3px}
+.ovbar label{padding:1px 7px 1px 5px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;font-size:12px;gap:3px}
 .ovbar label.on{border-color:var(--ink);color:var(--ink)}
 .ovbar input{margin:0;cursor:pointer}
 :root[lang=ko] header label,:root[lang=ko] header button,:root[lang=ko] header select{font-weight:600}   /* 한글은 같은 굵기에서 더 얇아 보여서 */
