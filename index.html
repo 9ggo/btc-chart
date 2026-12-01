@@ -2681,7 +2681,7 @@ async function changeInterval(iv){
     const data = await fetchKlines(iv);
     if (req !== ivReq) return;                  // 그사이 다른 봉을 골랐으면 버림
     const ivRatio = IV_MIN[ST.interval] / IV_MIN[iv];   // 옛 봉 길이 / 새 봉 길이 → 보던 시간 위치 그대로 옮김
-    ST.interval = iv; noMoreOlder = false; if (window.CELL) try { localStorage.setItem('btcIvCell', iv); } catch (e){}
+    ST.interval = iv; noMoreOlder = false;
     // 보던 기간 유지. 긴 봉은 최소 개수를 보장하고, 그래서 늘어난 기간은 짧은 봉으로 돌아와도 그대로 (단, 짧은 봉에서 너무 무거워지지 않게 1500개까지)
     let nn = ST.dur / IV_MIN[iv];
     if (ST.durUp) nn = Math.min(nn, 1500);
@@ -2702,9 +2702,13 @@ async function changeInterval(iv){
 
 openWS(`wss://fstream.binance.com/public/stream?streams=${sym}@depth@100ms`, m => { if (m.data) futBook.handle(m.data); }, () => futBook.resync());
 openWS(`wss://stream.binance.com:9443/ws/${sym}@bookTicker`, d => { spotBT.b = +d.b; spotBT.a = +d.a; }, () => {});
-if (window.CELL){   // 분할 화면 칸: 칸마다 마지막 봉을 기억 (처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
-  try { const v = localStorage.getItem('btcIvCell'), d = ['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m'; ST.interval = v && IV_MIN[v] ? v : d; $('interval').value = ST.interval; } catch (e){}
-}
+// 봉 종류와 보던 기간(봉 개수)을 기억 → 새로고침해도 그대로 (분할 화면 칸은 칸마다 따로, 처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
+try {
+  const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = window.CELL ? (['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m') : '5m';
+  const iv = v && IV_MIN[v.iv] ? v.iv : (window.CELL && localStorage.getItem('btcIvCell')) || d;
+  ST.interval = IV_MIN[iv] ? iv : '5m'; $('interval').value = ST.interval;
+  if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; }
+} catch (e){}
 changeInterval(ST.interval).then(initLiq);
 setInterval(pollOI, 15000);
 
@@ -2865,6 +2869,7 @@ function setN(n, keepDur){
   const html = opts.map(v => `<option value="${v}">${v}</option>`).join('');
   if (html !== nHtml){ $('n').innerHTML = html; nHtml = html; }
   $('n').value = String(ST.n);
+  clearTimeout(setN.sv); setN.sv = setTimeout(() => { try { localStorage.setItem('btcView', JSON.stringify({ iv:ST.interval, dur:ST.dur, up:ST.durUp })); } catch (e){} }, 400);   // 봉 종류·보던 기간 기억
 }
 setN(180);
 $('n').addEventListener('change', e => { setN(+e.target.value); redraw(); });
