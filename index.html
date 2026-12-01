@@ -1703,9 +1703,15 @@ function render(){
           const edge = () => { ctx.beginPath(); ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(cw, Math.round(y0) + .5); ctx.moveTo(x0, Math.round(y0 + hh) - .5); ctx.lineTo(cw, Math.round(y0 + hh) - .5); ctx.stroke(); };
           if (z.kind !== 'in'){ ctx.strokeStyle = T.bg; ctx.globalAlpha = .85; ctx.lineWidth = 4.5; edge(); ctx.globalAlpha = 1; }
           ctx.strokeStyle = `rgba(${col},${z.kind === 'in' ? .75 : 1})`; ctx.lineWidth = z.kind === 'in' ? 1 : 2; edge();
-          const txt = z.kind === 'r' ? TT`저항 ${z.n}회` : z.kind === 's' ? TT`지지 ${z.n}회` : TT`현재 구간 ${z.n}회`, lx = Math.max(x0 + 4, cw * 0.15), ly = y0 + hh / 2;   // 라벨은 화면 가로 15% 쯤 (처음 닿은 봉이 그보다 오른쪽이면 그 봉 옆)
-          L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(txt).width;
-            if (ly < top + 6 || ly > bot - 6) return; ctx.globalAlpha = .85; ctx.fillStyle = T.lbg; ctx.fillRect(lx - 3, ly - 7, tw + 6, 14); ctx.globalAlpha = 1; ctx.fillStyle = `rgb(${col})`; ctx.fillText(txt, lx, ly); });
+          const txt = z.kind === 'r' ? TT`저항 ${z.n}회` : z.kind === 's' ? TT`지지 ${z.n}회` : TT`현재 구간 ${z.n}회`, ly = y0 + hh / 2;
+          // 구간 왼쪽 끝(처음 생긴 봉이 화면 밖이면 화면 왼쪽 끝)에 '생긴 지 얼마나 됐는지' (처음 고점·저점이 생긴 때부터)
+          const t0 = candles[z.g] && candles[z.g].t, am = t0 ? Math.max(0, (Date.now() - t0) / 60000) : NaN;
+          const age = !isFinite(am) ? '' : am < 60 ? LL(`${Math.round(am)}분 전`, `${Math.round(am)}m ago`) : am < 2880 ? LL(`${Math.round(am / 60)}시간 전`, `${Math.round(am / 60)}h ago`) : LL(`${Math.round(am / 1440)}일 전`, `${Math.round(am / 1440)}d ago`);
+          L.push(() => { ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            if (ly < top + 6 || ly > bot - 6) return;
+            const tag = (s0, x, c) => { const w = ctx.measureText(s0).width; ctx.globalAlpha = .85; ctx.fillStyle = T.lbg; ctx.fillRect(x - 3, ly - 7, w + 6, 14); ctx.globalAlpha = 1; ctx.fillStyle = c; ctx.fillText(s0, x, ly); return w; };
+            const ax = x0 + 4, aw = age ? tag(age, ax, `rgba(${col},.8)`) : -10;
+            tag(txt, Math.max(ax + aw + 10, cw * 0.15), `rgb(${col})`); });   // 이름표는 화면 가로 15% 쯤 (나이 표시와 안 겹치게)
         }
       }
     }
