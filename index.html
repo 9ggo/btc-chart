@@ -1682,7 +1682,9 @@ function render(){
           g.strokeStyle = `rgba(${col},${col.startsWith('230,60') || col.startsWith('255,145') ? (lt ? .75 : .6) : lt ? .5 : .45})`; g.lineWidth = dpr; g.beginPath(); g.moveTo(0, n); g.lineTo(n, 0); g.moveTo(-n / 2, n / 2); g.lineTo(n / 2, -n / 2); g.moveTo(n / 2, n * 1.5); g.lineTo(n * 1.5, n / 2); g.stroke();
           const pt = ctx.createPattern(c, 'repeat'); pt.setTransform && pt.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, 0, 0])); hatchCache[k] = pt; } return hatchCache[k]; };
         // 현재가에 가장 가까운 저항(아래 경계)·지지(위 경계) 가격: 오른쪽 가격축에 색 가격표 (현재가 라벨과 같은 자리·모양, 저항 주황·지지 보라)
-        { const rs = o.zones.filter(z => z.kind === 'r'), ss = o.zones.filter(z => z.kind === 's');
+        // 과거로 옮겨 보는 중이면, 아직 생기지 않은 구간(처음 고점·저점이 화면 오른쪽 밖)은 숨김
+        const zv = o.zones.filter(z => xOf(z.g - gV0) < cw - 8);
+        { const rs = zv.filter(z => z.kind === 'r'), ss = zv.filter(z => z.kind === 's');
           const nr = rs.length ? rs.reduce((a, b) => b.lo < a.lo ? b : a) : null, ns = ss.length ? ss.reduce((a, b) => b.hi > a.hi ? b : a) : null;
           for (const [v, up] of [[nr && nr.lo, true], [ns && ns.hi, false]]){ if (v == null) continue;
             let yy = y(v); if (yy < top + 8 || yy > bot - 8) continue;
@@ -1692,9 +1694,9 @@ function render(){
             L.unshift(() => { ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const tw = tabW(txt);
               ctx.fillStyle = fill; ctx.fillRect(cw - tw - 8, yy - 9, tw + 8, 18); ctx.fillStyle = tc; fillTab(txt, cw - 4, yy); });   // 맨 앞에 넣어 현재가 라벨이 위에 오게
           } }
-        for (const z of o.zones){
+        for (const z of zv){
           const col = z.kind === 'r' ? (lt ? '230,60,0' : '255,145,60') : z.kind === 's' ? (lt ? '123,31,162' : '206,147,216') : (lt ? '96,96,96' : '190,190,190');
-          let x0 = Math.max(0, xOf(z.g - gV0)); if (x0 > cw - 60) x0 = 0;   // 처음 닿은 봉이 화면 오른쪽 밖(더 과거를 보는 중)이면 전체 폭으로
+          const x0 = Math.max(0, xOf(z.g - gV0));
           const y0 = y(z.hi), y1 = y(z.lo); if (y1 < top || y0 > bot) continue;
           const hh = Math.max(3, y1 - y0);
           ctx.fillStyle = `rgba(${col},${lt ? .07 : .06})`; ctx.fillRect(x0, y0, cw - x0, hh);
