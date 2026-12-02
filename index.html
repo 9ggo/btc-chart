@@ -3411,7 +3411,7 @@ function toast(msg, act, fn){
   const el = $('toast'); el.textContent = '';
   const sp = document.createElement('span'); sp.textContent = msg; el.append(sp);
   if (act){ const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.addEventListener('click', () => { el.hidden = true; fn(); }); el.append(b); }
-  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 5000);
+  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2000);
 }
 // 화면 설정 (지표 메뉴 → 화면): 실제 청산 삼각형·금액은 기본 꺼짐, 호가 라벨은 기본 켜짐
 ST.liqNum = store.get('btcLiqNum2') === '1';
