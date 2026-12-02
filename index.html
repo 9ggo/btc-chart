@@ -212,6 +212,9 @@ header .liqgrp:has(#liqOn:not(:checked)) .spdrop{opacity:.45;pointer-events:none
 /* 상단바 높이 맞춤: 다크/라이트 스위치를 뺀 버튼·칩·선택·입력·표시를 모두 26px로 */
 header select,#indBtn,#reset,header input[type=number],header label.chip,.ovbar label,header .mk,header .ref{box-sizing:border-box;height:26px}
 header select,header input[type=number]{padding-top:0;padding-bottom:0}
+/* 상단바 선택칸: 사파리(아이폰·아이패드·맥)는 기본 모양이면 높이 지정을 무시해 다른 버튼보다 낮게 그림 → 기본 모양을 끄고 꺾쇠를 직접 그림 */
+header select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-right:20px;line-height:24px;background-repeat:no-repeat;background-position:right 6px center;background-size:9px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root:not([data-theme=light]) header select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #indBtn,#reset{padding-top:0;padding-bottom:0;line-height:1}
 #reset{width:26px;padding:0;display:inline-grid;place-items:center}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
@@ -3307,7 +3310,7 @@ const chipOn = el => el.parentNode.classList.toggle('on', el.checked);
 ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
 const syncSpread = () => { $('spread').disabled = !ST.liq; };   // 매물대가 꺼져 있으면 퍼짐 꺾쇠를 눌러도 목록이 안 뜸
 syncSpread();
-$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
+$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0'); if (!dlg.hidden) buildMenu(); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
 const dlg = $('indDlg');
 // 숫자 칸 옆 위아래 화살표 (바탕 없음): 누르면 한 칸씩 올리고 내린 뒤 입력 완료처럼 반영
@@ -3334,6 +3337,7 @@ function buildMenu(){
   const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : ''}</div>`;
   $('indBody').innerHTML =
     TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
+    row('disp', 'liq', { full:tr('청산 매물대'), desc:LL('추정 청산이 몰린 가격대(파란·빨간·회색 띠). 퍼짐 폭은 상단바 칩 옆 꺾쇠에서', 'Estimated liquidation clusters (blue·red·grey bands). Spread is set with the arrow next to the top-bar chip') }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
     TT`<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
     TT`<h5>화면</h5>${row('book', 'book', { full:tr('호가창'), desc:tr('오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요') }, ST.book)}` +
     row('disp', 'bookLbl', { full:tr('호가 라벨'), desc:tr('매물벽 가격·금액과 취소·체결 라벨. 끄면 막대와 강조선만 남아요') }, ST.bookLbl).replace('class="ind-row"', `class="ind-row sub${ST.book ? '' : ' off'}"`) + '<i id="mqPh"></i>' +
@@ -3366,8 +3370,10 @@ function syncOvBar(){
       html += `<label title="${escH(d.full)}"><input type="checkbox" data-k="${k}">${escH(d.sh || d.full)}</label>`;
     }
     bar.innerHTML = html;
+    const lg = document.querySelector('header .liqgrp'); if (lg) bar.appendChild(lg);   // 청산 매물대 칩(+퍼짐 꺾쇠)은 지표 칩 맨 끝, 일목 오른쪽
   }
   for (const inp of bar.querySelectorAll('input')){
+    if (!inp.dataset.k && !inp.dataset.g) continue;   // 청산 매물대 칩은 따로 처리
     if (inp.dataset.g === 'smc'){
       const n = SMC_KEYS.filter(k => IND.on[k]).length;
       inp.checked = n > 0; inp.parentNode.classList.toggle('on', n === SMC_KEYS.length); inp.parentNode.classList.toggle('part', n > 0 && n < SMC_KEYS.length);
@@ -3406,7 +3412,7 @@ $('indBody').addEventListener('change', e => {
       if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0) panes.splice(i, 1);
       savePanes(); }
     else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; buildMenu(); }
-    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf') drawMk(); }
+    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf') drawMk(); if (k === 'liq'){ $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); } }
     if (g === 'ov') syncOvBar();
     redraw(); return;
   }
