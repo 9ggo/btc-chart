@@ -2682,12 +2682,12 @@ function render(){
       const chg = (c.c - c.o) / c.o * 100, col = c.c >= c.o ? '#1a9c8f' : '#e04848';
       const parts = [[tr('시'), f(c.o)], [tr('고'), f(c.h)], [tr('저'), f(c.l)], [tr('종'), f(c.c)], ['', (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%']];
       ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left';
-      let x = 10; const yy = top + 12, widths = parts.map(([k, v]) => ctx.measureText(k + ' ' + v).width + 12);
-      ctx.fillStyle = T.lbg; ctx.fillRect(4, top + 1, widths.reduce((a, b) => a + b, 0) + 8, 22);
+      let x = 10; const yy = top + 12, widths = parts.map(([k, v]) => (k ? ctx.measureText(k + ' ').width : 0) + tabW(v) + 12);   // 숫자는 자릿수마다 같은 폭(현재가 라벨처럼) → 값이 바뀌어도 칸 너비가 덜컹거리지 않음
+      ctx.globalAlpha = .75; ctx.fillStyle = T.lbg; ctx.fillRect(4, top + 1, widths.reduce((a, b) => a + b, 0) + 8, 22); ctx.globalAlpha = 1;   // 다른 지표 범례처럼 배경 반투명
       for (let i = 0; i < parts.length; i++){
         const [k, v] = parts[i];
         if (k){ ctx.fillStyle = T.mute; ctx.fillText(k, x, yy); }
-        ctx.fillStyle = col; ctx.fillText(v, x + (k ? ctx.measureText(k + ' ').width : 0), yy);
+        ctx.fillStyle = col; fillTab(v, x + (k ? ctx.measureText(k + ' ').width : 0), yy);
         x += widths[i];
       }
     }
