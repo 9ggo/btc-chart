@@ -18,6 +18,7 @@
 - `multi.html`: 분할 화면 틀. 칸마다 `index.html?cell=p{프로필}c{칸}`를 iframe으로 띄움
 - `etf.json`, `econ.json`: GitHub Actions 봇이 자동으로 갱신함(`scripts/etf.py`, `scripts/econ.py`). 손으로 고치지 말 것
 - `scripts/sr_backtest.py` + `.github/workflows/srtest.yml`: 지지·저항 백테스트(수동 실행, 결과는 artifact `sr_result`)
+- `supabase/setup.sql`: 계정 동기화용 DB 설정(Supabase SQL Editor에서 한 번 실행). 코드는 index.html `// ---------- 계정 로그인·설정 동기화` 구역, `SB_URL`·`SB_KEY`가 비면 로그인 메뉴 숨김
 - `collector/whale-collector.js`: 24시간 고래 체결 수집기(Node 22, 오라클 클라우드 서버용)
 
 ## 작업 순서 (매번 이렇게)
@@ -75,6 +76,13 @@
 - 분할 칸은 `btc…` 키 앞에 `p2c3:` 같은 칸 이름을 자동으로 붙여 칸마다 따로 저장함. **모든 칸이 같이 써야 하는 새 키는 맨 위 script의 `G = { btcLang, btcTheme, btcProfiles, btcWhale, btcWhaleApi, btcForces }`에 추가할 것**
 - 분할 칸끼리 크로스헤어는 같은 시각·가격으로 동기화(BroadcastChannel `btcxh-pN`). 칸 크기 조절은 넣지 않기로 함
 - 칸이 처음 열릴 때 봉은 5분·15분·1시간·4시간 순서
+
+**계정·동기화**
+- Supabase + Google 로그인(선택 기능). 로그인 안 하면 지금처럼 그 기기에만 저장
+- 로그인 메뉴는 창문 아이콘(화면·분할) 선택 창 아래쪽. 로그인·로그아웃·계정 삭제(앱스토어 필수)
+- 'btc…' 키 전체(분할 칸 키 포함, btcWhale 제외)를 계정에 통째로 저장. 바뀌면 3초 뒤 올리고, 다른 기기에서 더 새로 저장했으면 화면으로 돌아올 때 가져와 새로고침
+- 비밀 키(service_role)는 절대 코드에 넣지 말 것. `SB_KEY`는 공개용 anon/publishable 키만
+- 앱 출시 때 Apple 로그인 추가 예정
 
 ## 나중에 할 일 (지금은 하지 말 것)
 - 중국어(번체 우선, 본토는 바이낸스가 막혀 효과 작음)·일본어 추가: 앱 출시 준비를 시작할 때 한 번에. 그때 `LL(ko, en)`·`tr()`를 언어별 사전 구조로 먼저 바꾸고, 스토어 설명 페이지도 언어별로 준비

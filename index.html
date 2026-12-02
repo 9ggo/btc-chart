@@ -9,12 +9,13 @@
 // 분할 화면은 multi.html이 이 페이지를 칸마다 iframe(?cell=p2c3 = 2번 프로필 3번 칸)으로 띄움. 칸마다 설정을 따로 저장하려고 저장 키 앞에 'p2c3:'을 붙임
 // (1번 프로필 1번 칸은 원래 화면과 같은 설정을 씀)
 (function(){
+  var P0 = Storage.prototype; window.LSRAW = { g:P0.getItem, s:P0.setItem, r:P0.removeItem };   // 칸 이름을 붙이지 않는 원래 저장 함수 (계정 동기화용)
   var q = new URLSearchParams(location.search), cell = q.get('cell'), inFrame = false;
   try { inFrame = window.top !== window; } catch (e){ inFrame = true; }
   window.CELL = cell && /^p[1-5]c[1-4]$/.test(cell) ? cell : null;
   window.CELL_FRAME = !!(window.CELL && inFrame);
   window.CELL_CHIPS = q.get('chips') === '1';
-  if (!inFrame){   // 직접 연 경우: 마지막으로 쓰던 프로필 화면으로
+  if (!inFrame && !/[?&](code|error)=/.test(location.search)){   // 직접 연 경우 (로그인하고 돌아온 주소 ?code=는 처리할 때까지 넘기지 않음): 마지막으로 쓰던 프로필 화면으로
     var pr = null; try { pr = JSON.parse(localStorage.getItem('btcProfiles') || 'null'); } catch (e){}
     var cur = pr && +pr.cur >= 1 && +pr.cur <= 5 ? +pr.cur : 1, lay = pr && pr.lay && pr.lay[cur] || '1';
     if (lay !== '1'){ window.__REDIR = true; location.replace('multi.html'); }
@@ -219,6 +220,7 @@ html.cellf #foot{display:none}
 #profBtn{width:26px;height:26px;padding:0;display:inline-grid;place-items:center}#profBtn svg{display:block}
 #profPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 #profPop[hidden]{display:none}
+#acct{border-top:1px solid var(--line);padding-top:7px;margin-top:1px;display:flex;flex-direction:column;gap:5px;font-size:12px}#acct[hidden]{display:none}#acct small{opacity:.7;font-size:11px}#acct .row{display:flex;gap:6px}#acct .row button{flex:1}
 #profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 html.cellf .prof{display:none}
 </style>
@@ -237,7 +239,7 @@ html.cellf .prof{display:none}
   <label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label>
   <span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span>
   <button id="reset" type="button">Reset</button>
-  <span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></div></span>
+  <span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span>
   <div class="right">
   <span class="mk" id="mkEcon" role="button" hidden></span>
   <span class="mk" id="mkFund" hidden></span>
@@ -3596,6 +3598,95 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.hidden = true; });
   ps.addEventListener('change', () => { const p = getPr(); p.cur = +ps.value; go(p); });
   ls.addEventListener('change', () => { const p = getPr(); p.lay[p.cur] = ls.value; go(p); });
+}
+// ---------- 계정 로그인·설정 동기화 (Supabase + Google 로그인) ----------
+// 작도·지표·화면 설정('btc…' 키, 분할 칸 키 'p2c3:btc…' 포함)을 계정에 통째로 저장해 기기끼리 맞춤. btcWhale(수집 데이터)는 제외
+// SB_URL·SB_KEY가 비어 있으면 로그인 메뉴를 숨김. SB_KEY는 공개용(anon/publishable) 키만 넣을 것 — 데이터는 RLS로 본인 것만 읽고 씀
+// 규칙: 기기에 마지막으로 맞춘 시각(sbSync)보다 계정 쪽이 새로우면 계정 설정으로 바꾸고 새로고침, 아니면 바뀐 설정을 3초 뒤 올림
+{
+  const SB_URL = '', SB_KEY = '';
+  const box = $('acct'), RAW = window.LSRAW, ls = localStorage;
+  const SYNC_RE = /^(p[1-5]c[1-4]:)?btc/, SKIP = /(^|:)btcWhale$/;
+  const keys = () => { const a = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (k && SYNC_RE.test(k) && !SKIP.test(k)) a.push(k); } return a; };
+  const snap = () => { const o = {}; for (const k of keys()) o[k] = RAW.g.call(ls, k); return o; };
+  const getMeta = () => { try { return JSON.parse(RAW.g.call(ls, 'sbSync') || 'null') || {}; } catch (e){ return {}; } };
+  const setMeta = m => { try { RAW.s.call(ls, 'sbSync', JSON.stringify(m)); } catch (e){} };
+  const hadCode = /[?&]code=/.test(location.search);
+  const reloadAll = () => { if (window.CELL_FRAME) window.top.location.reload(); else if (hadCode) location.replace(location.pathname); else location.reload(); };
+  if (!SB_URL || !SB_KEY || !box || !RAW){ if (box) box.hidden = true; }
+  else {
+    let sb = null, user = null, pushT = 0, busy = false, lastAt = '';
+    const fmt = t => new Date(t).toLocaleTimeString(LANG === 'en' ? 'en-US' : 'ko-KR', { hour:'2-digit', minute:'2-digit', hour12:false });
+    const ui = msg => {
+      if (!user){
+        box.innerHTML = `<button type="button" id="acctIn">${LL('Google로 로그인', 'Sign in with Google')}</button><small>${LL('작도·지표 설정을 기기끼리 맞춰요', 'Sync drawings & settings across devices')}</small>`;
+        $('acctIn').onclick = signIn; return;
+      }
+      box.innerHTML = `<small class="em"></small><small>${msg || (lastAt ? LL('동기화됨 ', 'Synced ') + fmt(lastAt) : LL('동기화 중…', 'Syncing…'))}</small><div class="row"><button type="button" id="acctOut">${LL('로그아웃', 'Sign out')}</button><button type="button" id="acctDel">${LL('계정 삭제', 'Delete account')}</button></div>`;
+      box.querySelector('.em').textContent = user.email || '';
+      $('acctOut').onclick = signOut; $('acctDel').onclick = delAcct;
+    };
+    async function signIn(){
+      const { data, error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:location.origin + location.pathname, skipBrowserRedirect:true } });
+      if (error) return toast(LL('로그인 실패: ', 'Sign-in failed: ') + error.message);
+      location.href = data.url;
+    }
+    async function signOut(){ clearTimeout(pushT); pushT = 0; await sb.auth.signOut(); user = null; setMeta({}); ui(); }   // 이 기기 설정은 그대로 둠
+    async function delAcct(){
+      if (!confirm(LL('계정과 계정에 저장된 설정을 지울까요? 되돌릴 수 없어요.\n(이 기기에 있는 설정은 남아요)', 'Delete your account and the settings saved to it? This can\'t be undone.\n(Settings on this device stay.)'))) return;
+      const { error } = await sb.rpc('delete_me');
+      if (error) return toast(LL('계정 삭제 실패: ', 'Delete failed: ') + error.message);
+      await signOut(); toast(LL('계정을 지웠어요', 'Account deleted'));
+    }
+    async function push(){
+      pushT = 0; if (!user) return; busy = true;
+      const { data, error } = await sb.from('settings').upsert({ user_id:user.id, data:snap() }).select('updated_at').single();
+      busy = false;
+      if (error) return ui(LL('동기화 실패', 'Sync failed'));
+      lastAt = data.updated_at; setMeta({ u:user.id, t:lastAt }); ui();
+    }
+    const queue = () => { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 3000); };
+    function apply(row){
+      clearTimeout(pushT); pushT = 0;
+      for (const k of keys()) RAW.r.call(ls, k);
+      for (const [k, v] of Object.entries(row.data || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string'){ try { RAW.s.call(ls, k, v); } catch (e){} }
+      setMeta({ u:user.id, t:row.updated_at }); reloadAll();
+    }
+    async function pull(){
+      if (!user) return; busy = true;
+      const { data, error } = await sb.from('settings').select('data,updated_at').eq('user_id', user.id).maybeSingle();
+      busy = false;
+      if (error) return ui(LL('동기화 실패', 'Sync failed'));
+      const m = getMeta();
+      if (!data) return push();   // 계정에 아직 아무것도 없음: 이 기기 설정을 올림
+      if (m.u === user.id && new Date(m.t) >= new Date(data.updated_at)){ lastAt = m.t; return ui(); }
+      if (m.u !== user.id && !window.CELL_FRAME && !confirm(LL('계정에 저장된 설정(작도 포함)을 이 기기로 가져올까요?\n취소를 누르면 이 기기 설정으로 계정을 덮어써요.', 'Load the settings (including drawings) saved to your account onto this device?\nCancel overwrites your account with this device\'s settings.'))) return push();
+      apply(data);
+    }
+    // 설정이 저장될 때마다 3초 뒤 올리기 (여러 번 바뀌면 마지막 한 번만)
+    const P = Storage.prototype, s0 = P.setItem, r0 = P.removeItem;
+    const touch = (st, k) => { if (st === ls && typeof k === 'string' && k.indexOf('btc') === 0 && k !== 'btcWhale') queue(); };
+    P.setItem = function(k, v){ const r = s0.call(this, k, v); touch(this, k); return r; };
+    P.removeItem = function(k){ const r = r0.call(this, k); touch(this, k); return r; };
+    ui();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+    sc.onerror = () => { box.hidden = true; };
+    sc.onload = async () => {
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ flowType:'pkce', detectSessionInUrl:!window.CELL_FRAME, persistSession:true, autoRefreshToken:true } });
+      const { data:{ session } } = await sb.auth.getSession();   // 로그인 직후(?code=)면 여기서 세션으로 바꿈
+      user = session && session.user || null; ui();
+      sb.auth.onAuthStateChange((ev, s) => { const u = s && s.user || null; if ((u && u.id) !== (user && user.id)){ user = u; ui(); } });
+      if (user) await pull();
+      if (hadCode) location.replace(location.pathname);   // 주소의 ?code= 지우고 원래 쓰던 화면 프로필로
+      document.addEventListener('visibilitychange', () => {
+        if (!user) return;
+        if (document.visibilityState === 'hidden'){ if (pushT){ clearTimeout(pushT); push(); } }
+        else if (!busy && !pushT) pull();   // 다른 기기에서 바꾼 게 있으면 가져옴
+      });
+    };
+    document.head.appendChild(sc);
+  }
 }
 // 분할 화면 칸: 맨 위 공통 바에서 다크/라이트를 바꾸면 따라 바꿈
 window.addEventListener('storage', e => { if (e.key === 'btcTheme' && window.CELL_FRAME){ ST.theme = e.newValue === 'dark' ? 'dark' : 'light'; applyLook(); redraw(); } });
