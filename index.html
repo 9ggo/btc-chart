@@ -1839,7 +1839,7 @@ function render(){
         ctx.fillStyle = `rgba(${bx.col},${bx.a})`; ctx.fillRect(x0, y0, cw - x0, Math.max(2, y1 - y0));
         if (bx.border || bx.dash){ ctx.strokeStyle = `rgba(${bx.col},.8)`; ctx.lineWidth = 1; ctx.setLineDash(bx.dash ? [4, 3] : []); ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(cw - x0), Math.max(2, Math.round(y1 - y0))); ctx.setLineDash([]); }
         { // 라벨은 기준 봉 다음 봉의 오른쪽 끝 바깥에 (캔들 몸통과 안 겹치게) + 배경색 테두리로 또렷하게
-          const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); ctx.font = '700 9px sans-serif'; if (!lblFree(tx, ty - 6, ctx.measureText(bx.label).width, 12)) continue; L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
+          const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); ctx.font = '700 9px sans-serif'; if (slot < 1.5 || !lblFree(tx, ty - 6, ctx.measureText(bx.label).width, 12)) continue;   /* 줌아웃(봉 폭 1.5px 미만)이면 박스 이름 숨김 */ L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
       }
       // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
       const sgPut = sgPutAll;
@@ -1849,12 +1849,12 @@ function render(){
         const xe = sg.gb == null ? Math.min(cw, xOf(candles.length - 1 - gV0)) : Math.min(cw, xb);   // 아직 안 뚫린 선은 오른쪽 빈 공간(미래)까지 뻗지만, 라벨은 마지막 봉까지의 가운데에
         const mx = (Math.max(0, xa) + xe) / 2; if (xe - Math.max(0, xa) < 18) continue;
         ctx.font = '700 9px sans-serif'; const lw = ctx.measureText(sg.label).width;   /* 라벨이 실제로 놓이는 사각형(선 위·아래)으로 겹침 판단 */
-        if (!lblFree(mx - lw / 2, sg.up ? yy - 13 : yy + 1, lw, 12)) continue;
+        if (slot < 2.5 || !lblFree(mx - lw / 2, sg.up ? yy - 13 : yy + 1, lw, 12)) continue;   /* 줌아웃(봉 폭 2.5px 미만)이면 BOS·EQH 글자 숨김(선은 남김) */
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
       // 스윕 표시: 꼬리 끝에 꺾인 화살표 + 글자 (EQH 스윕은 위로 찔렀다 꺾여 내려옴 ⤵, EQL 스윕은 아래로 찔렀다 올라옴 ⤴)
       for (const mk of o.marks || []){ const x = xOf(mk.g - gV0), yy = y(mk.p); if (x < 0 || x > cw || yy < top || yy > bot) continue;
-        { ctx.font = '700 9px sans-serif'; const mw = ctx.measureText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt).width; if (!lblFree(x - mw / 2, mk.up ? yy - 14 : yy + 2, mw, 12)) continue; }   /* 스윕 글자도 겹치면 생략 */
+        { ctx.font = '700 9px sans-serif'; const mw = ctx.measureText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt).width; if (slot < 4 || !lblFree(x - mw / 2, mk.up ? yy - 14 : yy + 2, mw, 12)) continue; }   /* 스윕: 봉 폭 4px 미만으로 줌아웃하면 숨김, 겹쳐도 생략 */
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
