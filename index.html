@@ -1245,7 +1245,11 @@ function trackWalls(allRows, B, lo, hi, P, now, mxAll){
 }
 function overlaps(list, a, b){ for (const [x, y] of list) if (a < y && b > x) return true; return false; }
 
-const sgPutAll = [];   // 이번 그리기에서 놓은 구조선 라벨 자리 (BOS·CHoCH·EQH… 지표가 달라도 서로 겹치지 않게)
+const sgPutAll = [];   // 이번 그리기에서 놓은 차트 위 작은 라벨 자리(사각형) — BOS·CHoCH·EQH·EQL·스윕·OB 등 지표가 달라도 서로 겹치지 않게
+const lblFree = (x, y, w, h) => {   // (x,y)=왼쪽 위. 이미 놓인 라벨과 2px 안으로 겹치면 false(그리지 않음), 아니면 자리를 잡고 true
+  for (const r of sgPutAll) if (x < r[0] + r[2] + 2 && x + w + 2 > r[0] && y < r[1] + r[3] + 2 && y + h + 2 > r[1]) return false;
+  sgPutAll.push([x, y, w, h]); return true;
+};
 function render(){
   sgPutAll.length = 0;
   syncWhale();
@@ -1835,7 +1839,7 @@ function render(){
         ctx.fillStyle = `rgba(${bx.col},${bx.a})`; ctx.fillRect(x0, y0, cw - x0, Math.max(2, y1 - y0));
         if (bx.border || bx.dash){ ctx.strokeStyle = `rgba(${bx.col},.8)`; ctx.lineWidth = 1; ctx.setLineDash(bx.dash ? [4, 3] : []); ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(cw - x0), Math.max(2, Math.round(y1 - y0))); ctx.setLineDash([]); }
         { // 라벨은 기준 봉 다음 봉의 오른쪽 끝 바깥에 (캔들 몸통과 안 겹치게) + 배경색 테두리로 또렷하게
-          const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); if (lbPut.some(([px, py]) => Math.abs(px - tx) < 34 && Math.abs(py - ty) < 11)) continue; lbPut.push([tx, ty]); L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
+          const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); ctx.font = '700 9px sans-serif'; if (!lblFree(tx, ty - 6, ctx.measureText(bx.label).width, 12)) continue; L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
       }
       // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
       const sgPut = sgPutAll;
@@ -1844,12 +1848,13 @@ function render(){
         ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yy); ctx.lineTo(Math.min(cw, xb), yy); ctx.stroke(); ctx.setLineDash([]);
         const xe = sg.gb == null ? Math.min(cw, xOf(candles.length - 1 - gV0)) : Math.min(cw, xb);   // 아직 안 뚫린 선은 오른쪽 빈 공간(미래)까지 뻗지만, 라벨은 마지막 봉까지의 가운데에
         const mx = (Math.max(0, xa) + xe) / 2; if (xe - Math.max(0, xa) < 18) continue;
-        const ly = sg.up ? yy - 7 : yy + 7;   /* 라벨이 실제로 놓이는 높이(선 위·아래)로 겹침 판단: 가로 40px·세로 12px 안이면 하나만 */
-        if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - ly) < 12)) continue; sgPut.push([mx, ly]);
+        ctx.font = '700 9px sans-serif'; const lw = ctx.measureText(sg.label).width;   /* 라벨이 실제로 놓이는 사각형(선 위·아래)으로 겹침 판단 */
+        if (!lblFree(mx - lw / 2, sg.up ? yy - 13 : yy + 1, lw, 12)) continue;
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
       // 스윕 표시: 꼬리 끝에 꺾인 화살표 + 글자 (EQH 스윕은 위로 찔렀다 꺾여 내려옴 ⤵, EQL 스윕은 아래로 찔렀다 올라옴 ⤴)
       for (const mk of o.marks || []){ const x = xOf(mk.g - gV0), yy = y(mk.p); if (x < 0 || x > cw || yy < top || yy > bot) continue;
+        { ctx.font = '700 9px sans-serif'; const mw = ctx.measureText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt).width; if (!lblFree(x - mw / 2, mk.up ? yy - 14 : yy + 2, mw, 12)) continue; }   /* 스윕 글자도 겹치면 생략 */
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
