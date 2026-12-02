@@ -1794,8 +1794,8 @@ function render(){
           if (z.kind !== 'in'){ ctx.fillStyle = hatch(col); ctx.fillRect(x0, y0, cw - x0, hh); }   // 지금 가격이 든 구간은 빗금 없이 (캔들이 잘 보이게)
           // 경계선: 배경색 테두리(4px) 위에 색 선 → 빨강·파랑 청산 띠 위에서도 또렷하게
           const edge = () => { ctx.beginPath(); ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(cw, Math.round(y0) + .5); ctx.moveTo(x0, Math.round(y0 + hh) - .5); ctx.lineTo(cw, Math.round(y0 + hh) - .5); ctx.stroke(); };
-          if (z.kind !== 'in'){ ctx.strokeStyle = T.bg; ctx.globalAlpha = .85; ctx.lineWidth = 4.5; edge(); ctx.globalAlpha = 1; }
-          ctx.strokeStyle = `rgba(${col},${z.kind === 'in' ? .75 : 1})`; ctx.lineWidth = z.kind === 'in' ? 1 : 2; edge();
+          if (z.kind !== 'in'){ ctx.strokeStyle = T.bg; ctx.globalAlpha = .85; ctx.lineWidth = 3.8; edge(); ctx.globalAlpha = 1; }
+          ctx.strokeStyle = `rgba(${col},${z.kind === 'in' ? .75 : 1})`; ctx.lineWidth = z.kind === 'in' ? 1 : 1.6; edge();   // 지지·저항 테두리 1.6px (2px에서 살짝 줄임)
           const txt = z.kind === 'r' ? TT`저항 ${z.n}회` : z.kind === 's' ? TT`지지 ${z.n}회` : TT`현재 구간 ${z.n}회`, ly = y0 + hh / 2;
           // 구간 왼쪽 끝(처음 생긴 봉이 화면 밖이면 화면 왼쪽 끝)에 '생긴 지 얼마나 됐는지' (처음 고점·저점이 생긴 때부터)
           const t0 = candles[z.g] && candles[z.g].t, am = t0 ? Math.max(0, (Date.now() - t0) / 60000) : NaN;
