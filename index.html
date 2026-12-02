@@ -3319,7 +3319,8 @@ function addSpin(inp){
     b.addEventListener('click', () => { if (d > 0) inp.stepUp(); else inp.stepDown(); inp.dispatchEvent(new Event('input', { bubbles:true })); inp.dispatchEvent(new Event('change', { bubbles:true })); }); sp.append(b); }
   w.append(sp);
 }
-addSpin($('minQty'));
+const MQ_IN = $('minQty');   // 최소 규모 입력칸: 메뉴를 닫으면 문서 밖에 있어 $('minQty')로 못 찾으니 직접 잡아 둠
+addSpin(MQ_IN);
 // 최소 규모 칸: 지표 메뉴 '화면'의 호가창 아래로 (메뉴를 다시 그려도 같은 입력칸을 옮겨 붙임)
 const mqRow = document.createElement('div'); mqRow.className = 'ind-row sub';
 mqRow.innerHTML = `<div class="ind-on nt"><span><b>${tr('최소 규모')}</b><small>${LL('입력한 금액보다 작은 매물벽은 숨겨요', 'Hides order book walls smaller than this amount')}</small></span></div><div class="prms"><label class="prm"><span>$</span><i class="mqSlot"></i><span>M</span></label></div>`;
@@ -3500,7 +3501,7 @@ $('legendBtn').addEventListener('click', () => { const f = !$('foot').classList.
 function chartDefaults(){
   ST.dur = 900; ST.durUp = false; setN(defN(ST.interval), true);   // 기본 기간(5분×180)에 맞는 봉 개수
   ST.bucket = 0; $('bucket').value = '0';
-  ST.minQty = 0; $('minQty').value = '0';
+  ST.minQty = 0; MQ_IN.value = '0';
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0;
   depthCache = null; redraw();
 }
@@ -3585,7 +3586,7 @@ $('reset').addEventListener('click', () => {
   // 다크/라이트 모드, 설명 접기·펼치기는 유지
   setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
   ST.bucket = 0; $('bucket').value = '0';
-  ST.minQty = 0; $('minQty').value = '0';
+  ST.minQty = 0; MQ_IN.value = '0';
   ST.spread = 0.05; $('spread').value = '0.05'; store.set('btcSpread', '0.05');
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
