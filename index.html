@@ -90,7 +90,7 @@ html.noUsdt #mkUsdt,html.noEtf #mkEtf{display:none!important}   /* 지표 메뉴
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
 header .mk b.fu{color:#e5322d}header .mk b.fd{color:#1f6fe5}
 header .mk b{transition:color .25s}
-header .right{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;min-width:0;max-width:100%}   /* 좁은 화면(아이폰)에선 칩이 다음 줄로 → 페이지가 오른쪽으로 삐져나가지 않게 */
+header .right{margin-left:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;min-width:0;max-width:100%}   /* 좁은 화면(아이폰)에선 칩이 다음 줄로 → 페이지가 오른쪽으로 삐져나가지 않게 */
 .switch{position:relative;cursor:pointer;gap:6px}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch i{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:var(--btn2);border:1px solid var(--line)}
@@ -217,7 +217,16 @@ header select,header input[type=number]{padding-top:0;padding-bottom:0}
 header select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-right:20px;line-height:24px;background-repeat:no-repeat;background-position:right 6px center;background-size:9px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 :root:not([data-theme=light]) header select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #indBtn,#reset{padding-top:0;padding-bottom:0;line-height:1}
-#reset{width:26px;padding:0;display:inline-grid;place-items:center}#reset svg{display:block;width:14px;height:14px}
+#reset{width:26px;padding:0;display:inline-grid;place-items:center}
+/* 상단바: 지표 묶음(+리셋)을 가운데로 — 지표 묶음 왼쪽·리셋 오른쪽 여백을 똑같이 자동 */
+header .indgrp{margin-left:auto}
+header #reset{margin-right:auto}
+header label[hidden]{display:none!important}
+/* 오른쪽: 경제 일정~ETF 칩은 차트 오른쪽 끝(호가창 시작)에 맞추고, Join·언어·테마는 호가창 위 칸(--obw)에 */
+header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;min-width:var(--obw,0px)}
+/* 화면 구성(창문) 버튼: 차트 오른쪽 위 구석 (위치는 그릴 때 정함) */
+#wrap>.prof{position:absolute;z-index:5;top:6px;right:160px}
+#wrap>.prof #profPop{left:auto;right:0}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
 header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
 header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서 */
@@ -247,25 +256,26 @@ html.cellf .prof{display:none}
 <body>
 <header>
   <b title="바이낸스 USDⓈ-M 선물 BTCUSDT 무기한 계약">BINANCE:BTCUSDT.P</b>
-  <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option value="1M">1mo</option><option value="3M">3mo</option><option value="6M">6mo</option><option value="1y">1y</option></select></label>
-  <label class="nlab">봉 개수 <select id="n"></select><span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span></label>
-  <label>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
+  <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option value="1M">1mo</option><option value="3M">3mo</option><option value="6M">6mo</option><option value="1y">1y</option></select><span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span></label>
+  <label class="nlab" hidden>봉 개수 <select id="n"></select></label>
+  <label class="bklab" hidden>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label id="minQtyHome" hidden><input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
   <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label><span class="spdrop"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="spread" title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></span></span>
   <span class="indgrp ck"><button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button><span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span></span>
   <button id="reset" type="button">Reset</button>
-  <span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span>
   <div class="right">
   <span class="mk" id="mkEcon" role="button" hidden></span>
   <span class="mk" id="mkFund" hidden></span>
   <span class="mk" id="mkUsdt">USDT ₩—</span>
     <span class="mk" id="mkEtf" >ETF —</span>
+    <span class="rest">
     <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
     <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
     <label class="switch"><span style="display:flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><input id="theme" type="checkbox" role="switch" aria-label="라이트 모드"><i></i><span style="display:flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span></label>
+    </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="ctx" class="ctxmenu" hidden><button id="ctxLock" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button><button id="ctxHide" type="button" hidden>작도 숨기기</button><button id="ctxDelSel" type="button" hidden>선택한 작도 지우기</button><button id="ctxDelAll" type="button" hidden>작도 모두 지우기</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><button id="ctxLock" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button><button id="ctxHide" type="button" hidden>작도 숨기기</button><button id="ctxDelSel" type="button" hidden>선택한 작도 지우기</button><button id="ctxDelAll" type="button" hidden>작도 모두 지우기</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -2203,6 +2213,11 @@ function render(){
     if (hb.hidden === showH) hb.hidden = !showH;
     if (show){ const bw2 = b.offsetWidth, hw = showH ? hb.offsetWidth + 6 : 0, x0 = Math.round(Math.max(4, Math.min(cw + (W - cw) / 2 - (bw2 + hw) / 2, W - bw2 - hw - 4))), ty = Math.round(axTop + AX / 2 - b.offsetHeight / 2) + 'px';
       b.style.left = x0 + 'px'; b.style.top = ty; if (showH){ hb.style.left = (x0 + bw2 + 6) + 'px'; hb.style.top = ty; } }
+  }
+  { // 창문(화면 구성) 버튼은 차트 오른쪽 위 구석, 상단바 ETF 칩 오른쪽 끝은 차트 오른쪽 끝에 맞춤
+    const pbx = $('profBox'), L = Math.round(cw - 26 - 6) + 'px'; if (pbx && pbx.style.left !== L){ pbx.style.left = L; pbx.style.right = 'auto'; }
+    const hd = document.querySelector('header'), ob = Math.max(0, Math.round(W - cw - parseFloat(getComputedStyle(hd).paddingRight || 0) - 6)) + 'px';
+    if (hd.style.getPropertyValue('--obw') !== ob) hd.style.setProperty('--obw', ob);
   }
   let py = axTop + AX - paneScroll;
   paneView.y0 = axTop + AX; paneView.y1 = H;
