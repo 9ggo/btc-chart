@@ -467,7 +467,7 @@ try {
     if (IND.p.sr && IND.p.sr.join() === '300,5,3') IND.p.sr = [450, 5, 2];   // 예전 기본값을 그대로 쓰던 경우만 새 기본값으로
     const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
     if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
-                                     .map(p => ({ id:p.id, open:!!p.open, h:Math.max(25, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
+                                     .map(p => ({ id:p.id, open:!!p.open, h:Math.max(45, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
 try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
@@ -3303,7 +3303,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (paneDrag){
     const dy = e.clientY - paneDrag.y; if (Math.abs(dy) > 3) paneDrag.moved = true;
-    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(25, Math.min(400, paneDrag.h0 - dy)); /* 펼친 지표 칸 최소 높이 25px */ redraw(); } }   // 접힌 패널은 끌어도 그대로
+    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(45, Math.min(400, paneDrag.h0 - dy)); /* 펼친 지표 칸 최소 높이 45px */ redraw(); } }   // 접힌 패널은 끌어도 그대로
     return;
   }
   if (e.pointerType === 'mouse'){
