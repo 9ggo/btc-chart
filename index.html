@@ -82,7 +82,7 @@ header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}
 #mkFund{cursor:default;position:relative}
 /* 남은 시간은 마우스를 올렸을 때(터치는 누르면)만, 칩 아래에 띄워서 표시 — 칩 폭이 바뀌면 상단바가 한 줄↔두 줄로 계속 바뀌던 문제 방지 */
-#mkFund .cd{display:none;position:absolute;z-index:51;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--dim);font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
+#mkFund .cd{white-space:nowrap;display:none;position:absolute;z-index:51;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--dim);font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #mkFund:hover .cd,#mkFund.open .cd{display:block}
 #etfPop{position:fixed;z-index:50;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--btn);box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;font-weight:600;line-height:1.6;white-space:pre;font-variant-numeric:tabular-nums}
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
@@ -3427,14 +3427,17 @@ function tzOff(tz, t){
 // 펀딩비: 바이낸스 premiumIndex(1분마다) + 남은 시간은 1초마다
 const fund = { r:null, next:0 };
 async function loadFund(){ try { const r = await fetch(`${FAPI}/fapi/v1/premiumIndex?symbol=${SYM}`); if (!r.ok) return; const j = await r.json(); fund.r = +j.lastFundingRate; fund.next = +j.nextFundingTime; drawFund(); } catch (e){} }
+// 직전 펀딩비: 마지막으로 정산된 값 (premiumIndex의 값은 다음 정산 때 적용될 예상치)
+async function loadFundPrev(){ try { const r = await fetch(`${FAPI}/fapi/v1/fundingRate?symbol=${SYM}&limit=1`); if (!r.ok) return; const a = await r.json(); const k = a && a[a.length - 1]; if (k){ fund.prev = +k.fundingRate; fund.prevT = +k.fundingTime; drawFund(); } } catch (e){} }
 function drawFund(){
   const el = $('mkFund'); el.hidden = !ST.fund || fund.r == null; if (el.hidden) return;
-  let s = Math.max(0, Math.floor((fund.next - Date.now()) / 1000)); if (!s && fund.next && Date.now() - fund.next < 60000) loadFund();
+  let s = Math.max(0, Math.floor((fund.next - Date.now()) / 1000)); if (!s && fund.next && Date.now() - fund.next < 60000){ loadFund(); if (!fund.prevT || fund.prevT < fund.next) setTimeout(loadFundPrev, 5000); }
   const p2 = v => String(v).padStart(2, '0'), cd = `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
-  const pc = (fund.r * 100).toFixed(4) + '%', html = `${tr('펀딩')} <b class="${fund.r >= 0 ? 'up' : 'dn'}">${fund.r >= 0 ? '+' : ''}${pc}</b> <span class="cd">${cd}</span>`;
+  const pc = (fund.r * 100).toFixed(4) + '%', html = `${tr('펀딩')} <b class="${fund.r >= 0 ? 'up' : 'dn'}">${fund.r >= 0 ? '+' : ''}${pc}</b> <span class="cd">${cd}${fund.prev != null ? ` · ${LL('직전', 'prev')} <b class="${fund.prev >= 0 ? 'up' : 'dn'}">${fund.prev >= 0 ? '+' : ''}${(fund.prev * 100).toFixed(4)}%</b>` : ''}</span>`;   // 마우스를 올리면(터치는 누르면) 남은 시간과 직전 정산 펀딩비
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
+loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
 const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
