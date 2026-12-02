@@ -8,7 +8,7 @@
   try { var th = localStorage.getItem('btcTheme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e){}   // 다크/라이트를 첫 화면부터 (라이트로 그렸다가 바뀌는 번쩍임 방지)
   var rd = function(){ document.documentElement.classList.add('ready'); };
   // 글꼴(Satoshi·나눔스퀘어 네오)까지 받은 뒤에 보이게 → 강력 새로고침 때 기본 글꼴로 그렸다가 바뀌며 버튼 폭이 출렁이던 것 방지 (최대 1.5초 기다림)
-  document.addEventListener('DOMContentLoaded', function(){ var f = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 1500); })]) : Promise.resolve(); f.then(function(){ requestAnimationFrame(rd); }); }); setTimeout(rd, 2500);
+  document.addEventListener('DOMContentLoaded', function(){ var f = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 1500); })]) : Promise.resolve(); f.then(function(){ try { if (window.fitHeader) window.fitHeader(); } catch (e){} requestAnimationFrame(rd); }); }); setTimeout(rd, 2500);
 })();
 // ---------- 화면 구성 프로필(1~5)·분할 화면 ----------
 // btcProfiles = { cur:지금 프로필 번호, lay:{ 번호: '1'|'2h'|'2v'|'3'|'3h'|'4' } }
@@ -232,9 +232,10 @@ header select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-r
 #reset{width:26px;padding:0;display:inline-grid;place-items:center}
 /* 상단바: 지표 묶음(+리셋)을 가운데로 — 지표 묶음 왼쪽·리셋 오른쪽 여백을 똑같이 자동 */
 /* 왼쪽 묶음(.lft)과 오른쪽 묶음(.right)을 같은 폭으로 늘려서 가운데 묶음이 늘 화면 정가운데 → 펀딩비·ETF 칩이 늦게 나타나도 가운데가 흔들리지 않음 */
-header .lft{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px 10px}
-header .right{flex:1 1 0}
-@media (max-width:1950px){ header .lft,header .right{flex:0 1 auto} header .indgrp{margin-left:auto} header #reset{margin-right:auto} }   /* 화면이 좁으면 오른쪽 칩이 두 줄로 넘치니 예전처럼 남는 공간 가운데에 */
+header .lft{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px 10px}
+header .right{flex:0 1 auto}
+header .indgrp{margin-left:auto} header #reset{margin-right:auto}   /* 기본: 남는 공간 가운데 */
+html.hc header .lft,html.hc header .right{flex:1 1 0} html.hc header .indgrp{margin-left:0} html.hc header #reset{margin-right:0}   /* 양쪽이 같은 폭으로 들어갈 만큼 넓으면(fitHeader가 판단) 정가운데 고정 */
 html.cellf header .lft{flex:0 1 auto}
 html.cellf header .lft>*:not(.ck){display:none!important}
 header label[hidden]{display:none!important}
@@ -2242,7 +2243,7 @@ function render(){
   { // 창문(화면 구성) 버튼은 차트 오른쪽 위 구석, 상단바 ETF 칩 오른쪽 끝은 차트 오른쪽 끝에 맞춤
     const pbx = $('profBox'), L = Math.round(cw - 26 - 6) + 'px'; if (pbx && pbx.style.left !== L){ pbx.style.left = L; pbx.style.right = 'auto'; pbx.classList.add('placed'); }
     const hd = document.querySelector('header'), ob = Math.max(0, Math.round(W - cw - parseFloat(getComputedStyle(hd).paddingRight || 0) - 6)) + 'px';
-    if (hd.style.getPropertyValue('--obw') !== ob) hd.style.setProperty('--obw', ob);
+    if (hd.style.getPropertyValue('--obw') !== ob){ hd.style.setProperty('--obw', ob); fitHeader(); }
   }
   let py = axTop + AX - paneScroll;
   paneView.y0 = axTop + AX; paneView.y1 = H;
@@ -2877,7 +2878,7 @@ function econPopHtml(){
 }
 function drawEcon(){
   const el = $('mkEcon'), now = Date.now(), nx = ECON.find(e => e.t > now - 30 * 60000);   // 발표 뒤 30분까지는 그 일정을 계속 보여줌
-  el.hidden = !ST.econ || (econLoaded && !nx); if (el.hidden) return;
+  const hid0 = el.hidden; el.hidden = !ST.econ || (econLoaded && !nx); if (hid0 !== el.hidden && document.documentElement.classList.contains('ready')) fitHeader(); if (el.hidden) return;
   if (!nx){ if (!el.firstChild) el.innerHTML = ECON_ICON; return; }   // 일정을 받기 전에도 지구본 자리를 먼저 잡아 둠 (늦게 나타나며 칩들이 밀리지 않게)
   const g = ECON.filter(e => e.t === nx.t).sort((a, b) => econRank(a) - econRank(b)), s = Math.floor((nx.t - now) / 1000), p2 = v => String(v).padStart(2, '0');
   const cd = s <= 0 ? LL('발표됨', 'released') : s >= 86400 ? (LANG === 'en' ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : `${Math.floor(s / 86400)}일 ${Math.floor(s % 86400 / 3600)}시간`) : `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
@@ -2893,7 +2894,7 @@ async function loadEcon(){
   }
   econLoaded = true; drawEcon();   // 못 받았으면 지구본 자리를 치움
 }
-drawEcon(); loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
+loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
 setInterval(() => futBook.merge(), 20000);
 setInterval(pruneLiq, 60000);
 setInterval(priceFallback, 3000);
@@ -2944,6 +2945,19 @@ try {
 } catch (e){}
 setN(ST.dur / IV_MIN[ST.interval], true);
 $('durLbl').textContent = durTxt();   // 데이터가 오기 전에도 '기간'에 값
+function fitHeader(){   // 왼쪽·오른쪽 묶음 중 넓은 쪽 × 2 + 가운데 묶음이 상단바에 한 줄로 들어가면 정가운데 고정(html.hc)
+  const de = document.documentElement, hd = document.querySelector('header'); de.classList.remove('hc');
+  const need = el => { let w = 0, n = 0; for (const c of el.children){ if (c.offsetParent === null && getComputedStyle(c).display === 'none') continue; w += c.getBoundingClientRect().width; n++; } return w + Math.max(0, n - 1) * 6; };
+  const rest = hd.querySelector('.right .rest'), right = need(hd.querySelector('.right')) - (rest ? rest.getBoundingClientRect().width : 0) + (rest ? Math.max(rest.scrollWidth, parseFloat(getComputedStyle(hd).getPropertyValue('--obw')) || 0) : 0);
+  const left = need(hd.querySelector('.lft')), mid = hd.querySelector('.indgrp').getBoundingClientRect().width + $('reset').getBoundingClientRect().width + 6;
+  const cs = getComputedStyle(hd), inner = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  de.classList.toggle('hc', Math.max(left, right) * 2 + mid + 20 + 4 <= inner);
+}
+{ // 상단바 오른쪽 칸(--obw = 호가창 위 폭)을 차트 그리기 전에도 같은 식으로 미리 계산 → ETF 칩이 Join에 붙어 있다가 떨어지는 것 방지 (render에서도 같은 값으로 갱신)
+  const hd = document.querySelector('header'), W0 = $('wrap').clientWidth || innerWidth, pw = ST.book ? Math.round(Math.min(320, Math.max(150, W0 * 0.36))) : 82;
+  hd.style.setProperty('--obw', Math.max(0, Math.round(pw - parseFloat(getComputedStyle(hd).paddingRight || 0) - 6)) + 'px');
+}
+addEventListener('resize', () => requestAnimationFrame(fitHeader));   // 처음 판단은 칩이 다 만들어지고 글꼴을 받은 뒤(맨 위 rd 직전)
 changeInterval(ST.interval).then(initLiq);
 
 // 차트 조작: 휠 = 시간축 확대/축소, Ctrl(또는 트랙패드 핀치)+휠 = 가격축 확대/축소,
@@ -3504,22 +3518,23 @@ async function loadFund(){ try { const r = await fetch(`${FAPI}/fapi/v1/premiumI
 // 직전 펀딩비: 마지막으로 정산된 값 (premiumIndex의 값은 다음 정산 때 적용될 예상치)
 async function loadFundPrev(){ try { const r = await fetch(`${FAPI}/fapi/v1/fundingRate?symbol=${SYM}&limit=1`); if (!r.ok) return; const a = await r.json(); const k = a && a[a.length - 1]; if (k){ fund.prev = +k.fundingRate; fund.prevT = +k.fundingTime; drawFund(); } } catch (e){} }
 function drawFund(){
-  const el = $('mkFund'); el.hidden = !ST.fund; if (el.hidden) return;
+  const el = $('mkFund'), hid0 = el.hidden; el.hidden = !ST.fund; if (hid0 !== el.hidden && document.documentElement.classList.contains('ready')) fitHeader(); if (el.hidden) return;
   if (fund.r == null){ const ph = `${tr('펀딩')} <b>—</b>`; if (el.innerHTML !== ph) el.innerHTML = ph; return; }   // 받기 전에도 자리 먼저 (늦게 나타나며 칩들이 밀리지 않게)
   let s = Math.max(0, Math.floor((fund.next - Date.now()) / 1000)); if (!s && fund.next && Date.now() - fund.next < 60000){ loadFund(); if (!fund.prevT || fund.prevT < fund.next) setTimeout(loadFundPrev, 5000); }
   const p2 = v => String(v).padStart(2, '0'), cd = `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
   const pc = (fund.r * 100).toFixed(4) + '%', html = `${tr('펀딩')} <b class="${fund.r >= 0 ? 'up' : 'dn'}">${fund.r >= 0 ? '+' : ''}${pc}</b> <span class="cd">${cd}${fund.prev != null ? ` · ${LL('직전', 'prev')} <b class="${fund.prev >= 0 ? 'up' : 'dn'}">${fund.prev >= 0 ? '+' : ''}${(fund.prev * 100).toFixed(4)}%</b>` : ''}</span>`;   // 마우스를 올리면(터치는 누르면) 남은 시간과 직전 정산 펀딩비
   if (el.innerHTML !== html) el.innerHTML = html;
 }
-drawFund(); loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
+loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
 loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
 const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
-ST.econ = store.get('btcEcon') !== '0';     // 주요 경제 일정 (기본 켜짐)
+drawFund();   // 받기 전에도 '펀딩 —' 자리 먼저
+ST.econ = store.get('btcEcon') !== '0'; drawEcon();     // 주요 경제 일정 (받기 전에도 지구본 자리 먼저) (기본 켜짐)
 ST.usdt = store.get('btcUsdt') !== '0';     // 상단바 테더 원화 가격 (기본 켜짐)
 ST.etf = store.get('btcEtf') !== '0';       // 상단바 ETF 순유입 (기본 켜짐)
-const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); };
+const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); if (c.contains('ready')) fitHeader(); };
 drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
