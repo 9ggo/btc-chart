@@ -196,6 +196,10 @@ header label,header button,header select{font-weight:600}   /* 한국어·영어
 .ind-row.sub.off{opacity:.45}
 /* 청산 매물대 칩 + 퍼짐 선택: 붙여서 한 덩어리 (매물대를 끄면 퍼짐은 흐리게) */
 header .liqgrp{display:inline-flex;align-items:stretch}
+header .indgrp{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%;min-width:0}   /* 지표 버튼 + 지표 칩: 늘 붙어서 같은 줄 */
+html.cellf header .indgrp{flex:1 1 auto}
+header .indgrp #indBtn{flex:none;white-space:nowrap}
+header .indgrp .ovbar{flex:0 1 auto}
 header .liqgrp label.chip{border-top-right-radius:0;border-bottom-right-radius:0}
 header .liqgrp .spdrop{position:relative;box-sizing:border-box;width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--btn);color:var(--ink);cursor:pointer}
 header .liqgrp .spdrop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}   /* 꺾쇠만 보이고, 누르면 퍼짐 수치 목록 */
@@ -242,11 +246,10 @@ html.cellf .prof{display:none}
   <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option value="1M">1mo</option><option value="3M">3mo</option><option value="6M">6mo</option><option value="1y">1y</option></select></label>
   <label>봉 개수 <select id="n"></select></label>
   <span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span>
-  <button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button>
   <label>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label id="minQtyHome" hidden><input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
   <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label><span class="spdrop"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="spread" title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></span></span>
-  <span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span>
+  <span class="indgrp ck"><button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button><span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span></span>
   <button id="reset" type="button">Reset</button>
   <span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span>
   <div class="right">
