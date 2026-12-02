@@ -7,7 +7,8 @@
 (function(){   // 상단바는 스크립트가 다 돈 뒤(번역·칩 재배치 끝)에 보이게. 오류가 나도 2.5초 뒤엔 보임
   try { var th = localStorage.getItem('btcTheme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e){}   // 다크/라이트를 첫 화면부터 (라이트로 그렸다가 바뀌는 번쩍임 방지)
   var rd = function(){ document.documentElement.classList.add('ready'); };
-  document.addEventListener('DOMContentLoaded', function(){ requestAnimationFrame(rd); }); setTimeout(rd, 2500);
+  // 글꼴(Satoshi·나눔스퀘어 네오)까지 받은 뒤에 보이게 → 강력 새로고침 때 기본 글꼴로 그렸다가 바뀌며 버튼 폭이 출렁이던 것 방지 (최대 1.5초 기다림)
+  document.addEventListener('DOMContentLoaded', function(){ var f = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 1500); })]) : Promise.resolve(); f.then(function(){ requestAnimationFrame(rd); }); }); setTimeout(rd, 2500);
 })();
 // ---------- 화면 구성 프로필(1~5)·분할 화면 ----------
 // btcProfiles = { cur:지금 프로필 번호, lay:{ 번호: '1'|'2h'|'2v'|'3'|'3h'|'4' } }
@@ -243,7 +244,8 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
 /* 오른쪽: 경제 일정~ETF 칩은 차트 오른쪽 끝(호가창 시작)에 맞추고, Join·언어·테마는 호가창 위 칸(--obw)에 */
 header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;min-width:var(--obw,0px)}
 /* 화면 구성(창문) 버튼: 차트 오른쪽 위 구석 (위치는 그릴 때 정함) */
-#wrap>.prof{position:absolute;z-index:5;top:6px;right:160px}
+#wrap>.prof{position:absolute;z-index:5;top:6px;right:160px;visibility:hidden}   /* 차트를 처음 그려 자리를 정하기 전엔 숨김 (기본 자리에 떴다가 옮겨 가는 것 방지) */
+#wrap>.prof.placed{visibility:visible}
 #wrap>.prof #profPop{left:auto;right:0}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
 header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
@@ -2238,7 +2240,7 @@ function render(){
       b.style.left = x0 + 'px'; b.style.top = ty; if (showH){ hb.style.left = (x0 + bw2 + 6) + 'px'; hb.style.top = ty; } }
   }
   { // 창문(화면 구성) 버튼은 차트 오른쪽 위 구석, 상단바 ETF 칩 오른쪽 끝은 차트 오른쪽 끝에 맞춤
-    const pbx = $('profBox'), L = Math.round(cw - 26 - 6) + 'px'; if (pbx && pbx.style.left !== L){ pbx.style.left = L; pbx.style.right = 'auto'; }
+    const pbx = $('profBox'), L = Math.round(cw - 26 - 6) + 'px'; if (pbx && pbx.style.left !== L){ pbx.style.left = L; pbx.style.right = 'auto'; pbx.classList.add('placed'); }
     const hd = document.querySelector('header'), ob = Math.max(0, Math.round(W - cw - parseFloat(getComputedStyle(hd).paddingRight || 0) - 6)) + 'px';
     if (hd.style.getPropertyValue('--obw') !== ob) hd.style.setProperty('--obw', ob);
   }
