@@ -467,7 +467,7 @@ try {
     if (IND.p.sr && IND.p.sr.join() === '300,5,3') IND.p.sr = [450, 5, 2];   // 예전 기본값을 그대로 쓰던 경우만 새 기본값으로
     const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
     if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
-                                     .map(p => ({ id:p.id, open:!!p.open, h:Math.max(30, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
+                                     .map(p => ({ id:p.id, open:!!p.open, h:Math.max(25, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
 try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
@@ -2338,7 +2338,7 @@ function render(){
     // 패널이 충분히 높으면 가로 눈금선(그래프 뒤)과 참고 숫자 — 각 지표의 범위를 정한 직후, 그래프보다 먼저 그림
     const ph2 = bot2 - top2, yt = [];
     const grid = () => {
-      if (pn.id === 'rsi' || (lo2 === 0 && hi2 === 100)){ const st = ph2 >= 120 ? 10 : ph2 >= 70 ? 20 : 0; if (st) for (let v = st; v < 100; v += st) yt.push(v); }
+      if (pn.id === 'rsi' || (lo2 === 0 && hi2 === 100)){ const st = ph2 >= 120 ? 10 : ph2 >= 70 ? 20 : 0; if (st) for (let v = st; v < 100; v += st) if (v > lo2 && v < hi2) yt.push(v); }
       else if (ph2 >= 60 && hi2 > lo2){ const st = nice((hi2 - lo2) / Math.floor(ph2 / 30)); for (let v = Math.ceil(lo2 / st) * st; v <= hi2; v += st) yt.push(v); }
       ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
       for (const v of yt){ const yy = Math.round(Y(v)) + .5; if (yy < top2 + 4 || yy > bot2 - 2) continue; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); }
@@ -2391,7 +2391,10 @@ function render(){
         if (n0 >= RL && i >= startI - 65){ const r = al === 0 ? (ag === 0 ? 50 : 100) : 100 - 100 / (1 + ag / al); rG.set(i, r);
           if (i >= startI && i < endI){ pts.push([xOf(i - startI), r]); rArr[i - startI] = r; } }
       }
-      lo2 = 0; hi2 = 100; grid();
+      // 세로 범위: 0·100 고정 대신 보이는 값에 맞춰 아래 끝은 0~25, 위 끝은 75~100 사이에서 움직임 (기울기가 더 잘 보이게)
+      { let mn = 100, mx = 0; for (const q of pts){ if (q[1] < mn) mn = q[1]; if (q[1] > mx) mx = q[1]; }
+        lo2 = pts.length ? Math.max(0, Math.min(25, Math.floor(mn - 3))) : 0; hi2 = pts.length ? Math.min(100, Math.max(75, Math.ceil(mx + 3))) : 100; }
+      grid();
       ctx.setLineDash([3, 3]); ctx.strokeStyle = T.mute; ctx.globalAlpha = .6;
       for (const lv of [30, 70]){ ctx.beginPath(); ctx.moveTo(0, Y(lv)); ctx.lineTo(cw, Y(lv)); ctx.stroke(); }
       ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -3300,7 +3303,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (paneDrag){
     const dy = e.clientY - paneDrag.y; if (Math.abs(dy) > 3) paneDrag.moved = true;
-    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(30, Math.min(400, paneDrag.h0 - dy)); redraw(); } }   // 접힌 패널은 끌어도 그대로
+    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(25, Math.min(400, paneDrag.h0 - dy));   // 펼친 지표 칸 최소 높이 25px redraw(); } }   // 접힌 패널은 끌어도 그대로
     return;
   }
   if (e.pointerType === 'mouse'){
