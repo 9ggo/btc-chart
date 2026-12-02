@@ -247,6 +247,15 @@ header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-conte
 /* 화면 구성(창문) 버튼: 차트 오른쪽 위 구석 (위치는 그릴 때 정함) */
 #wrap>.prof{position:absolute;z-index:5;top:6px;right:160px;visibility:hidden}   /* 차트를 처음 그려 자리를 정하기 전엔 숨김 (기본 자리에 떴다가 옮겨 가는 것 방지) */
 #wrap>.prof.placed{visibility:visible}
+/* 선택한 작도의 모양 바: 색·굵기·투명도·선 모양 (차트 위 가운데) */
+#drawBar{position:absolute;z-index:6;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#drawBar[hidden]{display:none}
+#drawBar .dbsw{display:flex;flex:none;gap:3px;margin-right:2px}
+#drawBar .dbsw i{display:block;flex:none;width:16px;height:16px;border-radius:4px;cursor:pointer;box-sizing:border-box;border:2px solid transparent}
+#drawBar .dbsw i.on{border-color:var(--ink)}
+#drawBar select{height:22px;font-size:11px;padding:0 4px}
+#drawBar button{height:22px;padding:0 4px;display:inline-grid;place-items:center;color:var(--ink)}
+#drawBar button.on{background:var(--ink);color:var(--bg)}
 #wrap>.prof #profPop{left:auto;right:0}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
 header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
@@ -300,7 +309,7 @@ html.cellf .prof{display:none}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><button id="ctxLock" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button><button id="ctxHide" type="button" hidden>작도 숨기기</button><button id="ctxDelSel" type="button" hidden>선택한 작도 지우기</button><button id="ctxDelAll" type="button" hidden>작도 모두 지우기</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><button id="ctxLock" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button><button id="ctxHide" type="button" hidden>작도 숨기기</button><button id="ctxDelSel" type="button" hidden>선택한 작도 지우기</button><button id="ctxDelAll" type="button" hidden>작도 모두 지우기</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -705,8 +714,34 @@ function ptT(d, i){
   return C[fi].t;
 }
 const ptX = (d, i) => viewT2X(ptT(d, i));
+// 작도 모양: 색(d.col)·굵기(d.lw)·투명도(d.op)·선 모양(d.ds: 'solid'|'dash'|'dot'). 없으면 기본(파랑 1.3px 85% 실선)
+const DASHES = { solid:[], dash:[7, 4], dot:[1.5, 3] };
+const drawStyle = d => ({ col:d.col || '#2962ff', lw:d.lw || 1.3, op:d.op == null ? .85 : d.op, dash:DASHES[d.ds] || [] });
+let dSt = { col:'#2962ff', lw:1.3, op:.85, dash:[] };
+const rgbaOf = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 // 작도 되돌리기(Ctrl/⌘+Z)·다시 실행(Ctrl/⌘+Shift+Z, Ctrl+Y): 저장할 때마다 바로 앞 상태를 쌓아 둠 (최대 100단계)
 let drawLast = JSON.stringify(draws); const drawUndo = [], drawRedo = [];
+// ---------- 선택한 작도의 모양 바 ----------
+const DB_COLS = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4', '#e91e63', '#787b86'];
+{ const sw = document.querySelector("#drawBar .dbsw"); sw.innerHTML = DB_COLS.map(c => `<i data-c="${c}" style="background:${c}"></i>`).join('');
+  $('dbW').innerHTML = [1, 1.3, 2, 3, 4].map(v => `<option value="${v}">${v}px</option>`).join('');
+  $('dbO').innerHTML = [1, .85, .6, .4, .2].map(v => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('');
+  const set = (k, v) => { if (!drawSel) return; drawSel[k] = v; saveDraws(); syncDrawBar(); redraw(); };
+  sw.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) set('col', c); });
+  $('dbW').addEventListener('change', e => set('lw', +e.target.value));
+  $('dbO').addEventListener('change', e => set('op', +e.target.value));
+  $('drawBar').addEventListener('click', e => { const b = e.target.closest('button[data-ds]'); if (b) set('ds', b.dataset.ds); });
+  $('drawBar').addEventListener('pointerdown', e => e.stopPropagation());
+}
+function syncDrawBar(){   // 작도를 고르면(그리는 중·텍스트 제외) 바를 띄우고 지금 값 표시
+  const bar = $('drawBar'), d = drawSel, show = !!(d && !drawing && d.k !== 'text' && draws.includes(d));
+  if (bar.hidden === show) bar.hidden = !show; if (!show) return;
+  const st = drawStyle(d), t = LANG === 'en';
+  for (const i of bar.querySelectorAll(".dbsw i")) i.classList.toggle('on', i.dataset.c === st.col);
+  $('dbW').value = String(st.lw); $('dbO').value = String(st.op);
+  for (const b of bar.querySelectorAll('button[data-ds]')) b.classList.toggle('on', b.dataset.ds === (d.ds || 'solid'));
+  $('dbW').title = t ? 'Line width' : '선 굵기'; $('dbO').title = t ? 'Opacity' : '투명도';
+}
 const saveDraws = () => { const j = JSON.stringify(draws); if (j !== drawLast){ drawUndo.push(drawLast); if (drawUndo.length > 100) drawUndo.shift(); drawRedo.length = 0; drawLast = j; } try { localStorage.setItem('btcDraw', j); } catch (e){} };
 function drawStep(redo){
   const from = redo ? drawRedo : drawUndo, to = redo ? drawUndo : drawRedo; if (!from.length) return false;
@@ -1860,9 +1895,9 @@ function render(){
   { const bxs = (ST.drawHide ? [] : draws).filter(d => d.k === 'box'); if (drawing && drawing.k === 'box' && !drawing.arm) bxs.push(drawing);
     if (bxs.length){ ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
       for (const d of bxs){ const xa0 = ptX(d, 0), xb0 = ptX(d, 1), ya0 = y(d.pts[0].p), yb0 = y(d.pts[1].p), xa = Math.min(xa0, xb0), ya = Math.min(ya0, yb0), bw2 = Math.abs(xb0 - xa0), bh2 = Math.abs(yb0 - ya0);
-        ctx.fillStyle = 'rgba(41,98,255,.025)'; ctx.fillRect(xa, ya, bw2, bh2); // 세로 변은 심지와 똑같이 기기 픽셀 한가운데에 맞춤 → 봉 자리와 겹치면 심지(1.4px)가 테두리(1.3px)를 완전히 덮어 테두리가 심지 앞에 보이지 않음
+        const st = drawStyle(d); ctx.fillStyle = rgbaOf(st.col, .025); ctx.fillRect(xa, ya, bw2, bh2); // 세로 변은 심지와 똑같이 기기 픽셀 한가운데에 맞춤 → 봉 자리와 겹치면 심지(1.4px)가 테두리(1.3px)를 완전히 덮어 테두리가 심지 앞에 보이지 않음
         const ax = v => (Math.round(v * dpr - .5) + .5) / dpr, x0 = ax(xa), x1 = ax(xa + bw2), y0 = Math.round(ya) + .5, y1 = Math.round(ya + bh2) + .5;
-        ctx.strokeStyle = 'rgba(41,98,255,.85)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.closePath(); ctx.stroke(); }
+        ctx.strokeStyle = rgbaOf(st.col, st.op); ctx.lineWidth = st.lw; ctx.setLineDash(st.dash); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
       ctx.restore(); } }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();   // 호가 패널 쪽으로 넘치지 않게
   if (slot >= MG) vis.forEach((c, i) => drawCandle(xOf(i), c, bw));
@@ -1956,12 +1991,13 @@ function render(){
   if (ST.drawHide && draws.length) L.push(() => {   // 숨김 중 표시: 메인 차트 왼쪽 아래
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = T.mute; ctx.fillText(TT`작도 ${draws.length}개 숨김 · 우클릭으로 보이기`, 8, top + ph - 6);
   });
+  if (!((draws.length && !ST.drawHide) || drawing)) syncDrawBar();   // 작도가 없거나 숨김이면 모양 바도 닫음
   if ((draws.length && !ST.drawHide) || drawing){
-    const DC = '#2962ff', FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, '#787b86']];
+    const DC0 = '#2962ff', FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, '#787b86']];
     const fpd = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
     // 작도 선은 살짝 투명하게(85%) → 캔들이 비쳐 보여 선이 캔들 위에 붕 떠 보이는 느낌을 줄임
-    const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .85; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = ga; };
-    const handle = (x, yy) => { ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = DC; ctx.lineWidth = 1.5; ctx.stroke(); };
+    const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * dSt.op; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || dSt.dash); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = ga; };
+    const handle = (x, yy) => { ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = DC0; ctx.lineWidth = 1.5; ctx.stroke(); };
     // 두 점을 지나는 반직선을 차트 가장자리까지 늘린 끝점
     const toEdge = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; if (Math.abs(dx) < 1e-6) return [x2, dy > 0 ? top + ph : top]; const k = ((dx > 0 ? cw : 0) - x1) / dx; return [x1 + dx * k, y1 + dy * k]; };
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip();
@@ -1971,9 +2007,9 @@ function render(){
       if (d.arm){   // 등장 단계: 커서 자리에 손잡이와 도구 이름 (다음 클릭이 첫 점)
         const ax = viewT2X(d.pts[0].t), ay = y(d.pts[0].p), nm = { trend:tr('추세선'), ray:tr('레이'), channel:tr('채널'), fib:tr('피보나치'), box:tr('박스'), ew5:tr('엘리엇 충격파 1-5'), ewabc:tr('엘리엇 조정파 A-B-C'), ewtri:tr('엘리엇 삼각형 A-E'), ewwxy:tr('엘리엇 복합 조정 W-X-Y'), text:tr('텍스트') }[d.k];
         handle(ax, ay); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(nm).width;
-        ctx.fillStyle = DC; ctx.fillRect(ax + 9, ay - 18, tw + 10, 16); ctx.fillStyle = '#fff'; ctx.fillText(nm, ax + 14, ay - 9); continue;
+        ctx.fillStyle = DC0; ctx.fillRect(ax + 9, ay - 18, tw + 10, 16); ctx.fillStyle = '#fff'; ctx.fillText(nm, ax + 14, ay - 9); continue;
       }
-      const sel = d === drawSel || d === drawing, w = 1.3, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;   // 선은 늘 얇게 (선택·그리는 중에도 굵어지지 않음, 선택은 손잡이로 표시)
+      dSt = drawStyle(d); const DC = dSt.col, sel = d === drawSel || d === drawing, w = dSt.lw, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;   // 작도마다 색·굵기·투명도·선 모양(d.col·d.lw·d.op·d.ds)   // 선은 늘 얇게 (선택·그리는 중에도 굵어지지 않음, 선택은 손잡이로 표시)
       if (d.k === 'text'){   // 텍스트 상자: 점이 상자의 왼쪽 위
         if (d === txtEditing) continue;   // 고치는 중에는 입력 칸이 대신 보임
         // 줌아웃하면 글씨도 작게(만들 때 봉 폭 d.zs 대비, 제곱근 비율로 12px까지), 7px보다 작아지면 숨김 (선택한 상자는 늘 표시)
@@ -1988,7 +2024,7 @@ function render(){
       }
       else if (d.k === 'trend') seg(a[0], a[1], b[0], b[1], DC, w);
       else if (d.k === 'ray'){ const e = toEdge(a[0], a[1], b[0], b[1]); seg(a[0], a[1], e[0], e[1], DC, w); }
-      else if (d.k === 'hline'){ seg(0, a[1], cw, a[1], DC, w); tags.push([a[1], d.pts[0].p]); }
+      else if (d.k === 'hline'){ seg(0, a[1], cw, a[1], DC, w); tags.push([a[1], d.pts[0].p, DC]); }
       else if (d.k === 'box'){}   // 박스는 캔들보다 먼저(뒤에) 그려 둠
       else if (d.k === 'channel'){
         const Q = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), y(q.p)]), [qa, qb, qc, qd] = Q;   // 기준선 a-b, 평행선 c-d (각 점이 독립)
@@ -2004,8 +2040,8 @@ function render(){
           if (Math.hypot(px2 - bx, py2 - by) > 20){ const L0 = Math.hypot(qd[0] - qc[0], qd[1] - qc[1]) || 1, nx = -(qd[1] - qc[1]) / L0, ny = (qd[0] - qc[0]) / L0; badge(px2, py2, (cx, cy) => arrow(cx, cy, nx, ny, 5.5)); }
         }
       } else if (EW[d.k]){   // 엘리엇 파동: 꺾은선 + 점마다 이름 (고점이면 위, 저점이면 아래)
-        const E = EW[d.k], col = E.col;
-        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.lineJoin = 'miter';
+        const E = EW[d.k], col = d.col || E.col;
+        { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * dSt.op; ctx.setLineDash(dSt.dash); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.lineJoin = 'miter'; ctx.setLineDash([]); ctx.globalAlpha = ga; }
         // 줌아웃하면 이름표도 작게: 점 사이 평균 거리(화면 px)에 맞춰 12px→8px, 너무 촘촘하면(평균 14px 미만) 이름표 숨김 (그리는 중·선택한 파동은 늘 표시)
         // 기준은 '가장 가까운 두 점' 거리: 120px 아래부터 작아져(12→8px) 70px 미만이면 숨김
         let gap = 99; for (let i = 1; i < P.length; i++) gap = Math.min(gap, Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -2046,10 +2082,10 @@ function render(){
       if (d.k === 'box' && P.length === 2) P.push([b[0], a[1]], [a[0], b[1]]);   // 박스: 나머지 두 꼭짓점에도 손잡이 (모두 4개)
       if (sel && !d.lock){ for (const q of P) handle(q[0], q[1]); }   // 채널: 평행선 양 끝에도 손잡이 (모두 4개)
     }
-    ctx.restore();
+    ctx.restore(); syncDrawBar();
     if (tags.length) L.push(() => {   // 수평선 가격표: 차트 오른쪽 끝
       ctx.font = '600 10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      for (const [yy, v] of tags){ if (yy < top || yy > top + ph) continue; const t = fpd(v), tw = ctx.measureText(t).width; ctx.fillStyle = DC; ctx.fillRect(cw - tw - 10, yy - 8, tw + 8, 16); ctx.fillStyle = '#fff'; ctx.fillText(t, cw - 6, yy + 1); }
+      for (const [yy, v, tc] of tags){ if (yy < top || yy > top + ph) continue; const t = fpd(v), tw = ctx.measureText(t).width; ctx.fillStyle = tc || DC0; ctx.fillRect(cw - tw - 10, yy - 8, tw + 8, 16); ctx.fillStyle = '#fff'; ctx.fillText(t, cw - 6, yy + 1); }
     });
   }
   // 변화량 측정 (M → 클릭 → 클릭): 두 점 사이 가격 변화·%·봉 수·기간
