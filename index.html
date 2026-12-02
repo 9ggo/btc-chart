@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 (function(){   // 상단바는 스크립트가 다 돈 뒤(번역·칩 재배치 끝)에 보이게. 오류가 나도 2.5초 뒤엔 보임
+  try { var th = localStorage.getItem('btcTheme'); if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e){}   // 다크/라이트를 첫 화면부터 (라이트로 그렸다가 바뀌는 번쩍임 방지)
   var rd = function(){ document.documentElement.classList.add('ready'); };
   document.addEventListener('DOMContentLoaded', function(){ requestAnimationFrame(rd); }); setTimeout(rd, 2500);
 })();
@@ -94,6 +95,11 @@ html.noUsdt #mkUsdt,html.noEtf #mkEtf{display:none!important}   /* 지표 메뉴
 #etfPop .up{color:#0f9d58}#etfPop .dn{color:#d93025}#etfPop .kup{color:#e5322d}#etfPop .kdn{color:#1f6fe5}
 header .mk b.fu{color:#e5322d}header .mk b.fd{color:#1f6fe5}
 header .mk b{transition:color .25s}
+/* 숫자가 들어오기 전(—)과 뒤의 너비 차이로 칩들이 밀리지 않게 최소 폭 */
+#mkFund,#mkUsdt,#mkEtf{text-align:center;font-variant-numeric:tabular-nums}
+#mkFund{min-width:8.6em}html[lang=en] #mkFund{min-width:9.8em}
+#mkUsdt{min-width:7.4em}
+#mkEtf{min-width:9.8em}
 header .right{margin-left:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;min-width:0;max-width:100%}   /* 좁은 화면(아이폰)에선 칩이 다음 줄로 → 페이지가 오른쪽으로 삐져나가지 않게 */
 .switch{position:relative;cursor:pointer;gap:6px}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
@@ -227,12 +233,13 @@ header select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-r
 /* 왼쪽 묶음(.lft)과 오른쪽 묶음(.right)을 같은 폭으로 늘려서 가운데 묶음이 늘 화면 정가운데 → 펀딩비·ETF 칩이 늦게 나타나도 가운데가 흔들리지 않음 */
 header .lft{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px 10px}
 header .right{flex:1 1 0}
-@media (max-width:1700px){ header .lft,header .right{flex:0 1 auto} header .indgrp{margin-left:auto} header #reset{margin-right:auto} }   /* 화면이 좁으면 오른쪽 칩이 두 줄로 넘치니 예전처럼 남는 공간 가운데에 */
+@media (max-width:1950px){ header .lft,header .right{flex:0 1 auto} header .indgrp{margin-left:auto} header #reset{margin-right:auto} }   /* 화면이 좁으면 오른쪽 칩이 두 줄로 넘치니 예전처럼 남는 공간 가운데에 */
 html.cellf header .lft{flex:0 1 auto}
 html.cellf header .lft>*:not(.ck){display:none!important}
 header label[hidden]{display:none!important}
 /* 처음 불러올 때(언어 바꿔 새로고침 포함) 번역·칩 재배치 전의 상단바가 잠깐 보이지 않게: 스크립트가 다 돌면 html.ready */
 html:not(.ready) header>*{visibility:hidden}
+html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transition:none!important}   /* 불러오는 동안 테마 스위치 등이 미끄러지는 동작 없이 */
 /* 오른쪽: 경제 일정~ETF 칩은 차트 오른쪽 끝(호가창 시작)에 맞추고, Join·언어·테마는 호가창 위 칸(--obw)에 */
 header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;min-width:var(--obw,0px)}
 /* 화면 구성(창문) 버튼: 차트 오른쪽 위 구석 (위치는 그릴 때 정함) */
@@ -2837,7 +2844,8 @@ async function loadEtf(){
 loadEtf(); setInterval(loadEtf, 1800000);
 // 미국 주요 경제 일정: GitHub Actions가 6시간마다 만든 econ.json (이번 주는 Forex Factory, 먼 일정은 연준·BLS 공식 일정)
 const LL = (ko, en) => LANG === 'en' ? en : ko;
-let ECON = [];
+let ECON = [], econLoaded = false;
+const ECON_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5M12 2.5C9.4 5.2 8.1 8.4 8.1 12s1.3 6.8 3.9 9.5"/></svg>';
 const ECON_DEF = [   // [이름에 들어가면, 짧은 이름 한국어, 영어, 긴 이름 한국어, 순위(작을수록 중요)]
   [/^Federal Funds Rate/i, 'FOMC', 'FOMC', '기준금리 결정 (FOMC)', 0],
   [/^FOMC Press Conference/i, 'FOMC 회견', 'FOMC presser', 'FOMC 기자회견', 1],
@@ -2867,7 +2875,8 @@ function econPopHtml(){
 }
 function drawEcon(){
   const el = $('mkEcon'), now = Date.now(), nx = ECON.find(e => e.t > now - 30 * 60000);   // 발표 뒤 30분까지는 그 일정을 계속 보여줌
-  el.hidden = !ST.econ || !nx; if (el.hidden) return;
+  el.hidden = !ST.econ || (econLoaded && !nx); if (el.hidden) return;
+  if (!nx){ if (!el.firstChild) el.innerHTML = ECON_ICON; return; }   // 일정을 받기 전에도 지구본 자리를 먼저 잡아 둠 (늦게 나타나며 칩들이 밀리지 않게)
   const g = ECON.filter(e => e.t === nx.t).sort((a, b) => econRank(a) - econRank(b)), s = Math.floor((nx.t - now) / 1000), p2 = v => String(v).padStart(2, '0');
   const cd = s <= 0 ? LL('발표됨', 'released') : s >= 86400 ? (LANG === 'en' ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h` : `${Math.floor(s / 86400)}일 ${Math.floor(s % 86400 / 3600)}시간`) : `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
   const tip = `${econLong(g[0])}${g.length > 1 ? ` +${g.length - 1}` : ''} · ${econWhen(nx.t)} · ${cd}`;
@@ -2878,10 +2887,11 @@ function drawEcon(){
 async function loadEcon(){
   for (const u of ['econ.json', 'https://9ggo.github.io/btc-chart/econ.json']){
     try { const r = await fetch(u + '?t=' + Math.floor(Date.now() / 600000), { cache:'no-store' }); if (!r.ok) continue;
-      const j = await r.json(); if (!Array.isArray(j.events)) continue; ECON = j.events.filter(e => e && e.t && e.title).sort((a, b) => a.t - b.t); dirty = true; drawEcon(); return; } catch (e){}
+      const j = await r.json(); if (!Array.isArray(j.events)) continue; ECON = j.events.filter(e => e && e.t && e.title).sort((a, b) => a.t - b.t); econLoaded = true; dirty = true; drawEcon(); return; } catch (e){}
   }
+  econLoaded = true; drawEcon();   // 못 받았으면 지구본 자리를 치움
 }
-loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
+drawEcon(); loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
 setInterval(() => futBook.merge(), 20000);
 setInterval(pruneLiq, 60000);
 setInterval(priceFallback, 3000);
@@ -3492,13 +3502,14 @@ async function loadFund(){ try { const r = await fetch(`${FAPI}/fapi/v1/premiumI
 // 직전 펀딩비: 마지막으로 정산된 값 (premiumIndex의 값은 다음 정산 때 적용될 예상치)
 async function loadFundPrev(){ try { const r = await fetch(`${FAPI}/fapi/v1/fundingRate?symbol=${SYM}&limit=1`); if (!r.ok) return; const a = await r.json(); const k = a && a[a.length - 1]; if (k){ fund.prev = +k.fundingRate; fund.prevT = +k.fundingTime; drawFund(); } } catch (e){} }
 function drawFund(){
-  const el = $('mkFund'); el.hidden = !ST.fund || fund.r == null; if (el.hidden) return;
+  const el = $('mkFund'); el.hidden = !ST.fund; if (el.hidden) return;
+  if (fund.r == null){ const ph = `${tr('펀딩')} <b>—</b>`; if (el.innerHTML !== ph) el.innerHTML = ph; return; }   // 받기 전에도 자리 먼저 (늦게 나타나며 칩들이 밀리지 않게)
   let s = Math.max(0, Math.floor((fund.next - Date.now()) / 1000)); if (!s && fund.next && Date.now() - fund.next < 60000){ loadFund(); if (!fund.prevT || fund.prevT < fund.next) setTimeout(loadFundPrev, 5000); }
   const p2 = v => String(v).padStart(2, '0'), cd = `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
   const pc = (fund.r * 100).toFixed(4) + '%', html = `${tr('펀딩')} <b class="${fund.r >= 0 ? 'up' : 'dn'}">${fund.r >= 0 ? '+' : ''}${pc}</b> <span class="cd">${cd}${fund.prev != null ? ` · ${LL('직전', 'prev')} <b class="${fund.prev >= 0 ? 'up' : 'dn'}">${fund.prev >= 0 ? '+' : ''}${(fund.prev * 100).toFixed(4)}%</b>` : ''}</span>`;   // 마우스를 올리면(터치는 누르면) 남은 시간과 직전 정산 펀딩비
   if (el.innerHTML !== html) el.innerHTML = html;
 }
-loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
+drawFund(); loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
 loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
 const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
