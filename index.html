@@ -199,7 +199,7 @@ header .liqgrp{display:inline-flex;align-items:stretch}
 header .liqgrp label.chip{border-top-right-radius:0;border-bottom-right-radius:0}
 header .liqgrp .spdrop{position:relative;box-sizing:border-box;width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--btn);color:var(--ink);cursor:pointer}
 header .liqgrp .spdrop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}   /* 꺾쇠만 보이고, 누르면 퍼짐 수치 목록 */
-header .liqgrp:has(#liqOn:not(:checked)) .spdrop{opacity:.45}
+header .liqgrp:has(#liqOn:not(:checked)) .spdrop{opacity:.45;pointer-events:none;cursor:default}
 #bucket{font-size:11px}
 #durLbl{display:inline-flex;align-items:center;height:26px;font-weight:600}
 .ind-on.nt{cursor:default}
@@ -3302,7 +3302,9 @@ $('spread').addEventListener('change', e => { ST.spread = +e.target.value; store
 ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
 const chipOn = el => el.parentNode.classList.toggle('on', el.checked);
 ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
-$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
+const syncSpread = () => { $('spread').disabled = !ST.liq; };   // 매물대가 꺼져 있으면 퍼짐 꺾쇠를 눌러도 목록이 안 뜸
+syncSpread();
+$('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0'); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
 const dlg = $('indDlg');
 // 숫자 칸 옆 위아래 화살표 (바탕 없음): 누르면 한 칸씩 올리고 내린 뒤 입력 완료처럼 반영
@@ -3585,7 +3587,7 @@ $('reset').addEventListener('click', () => {
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
-  ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); store.set('btcLiq', '1');
+  ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', '1');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
   ST.dur = 900; ST.durUp = false; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
