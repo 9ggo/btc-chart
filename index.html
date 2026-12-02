@@ -260,6 +260,8 @@ html.cellf #foot{display:none}
 #profPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 #profPop[hidden]{display:none}
 #acct{border-top:1px solid var(--line);padding-top:7px;margin-top:1px;display:flex;flex-direction:column;gap:5px;font-size:12px}#acct[hidden]{display:none}#acct small{opacity:.7;font-size:11px}#acct .row{display:flex;gap:6px}#acct .row button{flex:1}
+#acct .row #acctDel{flex:none;align-self:center;height:auto;padding:2px 2px;background:none;border:0;font-size:10.5px;font-weight:600;color:#d04040;opacity:.75;text-decoration:underline;text-underline-offset:2px}   /* 계정 삭제: 큰 버튼이 아니라 작은 빨간 글자 링크 (실수로 누르기 어렵게, 누르면 확인 창) */
+#acct .row #acctDel:hover{opacity:1}
 #profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 html.cellf .prof{display:none}
 </style>
@@ -366,7 +368,7 @@ const TT = (strs, ...v) => {
   for (const el of document.querySelectorAll('[title],[aria-label],[placeholder]')) for (const a of ['title', 'aria-label', 'placeholder']){ const v = el.getAttribute(a); if (v && /[가-힣]/.test(v)) el.setAttribute(a, tr(v)); }
   const md = document.querySelector('meta[name="description"]'); if (md) md.content = tr(md.content);
 })();
-{ const ls = document.getElementById('lang'); ls.value = LANG; ls.addEventListener('change', () => { try { localStorage.setItem('btcLang', ls.value); } catch (e){} location.reload(); }); }
+{ const ls = document.getElementById('lang'); ls.value = LANG; ls.addEventListener('change', () => { try { localStorage.setItem('btcLang', ls.value); } catch (e){} const go = () => location.reload(); if (window.syncFlush){ Promise.race([window.syncFlush(), new Promise(r => setTimeout(r, 1500))]).then(go); } else go(); }); }   // 로그인했으면 계정에 먼저 저장하고 새로고침 (언어도 다른 기기와 동기화)
 
 {
 const SYM = 'BTCUSDT', sym = 'btcusdt';
@@ -1464,7 +1466,7 @@ function render(){
       for (const items of groups){
         let x = 8, cur = [];
         for (const segs of items){
-          const w = segs.reduce((a, [t]) => a + ctx.measureText(t).width, 0);
+          const w = segs.reduce((a, [t]) => a + tabW(t), 0);   // 숫자 자릿수 같은 폭 (값이 바뀌어도 범례 너비가 덜컹거리지 않게)
           if (cur.length && x + w > maxW){ legLines.push({ y:yL, items:cur, w:x }); yL += 16; x = 8; cur = []; }
           cur.push({ x, segs }); x += w;
         }
@@ -1841,7 +1843,7 @@ function render(){
     ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     for (const ln of legLines){
       ctx.globalAlpha = .75; ctx.fillStyle = T.lbg; ctx.fillRect(4, ln.y - 8, ln.w - 6, 16); ctx.globalAlpha = 1;
-      for (const it of ln.items){ let x = it.x; for (const [t, c] of it.segs){ ctx.fillStyle = c; ctx.fillText(t, x, ln.y + 1); x += ctx.measureText(t).width; } }
+      for (const it of ln.items){ let x = it.x; for (const [t, c] of it.segs){ ctx.fillStyle = c; fillTab(t, x, ln.y + 1); x += tabW(t); } }
     }
   });
   // 작도 박스는 캔들 뒤에 (채우기·테두리를 캔들보다 먼저 그림. 선택 손잡이는 다른 작도와 함께 위에)
@@ -2591,11 +2593,11 @@ function render(){
     const drawHead = () => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
       ctx.textAlign = 'left'; ctx.font = '600 11px sans-serif';
-      if (segsNow){ let x = 16 + nameW; for (const [t, c] of segsNow){ ctx.fillStyle = c; ctx.fillText(t, x, y0 + HDR / 2 + 1); x += ctx.measureText(t).width; } }
-      else { ctx.fillStyle = headCol; ctx.fillText(headTxt, 16 + nameW, y0 + HDR / 2 + 1); }
+      if (segsNow){ let x = 16 + nameW; for (const [t, c] of segsNow){ ctx.fillStyle = c; fillTab(t, x, y0 + HDR / 2 + 1); x += tabW(t); } }   // 아래 지표 값도 자릿수 같은 폭
+      else { ctx.fillStyle = headCol; fillTab(headTxt, 16 + nameW, y0 + HDR / 2 + 1); }
       ctx.restore();
     };
-    const drawExtra = () => { if (!extra) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip(); const w0 = ctx.measureText(headTxt).width; ctx.fillStyle = extra.col; ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); ctx.restore(); };
+    const drawExtra = () => { if (!extra) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip(); const w0 = tabW(headTxt); ctx.fillStyle = extra.col; ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); ctx.restore(); };
     if (folded){ drawHead(); drawExtra(); return; }
     // 오른쪽 축 값과 제목줄의 현재 값
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = T.mute;
@@ -3666,7 +3668,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
 {
   const SB_URL = 'https://jpulfeddodksbtyeramd.supabase.co', SB_KEY = 'sb_publishable_88oEX4vUzyXQPSL1M-o6oQ_EvXLmBD-';
   const box = $('acct'), RAW = window.LSRAW, ls = localStorage;
-  const SYNC_RE = /^(p[1-5]c[1-4]:)?btc/, SKIP = /(^|:)btcWhale$/;
+  const SYNC_RE = /^(p[1-5]c[1-4]:)?btc/, SKIP = /(^|:)(btcWhale|btcTheme)$/;   // 다크/라이트는 기기마다 따로 (동기화 안 함)
   const keys = () => { const a = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (k && SYNC_RE.test(k) && !SKIP.test(k)) a.push(k); } return a; };
   const snap = () => { const o = {}; for (const k of keys()) o[k] = RAW.g.call(ls, k); return o; };
   const getMeta = () => { try { return JSON.parse(RAW.g.call(ls, 'sbSync') || 'null') || {}; } catch (e){ return {}; } };
@@ -3706,6 +3708,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       lastAt = data.updated_at; setMeta({ u:user.id, t:lastAt }); ui();
     }
     const queue = () => { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 3000); };
+    window.syncFlush = () => user ? push().catch(() => {}) : Promise.resolve();   // 새로고침 직전(언어 변경 등)에 3초 기다리지 않고 바로 올림
     function apply(row){
       clearTimeout(pushT); pushT = 0;
       for (const k of keys()) RAW.r.call(ls, k);
