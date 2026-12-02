@@ -3303,7 +3303,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (paneDrag){
     const dy = e.clientY - paneDrag.y; if (Math.abs(dy) > 3) paneDrag.moved = true;
-    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(25, Math.min(400, paneDrag.h0 - dy));   // 펼친 지표 칸 최소 높이 25px redraw(); } }   // 접힌 패널은 끌어도 그대로
+    if (paneDrag.moved){ const p = panes.find(q => q.id === paneDrag.id); if (p.open){ p.h = Math.max(25, Math.min(400, paneDrag.h0 - dy)); /* 펼친 지표 칸 최소 높이 25px */ redraw(); } }   // 접힌 패널은 끌어도 그대로
     return;
   }
   if (e.pointerType === 'mouse'){
