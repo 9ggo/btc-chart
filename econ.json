@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules",
- "updated": "2026-12-01T20:48Z",
+ "updated": "2026-12-02T02:59Z",
  "events": [
   {
    "t": 1781719200000,
@@ -33,7 +33,7 @@
    "t": 1796391000000,
    "title": "Non-Farm Employment Change",
    "src": "ff",
-   "fc": "94K",
+   "fc": "92K",
    "prev": "165K"
   },
   {
