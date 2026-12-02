@@ -3028,6 +3028,15 @@ function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까�
     const bl = (candles[k + 1] ? candles[k + 1].t : c.t + viewStepMs) - c.t;
     for (const [kk, v] of [['o', c.o], ['h', c.h], ['l', c.l], ['c', c.c]]){ const dy = Math.abs(Yv(v) - yy); if (dy > 18) continue; const d = Math.hypot(dx * 0.5, dy); if (d < bd){ bd = d; best = { t:c.t, p:v, snap:true, k:kk, d:bl }; } }   // k·d: 어느 값에 붙었는지와 그 봉 길이 (작은 봉으로 바꿀 때 실제 자리 찾기)
   }
+  // 이미 그려 둔 작도의 점(끝점·꼭짓점)에도 붙음: 10px 안이면 봉 값보다 우선 (지금 끌고 있는 그 점, 그리는 중인 마지막 점은 제외)
+  if (!ST.drawHide){
+    let bp = null, bpd = 10;
+    const scan = (d, upto) => { for (let i = 0; i < upto; i++){ if (dMove && dMove.handle === i && d === drawSel) continue; const q = d.pts[i]; if (!q) continue;
+      const dd = Math.hypot(ptX(d, i) - x, Yv(q.p) - yy); if (dd < bpd){ bpd = dd; bp = { t:q.t, p:q.p, snap:true, k:q.k, d:q.d }; } } };
+    for (const d of draws) scan(d, d.pts.length);
+    if (drawing) scan(drawing, drawing.pts.length - 1);
+    if (bp) return bp;
+  }
   return best || { t:t0, p:p0 };
 }
 const magnetP = (yy, t) => magnetTP(viewT2X(t), yy).p;
