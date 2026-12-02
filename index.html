@@ -724,7 +724,7 @@ let drawLast = JSON.stringify(draws); const drawUndo = [], drawRedo = [];
 // ---------- 선택한 작도의 모양 바 ----------
 const DB_COLS = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4', '#e91e63', '#787b86'];
 { const sw = document.querySelector("#drawBar .dbsw"); sw.innerHTML = DB_COLS.map(c => `<i data-c="${c}" style="background:${c}"></i>`).join('');
-  $('dbW').innerHTML = [1, 1.3, 2, 3, 4].map(v => `<option value="${v}">${v}px</option>`).join('');
+  $('dbW').innerHTML = [1, 1.3, 1.7, 2, 2.5, 3, 4].map(v => `<option value="${v}">${v}px</option>`).join('');
   $('dbO').innerHTML = [1, .85, .6, .4, .2].map(v => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('');
   const set = (k, v) => { if (!drawSel) return; drawSel[k] = v; saveDraws(); syncDrawBar(); redraw(); };
   sw.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) set('col', c); });
