@@ -74,7 +74,7 @@ html{overflow-x:hidden}
 #ctxIcons button{display:flex;align-items:center;justify-content:center;width:auto;flex:1;padding:6px 10px}
 #ctxIcons button svg{display:block}
 #ctxIcons button[hidden]{display:none}
-#ctxDelSel,#ctxDelAll{color:#d04040}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
+#ctxDelSel{color:#d04040}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
 header .ref{padding:2px 9px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
 header .ref:hover{background:var(--btn2)}
 /* 레퍼럴 링크 두 개를 같은 자리에 겹쳐 두고 5초마다 짧게 페이드로 교체 */
@@ -315,7 +315,7 @@ html.cellf .prof{display:none}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxDelAll" type="button" hidden></button></div><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button></div><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -752,7 +752,7 @@ function syncDrawBar(){   // 작도를 고르면(그리는 중·텍스트 제외
   for (const b of bar.querySelectorAll('button[data-ds]')) b.classList.toggle('on', b.dataset.ds === (d.ds || 'solid'));
   $('dbW').title = t ? 'Line width' : '선 굵기'; $('dbO').title = t ? 'Opacity' : '투명도';
   { const ic = (id, svg, lb) => { const b = $(id); if (b.dataset.k !== lb){ b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); b.dataset.k = lb; } };
-    ic('dbLock', d.lock ? ICON_UNLOCK : ICON_LOCK, d.lock ? tr('작도 잠금 해제') : tr('작도 잠금')); ic('dbHide', ICON_EYEOFF, tr('작도 숨기기')); ic('dbDel', ICON_TRASH, tr('선택한 작도 지우기')); $('dbDel').hidden = !!d.lock; }
+    ic('dbLock', d.lock ? ICON_UNLOCK : ICON_LOCK, d.lock ? tr('작도 잠금 해제') : tr('작도 잠금')); ic('dbHide', ICON_EYEOFF, tr('작도 숨기기')); ic('dbDel', ICON_TRASH, tr('선택한 작도 지우기')); }
 }
 const saveDraws = () => { const j = JSON.stringify(draws); if (j !== drawLast){ drawUndo.push(drawLast); if (drawUndo.length > 100) drawUndo.shift(); drawRedo.length = 0; drawLast = j; } try { localStorage.setItem('btcDraw', j); } catch (e){} };
 function drawStep(redo){
@@ -3651,7 +3651,6 @@ const ICON_RESET = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden=
 const ICON_EYE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
 const ICON_EYEOFF = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg>';
 const ICON_TRASH = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9M6.7 7v4.5M9.3 7v4.5"/></svg>';
-const ICON_TRASHALL = '<svg viewBox="0 0 18 16" width="18" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5h10M5.5 4.5V3h2v1.5M3 4.5l.7 9h5.6l.7-9"/><path d="M13 5.5h3.5M13 9h3.5M13 12.5h3.5"/></svg>';
 const ICON_LOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 const ICON_UNLOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 // 차트 우클릭 메뉴: 현재로 이동(확대 비율 유지) / 화면 자동 맞춤(더블클릭 두 번 한 화면)
@@ -3662,10 +3661,10 @@ cv.addEventListener('contextmenu', e => {
   { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, h = inMain ? drawHit(q.x, q.y, true, true) : null; drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
   $('ctxLock').hidden = !drawSel; $('ctxNow').hidden = $('ctxAuto').hidden = !!drawSel;   // 작도 위 우클릭: 잠금 아이콘을 맨 위에, 현재로·기본값 메뉴는 숨김
   if (drawSel){ const lk = !!drawSel.lock, lb = lk ? tr('작도 잠금 해제') : tr('작도 잠금'); $('ctxLock').innerHTML = lk ? ICON_UNLOCK : ICON_LOCK; $('ctxLock').title = lb; $('ctxLock').setAttribute('aria-label', lb); }
-  $('ctxDelSel').hidden = !drawSel || !!drawSel.lock; $('ctxDelAll').hidden = !draws.some(d => !d.lock);
+  $('ctxDelSel').hidden = !drawSel;   /* 잠긴 작도도 지우기 아이콘으로 바로 지울 수 있음 (모두 지우기는 없앰) */
   $('ctxHide').hidden = !draws.length;
   { const ic = (id, svg, lb) => { const b = $(id); b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); };   // 숨기기·지우기도 글자 대신 아이콘 (이름은 마우스를 올리면)
-    ic('ctxHide', ST.drawHide ? ICON_EYE : ICON_EYEOFF, ST.drawHide ? tr('작도 보이기') : tr('작도 숨기기')); ic('ctxDelSel', ICON_TRASH, tr('선택한 작도 지우기')); ic('ctxDelAll', ICON_TRASHALL, tr('작도 모두 지우기')); }
+    ic('ctxHide', ST.drawHide ? ICON_EYE : ICON_EYEOFF, ST.drawHide ? tr('작도 보이기') : tr('작도 숨기기')); ic('ctxDelSel', ICON_TRASH, tr('선택한 작도 지우기')); }
   menu.hidden = false;
   const mw = menu.offsetWidth || 150, mh = menu.offsetHeight || 80;
   menu.style.left = Math.max(4, Math.min(e.clientX - r.left, r.width - mw - 4)) + 'px';
@@ -3680,7 +3679,6 @@ $('ctxAuto').addEventListener('click', () => { hideMenu(); chartDefaults(); });
 $('ctxDelSel').addEventListener('click', () => { hideMenu(); draws = draws.filter(d => d !== drawSel); drawSel = null; saveDraws(); redraw(); });
 const setDrawHide = v => { ST.drawHide = v; store.set('btcDrawHide', v ? '1' : '0'); if (v){ drawSel = null; dMove = null; } redraw(); };
 $('ctxHide').addEventListener('click', () => { hideMenu(); setDrawHide(!ST.drawHide); });
-$('ctxDelAll').addEventListener('click', () => { hideMenu(); draws = draws.filter(d => d.lock); drawSel = null; saveDraws(); redraw(); });   // 잠긴 작도는 남김
 $('ctxLock').addEventListener('click', () => { hideMenu(); if (!drawSel) return; drawSel.lock = !drawSel.lock; if (!drawSel.lock) delete drawSel.lock; if (drawSel.lock) drawSel = null; saveDraws(); redraw(); });   // 오른쪽 아래 ↺ 버튼과 같은 동작
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) hideMenu(); });
 const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.nodeName) || '');
