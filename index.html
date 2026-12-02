@@ -2662,6 +2662,7 @@ function render(){
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = T.mute;
     if (noAxis){}
     else if (yt.length){ for (const v of yt){ const yy = Y(v); if (yy < top2 + 4 || yy > bot2 - 2) continue; ctx.fillText(fmt(v), cw + 4, yy); } }
+    else if (pn.id === 'rsi'){ for (const v of [70, 30]){ const yy = Y(v); if (yy >= top2 + 4 && yy <= bot2 - 2) ctx.fillText(String(v), cw + 4, yy); } }   /* RSI: 범위 끝(22·79 같은 값) 대신 70·30 */
     else { ctx.fillText(fmt(hi2), cw + 4, top2 + 7); ctx.fillText(fmt(lo2), cw + 4, bot2 - 5); }
     for (const [t, yy, col] of axTags){ if (yy < top2 + 4 || yy > bot2 - 2) continue; const tw = ctx.measureText(t).width; ctx.fillStyle = T.bg; ctx.fillRect(cw + 2, yy - 6, tw + 4, 12); ctx.fillStyle = col; ctx.fillText(t, cw + 4, yy); }   // 현물 0선 위치 (선물 눈금 위에 덮어 씀)
     // 제목줄: 커서가 차트·지표 위에 있으면 그 봉의 값, 밖이면 최신 값
