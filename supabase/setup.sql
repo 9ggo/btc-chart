@@ -8,6 +8,8 @@ create table if not exists public.settings (
 );
 
 alter table public.settings enable row level security;
+-- 새 프로젝트는 테이블 권한이 자동으로 안 붙을 수 있음: 로그인한 사용자에게만 허용 (anon은 권한 없음)
+grant select, insert, update, delete on public.settings to authenticated;
 
 drop policy if exists "own row" on public.settings;
 create policy "own row" on public.settings
