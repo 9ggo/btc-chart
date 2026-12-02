@@ -28,6 +28,7 @@
    ```
    python3 -c "import re;s=open('index.html',encoding='utf-8').read();open('/tmp/a.js','w').write('\n'.join(re.findall(r'<script(?![^>]*src)[^>]*>(.*?)</script>',s,re.S)))" && node --check /tmp/a.js
    ```
+   - 문법 검사와 커밋·푸시는 반드시 `&&`로 이어서, 검사가 실패하면 푸시되지 않게 할 것. 줄 중간에 `//` 주석을 끼워 넣으면 뒤 코드가 가려지니, 코드가 이어지는 줄에는 `/* */`를 쓸 것
 4. 커밋 메시지는 한국어로 "무엇을 왜" 한 줄. 시스템이 알려 주는 Co-Authored-By/Claude-Session 줄을 붙이고 `git -c push.negotiate=true push origin main`
 5. Pages 반영까지 약 1분 걸림. 확인할 때는 `?v=<커밋>`을 붙여 캐시를 피할 것
 6. 한계: 클라우드 브라우저에서는 바이낸스가 막혀 차트 데이터가 안 뜨고, 터치도 시험할 수 없음. 확인하지 못한 부분은 숨기지 말고 사용자에게 무엇을 확인해 달라고 할지 말할 것
