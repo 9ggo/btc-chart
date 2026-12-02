@@ -186,7 +186,7 @@ footer{position:relative}
 @media (max-width:600px){.sheet{align-items:flex-end;padding:0}.sheet-box{width:100%;max-height:90vh;border-radius:14px 14px 0 0}}
 #toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast[hidden]{display:none}
-#txtEd{position:absolute;z-index:6;min-width:120px;min-height:22px;padding:4px 6px;font:600 12px/1.35 sans-serif;color:var(--ink);background:var(--lbg,var(--bg));border:1.5px solid #2962ff;border-radius:4px;outline:none;resize:none;overflow:hidden;white-space:pre}
+#txtEd{position:absolute;z-index:6;box-sizing:border-box;min-height:22px;padding:3.5px 4.5px;font-weight:600;font-family:"Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.025em;color:var(--ink);background:var(--lbg,var(--bg));border:1.5px solid #2962ff;border-radius:4px;outline:none;resize:none;overflow:hidden;white-space:pre}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 기본 위아래 화살표(흰 바탕)는 숨기고 바탕 없는 화살표를 따로 붙임 */
 .num{position:relative;display:inline-flex;align-items:center}
 .num input{padding-right:17px!important}
@@ -1981,7 +1981,7 @@ function render(){
         const fs = Math.min(12, 12 * Math.sqrt(viewSlot / d.zs)); if (fs < 7 && !sel){ textRects.delete(d); continue; }
         const F = Math.max(fs, 7) / 12, lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = `600 ${(12 * F).toFixed(1)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + 12 * F, bh = (lines.length * 16 + 8) * F;
-        textRects.set(d, [a[0], a[1], bw, bh]);
+        textRects.set(d, [a[0], a[1], bw, bh, F]);
         ctx.globalAlpha = d.txt ? .92 : .6; ctx.fillStyle = T.lbg; ctx.fillRect(a[0], a[1], bw, bh); ctx.globalAlpha = 1;
         ctx.strokeStyle = sel ? DC : T.line; ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(Math.round(a[0]) + .5, Math.round(a[1]) + .5, Math.round(bw), Math.round(bh));
         ctx.fillStyle = d.txt ? T.ink : T.mute; lines.forEach((l, i) => ctx.fillText(l, a[0] + 6 * F, a[1] + (5 + i * 16) * F)); ctx.textBaseline = 'middle';
@@ -3358,7 +3358,10 @@ function editText(d, isNew){
   const r = textRects.get(d), x = r ? r[0] : viewT2X(d.pts[0].t), yy = r ? r[1] : viewTop + (viewHi - d.pts[0].p) / (viewHi - viewLo) * viewPh;
   const ta = document.createElement('textarea'); ta.id = 'txtEd'; ta.value = d.txt || ''; ta.rows = 1; ta.spellcheck = false;
   ta.style.left = Math.max(0, x) + 'px'; ta.style.top = Math.max(0, yy) + 'px'; ta.style.setProperty('--lbg', T.lbg);
-  const fit = () => { const n = ta.value.split('\n'); ta.rows = Math.max(1, n.length); ta.style.width = Math.max(120, ...n.map(l => l.length * 8 + 24)) + 'px'; };
+  // 입력 칸도 차트에 그려진 상자와 같은 글꼴·크기·굵기·줄 간격 (글자가 그 자리 그대로 보이게)
+  const F = r && r[4] || 1, fpx = 12 * F; ta.style.fontSize = fpx + 'px'; ta.style.lineHeight = (16 * F) + 'px'; ta.style.padding = `${5 * F - 1.5}px ${6 * F - 1.5}px`;
+  const mc = document.createElement('canvas').getContext('2d'); mc.font = `600 ${fpx}px sans-serif`;
+  const fit = () => { const n = ta.value.split('\n'); ta.rows = Math.max(1, n.length); ta.style.height = (n.length * 16 * F + 8 * F) + 'px'; ta.style.width = Math.max(60, ...n.map(l => mc.measureText(l || ' ').width + 12 * F + 8)) + 'px'; };
   txtEditing = d; $('wrap').append(ta); fit(); ta.focus(); ta.select(); redraw();
   let done = false;
   const end = keep => { if (done) return; done = true; const v = ta.value.replace(/\s+$/, ''); ta.remove(); txtEditing = null;
