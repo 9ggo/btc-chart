@@ -79,6 +79,7 @@ header .mk b{color:var(--ink);font-weight:500}   /* 숫자는 너무 굵지 않�
 header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #mkEtf,#mkUsdt{cursor:pointer}
 #mkFund[hidden],#mkEcon[hidden]{display:none}
+html.noUsdt #mkUsdt,html.noEtf #mkEtf{display:none!important}   /* 지표 메뉴에서 끈 상단바 칩 */
 #mkEcon{cursor:pointer;display:inline-flex;align-items:center;padding:2px 5px}#mkEcon svg{display:block}#mkEcon.soon{border-color:#f57c00;color:#f57c00}
 #etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}
 #mkFund{cursor:default;position:relative}
@@ -3329,8 +3330,10 @@ function buildMenu(){
     row('disp', 'bookLbl', { full:tr('호가 라벨'), desc:tr('매물벽 가격·금액과 취소·체결 라벨. 끄면 막대와 강조선만 남아요') }, ST.bookLbl).replace('class="ind-row"', `class="ind-row sub${ST.book ? '' : ' off'}"`) + '<i id="mqPh"></i>' +
     row('disp', 'tri', { full:tr('실제 청산 ▲▼'), desc:tr('실제로 체결된 롱(▼)·숏(▲) 청산 삼각형') }, ST.tri) +
     row('disp', 'liqNum', { full:tr('실제 청산 금액'), desc:tr('실제 청산 옆에 금액 숫자') }, ST.liqNum) +
-    row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund) +
     row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트 아래쪽에 앞으로 12주 일정 표시(▲)', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, upcoming 12 weeks marked (▲) at the bottom of 4h and smaller charts') }, ST.econ) +
+    row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund) +
+    row('disp', 'usdt', { full:LL('테더 원화 가격', 'USDT/KRW'), desc:LL('상단바에 업비트·빗썸 테더(USDT) 원화 가격. 누르면 전일 종가 대비 변화', 'Tether price in KRW (Upbit·Bithumb) in the top bar. Tap for change vs previous close') }, ST.usdt) +
+    row('disp', 'etf', { full:LL('ETF 순유입', 'ETF flows'), desc:LL('상단바에 미국 현물 비트코인 ETF 전일 순유입·유출. 누르면 최근 5거래일', 'Previous day US spot bitcoin ETF net flow in the top bar. Tap for the last 5 trading days') }, ST.etf) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
@@ -3394,7 +3397,7 @@ $('indBody').addEventListener('change', e => {
       if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0) panes.splice(i, 1);
       savePanes(); }
     else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; buildMenu(); }
-    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); }
+    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf') drawMk(); }
     if (g === 'ov') syncOvBar();
     redraw(); return;
   }
@@ -3451,9 +3454,13 @@ function drawFund(){
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
 loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
-const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
+const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
 ST.econ = store.get('btcEcon') !== '0';     // 주요 경제 일정 (기본 켜짐)
+ST.usdt = store.get('btcUsdt') !== '0';     // 상단바 테더 원화 가격 (기본 켜짐)
+ST.etf = store.get('btcEtf') !== '0';       // 상단바 ETF 순유입 (기본 켜짐)
+const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); };
+drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
 ST.timer = store.get('btcTimer') !== '0';
