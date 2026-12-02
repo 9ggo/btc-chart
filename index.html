@@ -226,7 +226,7 @@ html.cellf .prof{display:none}
 <body>
 <header>
   <b title="바이낸스 USDⓈ-M 선물 BTCUSDT 무기한 계약">BINANCE:BTCUSDT.P</b>
-  <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>12h</option><option>1d</option><option>1w</option><option value="1M">1mo</option><option value="1y">1y</option></select></label>
+  <label class="ck">봉 <select id="interval"><option>1m</option><option>3m</option><option selected>5m</option><option>15m</option><option>30m</option><option>1h</option><option>2h</option><option>4h</option><option>6h</option><option>8h</option><option>12h</option><option>1d</option><option>3d</option><option>1w</option><option value="1M">1mo</option><option value="3M">3mo</option><option value="6M">6mo</option><option value="1y">1y</option></select></label>
   <label>봉 개수 <select id="n"></select></label>
   <span id="durLbl" title="지금 화면에 보이는 기간" style="font-size:12px;opacity:.75;min-width:44px;font-variant-numeric:tabular-nums">≈ 15시간</span>
   <button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button>
@@ -448,7 +448,7 @@ const TA = {
 };
 // CVD·VWAP 누적 기준 시각: 1시간 미만=매일 09시(KST), 1~4시간=매주 월요일 09시, 12시간·1일=매월 1일, 1주 이상=매년, 1년봉=처음부터
 const ANCHOR = t => { const ivm = IV_MIN[ST.interval], d = Math.floor(t / 864e5);
-  if (ST.interval === '1y') return 0; if (ivm < 60) return d * 864e5; if (ivm <= 240) return (d - (d + 3) % 7) * 864e5;
+  if (MAGG[ST.interval]) return 0; if (ivm < 60) return d * 864e5; if (ivm <= 240) return (d - (d + 3) % 7) * 864e5;
   const D = new Date(t); return ivm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
 // 숫자 표시: 가격 차이(MACD 등)는 크기에 맞춰 자릿수 조절, 음수는 진짜 빼기 기호
 const fPx = v => { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return sg + (a >= 1000 ? Math.round(a).toLocaleString('en-US') : a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a >= 1 ? a.toFixed(2) : a.toFixed(a ? 3 : 0)); };
@@ -525,9 +525,12 @@ if (XH) XH.onmessage = ev => { const m = ev.data; if (!m || m.from === window.CE
 const xhOff = () => { if (!XH) return; xhOwn = false; xhLast = ''; try { XH.postMessage({ from:window.CELL, off:true }); } catch (e){} };
 let priceTag = null, priceBox = null, copiedAt = 0, freezeY = null;   // 가격표의 + 버튼(복사) / 가격표 전체 / 복사 시각 / 가격표 위에 있는 동안 고정할 세로 범위   // 커서(또는 탭) 위치 {x, y}: 그 시점의 시가·고가·저가·종가와 지표 값 표시      // 렌더할 때 채움: 제목줄·버튼 클릭 영역
 let oiHist = [];        // [{t, v}] 미결제약정(BTC)
-const OI_PERIOD = { '1m':'5m', '3m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '2h':'2h', '4h':'4h', '12h':'12h', '1d':'1d', '1w':'1d', '1M':'1d', '1y':'1d' };
+const OI_PERIOD = { '1m':'5m', '3m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '2h':'2h', '4h':'4h', '6h':'6h', '8h':'4h', '12h':'12h', '1d':'1d', '3d':'1d', '1w':'1d', '1M':'1d', '3M':'1d', '6M':'1d', '1y':'1d' };
+// 바이낸스에 없는 3달·6달·1년봉은 월봉을 합쳐 만듦 (봉 하나에 들어가는 달 수)
+const MAGG = { '3M':3, '6M':6, '1y':12 };
+const binIv = iv => MAGG[iv] ? '1M' : iv;   // 바이낸스에 실제로 요청할 봉
 // 바이낸스 futures/data 기록(OI·롱숏)은 한 번에 500개까지라, 불러온 캔들의 시작까지(최대 30일) 거꾸로 이어 받음
-const PER_MS = { '5m':3e5, '15m':9e5, '30m':18e5, '1h':36e5, '2h':72e5, '4h':144e5, '12h':432e5, '1d':864e5 };
+const PER_MS = { '5m':3e5, '15m':9e5, '30m':18e5, '1h':36e5, '2h':72e5, '4h':144e5, '6h':216e5, '12h':432e5, '1d':864e5 };
 const histFrom = () => Math.max(candles.length ? candles[0].t : Date.now(), Date.now() - 29.5 * 864e5);
 async function fetchHist(path, iv, from){
   const per = OI_PERIOD[iv] || '5m'; let end = Date.now(), out = [];
@@ -716,10 +719,10 @@ const CB_GRAN = [86400, 21600, 3600, 900, 300, 60];
 function xsReset(){
   const iv = ST.interval, sec = IV_MIN[iv] * 60;
   Object.assign(XS, { iv, spot:new Map(), spFrom:Infinity, spTo:0, spAt:0, cb:new Map(), cbT:[], cbFrom:Infinity, cbTo:0, cbAt:0 });
-  XS.cbG = iv === '1M' || iv === '1y' || iv === '1w' ? 86400 : CB_GRAN.find(g => g <= sec && sec % g === 0) || 60;
+  XS.cbG = iv === '1M' || MAGG[iv] || iv === '1w' || iv === '3d' ? 86400 : CB_GRAN.find(g => g <= sec && sec % g === 0) || 60;
 }
 async function xsSpot(startTime, endTime){
-  const iv0 = XS.iv, iv = iv0 === '1y' ? '1M' : iv0;
+  const iv0 = XS.iv, iv = binIv(iv0);
   let u = `https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${iv}&limit=1000`;
   if (startTime != null) u += `&startTime=${startTime}`; if (endTime != null) u += `&endTime=${endTime}`;
   const r = await fetch(u); if (!r.ok) throw 0;
@@ -748,9 +751,9 @@ function cbCloseBefore(e){
 }
 // 봉(시각 t)의 현물 값 — 1y는 그해 월봉을 합침
 function spotOf(t){
-  if (XS.iv !== '1y') return XS.spot.get(t);
-  const y = new Date(t).getUTCFullYear(); let c = null, qv = 0, tq = 0, n = 0;
-  for (const [mt, k] of XS.spot) if (new Date(mt).getUTCFullYear() === y){ qv += k.qv; tq += k.tq; n++; if (!c || mt > c.t) c = k; }
+  const kk = MAGG[XS.iv]; if (!kk) return XS.spot.get(t);
+  const key = mt => { const D = new Date(mt); return D.getUTCFullYear() * 12 + Math.floor(D.getUTCMonth() / kk) * kk; }, y = key(t); let c = null, qv = 0, tq = 0, n = 0;
+  for (const [mt, k] of XS.spot) if (key(mt) === y){ qv += k.qv; tq += k.tq; n++; if (!c || mt > c.t) c = k; }
   return n ? { t, c:c.c, qv, tq } : null;
 }
 // 5초마다 한 번: 최신 갱신(현물 15초·코인베이스 30초 간격) 또는 화면 왼쪽까지 과거 채우기, 한 번에 요청 하나씩만
@@ -893,19 +896,19 @@ function setErr(m){ lastErr = m; dirty = true; }
 
 /* ---------------- 캔들 ---------------- */
 async function fetchKlines(iv){
-  const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${iv === '1y' ? '1M' : iv}&limit=1500`);
+  const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${binIv(iv)}&limit=1500`);
   if (!r.ok) throw new Error(tr('캔들 HTTP ') + r.status);
   const a = (await r.json()).map(k => ({ t:k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5], tb:+k[9], qv:+k[7] || +k[5] * +k[4], tq:+k[10] || +k[9] * +k[4] }));
-  if (iv === '1y'){ monthStore = a; return toYears(a); }   // 바이낸스에 1년봉이 없어서 월봉을 해마다 합침
+  if (MAGG[iv]){ monthStore = a; return toMGroups(a, MAGG[iv]); }   // 바이낸스에 3달·6달·1년봉이 없어서 월봉을 합침
   return a;
 }
 let monthStore = [];
-function toYears(months){
+function toMGroups(months, kk){   // 월봉을 kk달씩 (1·4·7·10월 / 1·7월 / 1월 시작) 합침
   const out = [];
   for (const m of months){
-    const y = new Date(m.t).getUTCFullYear(), last = out[out.length - 1];
+    const D = new Date(m.t), yy = D.getUTCFullYear(), mo = Math.floor(D.getUTCMonth() / kk) * kk, y = yy * 12 + mo, last = out[out.length - 1];
     if (last && last.y === y){ last.h = Math.max(last.h, m.h); last.l = Math.min(last.l, m.l); last.c = m.c; last.v += m.v; last.tb += m.tb; last.qv += m.qv; last.tq += m.tq; }
-    else out.push({ y, t:Date.UTC(y, 0, 1), o:m.o, h:m.h, l:m.l, c:m.c, v:m.v, tb:m.tb, qv:m.qv, tq:m.tq });
+    else out.push({ y, t:Date.UTC(yy, mo, 1), o:m.o, h:m.h, l:m.l, c:m.c, v:m.v, tb:m.tb, qv:m.qv, tq:m.tq });
   }
   return out;
 }
@@ -926,7 +929,7 @@ function onTrade(d){
   const p = +d.p, t = d.T, last = candles[candles.length - 1];
   if (!p || !last || loadingIv) return;
   const iv = IV_MIN[ST.interval] * 60000;
-  const fixed = ST.interval !== '1M' && ST.interval !== '1y';   // 월·년봉은 길이가 달라서 새 봉은 캔들 데이터로만 만듦
+  const fixed = ST.interval !== '1M' && !MAGG[ST.interval];   // 월·년봉은 길이가 달라서 새 봉은 캔들 데이터로만 만듦
   if (fixed && t >= last.t + iv){   // 새 봉 시작 (거래량은 곧 오는 캔들 데이터가 정확한 값으로 채움)
     const nt = last.t + Math.floor((t - last.t) / iv) * iv;
     candles.push({ t:nt, o:p, h:p, l:p, c:p, v:0, tb:0, qv:0, tq:0 });
@@ -934,14 +937,14 @@ function onTrade(d){
   lastPrice = p; sweepLiq(p, p); dirty = true;
 }
 function onKline(k){
-  const want = ST.interval === '1y' ? '1M' : ST.interval;
+  const want = binIv(ST.interval);
   if (k.i && k.i !== want) return;   // 바꾸기 전 봉의 늦게 온 데이터는 무시
   lastKlineMsg = Date.now();
   const c = { t:k.t, o:+k.o, h:+k.h, l:+k.l, c:+k.c, v:+k.v, tb:+k.V, qv:+k.q || +k.v * +k.c, tq:+k.Q || +k.V * +k.c };
-  if (ST.interval === '1y'){   // 월봉을 받아 올해 연봉을 다시 계산
+  if (MAGG[ST.interval]){   // 월봉을 받아 지금 묶음(분기·반기·연)을 다시 계산
     const lm = monthStore[monthStore.length - 1];
     if (lm && lm.t === c.t) monthStore[monthStore.length - 1] = c; else if (!lm || c.t > lm.t) monthStore.push(c);
-    const ys = toYears(monthStore.slice(-14)), cy = ys[ys.length - 1], ly = candles[candles.length - 1];
+    const ys = toMGroups(monthStore.slice(-(MAGG[ST.interval] + 2)), MAGG[ST.interval]), cy = ys[ys.length - 1], ly = candles[candles.length - 1];
     if (ly && ly.t === cy.t) candles[candles.length - 1] = cy; else candles.push(cy);
     lastPrice = c.c; sweepLiq(c.c, c.c); dirty = true; return;
   }
@@ -2162,7 +2165,7 @@ function render(){
   ctx.fillStyle = T.bg; fillTab(pt, px, yp);
   if (candles.length && ST.timer){   // 현재가 라벨 아래: 다음 봉이 생길 때까지 남은 시간
     const lt = candles[candles.length - 1].t, iv = ST.interval, d0 = new Date(lt);
-    const nx = iv === '1M' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1) : iv === '1y' ? Date.UTC(d0.getUTCFullYear() + 1, 0, 1) : lt + IV_MIN[iv] * 60000;
+    const nx = iv === '1M' ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1) : MAGG[iv] ? Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + MAGG[iv], 1) : lt + IV_MIN[iv] * 60000;
     const r = Math.max(0, Math.floor((nx - Date.now()) / 1000)), p2 = v => String(v).padStart(2, '0');
     const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
     const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
@@ -2404,11 +2407,11 @@ function render(){
       // 기준 시점 고정: 화면 왼쪽 끝이 아니라 정해진 시각(1h 미만=매일 09시, 1h~4h=매주 월요일 09시, 12h·1d=매월 1일, 1w 이상=매년)부터 누적 → 줌·이동해도 값이 그대로
       const ivm = IV_MIN[ST.interval];
       const anchorOf = t => { const d = Math.floor(t / 864e5);
-        if (ST.interval === '1y') return 0;   // 연봉은 처음부터 계속 누적
+        if (MAGG[ST.interval]) return 0;   // 3달·6달·연봉은 처음부터 계속 누적
         if (ivm < 60) return d * 864e5;
         if (ivm <= 240) return (d - (d + 3) % 7) * 864e5;
         const D = new Date(t); return ivm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
-      const anchorName = ivm < 60 ? tr('오늘 09시부터') : ivm <= 240 ? tr('이번 주') : ivm <= 1440 ? tr('이번 달') : ST.interval === '1y' ? tr('전체') : tr('올해');
+      const anchorName = ivm < 60 ? tr('오늘 09시부터') : ivm <= 240 ? tr('이번 주') : ivm <= 1440 ? tr('이번 달') : MAGG[ST.interval] ? tr('전체') : tr('올해');
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length;
       let j = startI; const a0 = anchorOf(candles[startI].t); while (j > 0 && anchorOf(candles[j - 1].t) === a0) j--;
       xsNeedFrom = Math.min(xsNeedFrom, candles[j].t);   // 현물도 기준 시점부터 받아 둠
@@ -2657,7 +2660,7 @@ let klineWS = null;
 function startKlineWS(){
   if (klineWS) klineWS.close();
   marketOpen = false;
-  klineWS = openWS(`wss://fstream.binance.com/market/stream?streams=${sym}@kline_${ST.interval === '1y' ? '1M' : ST.interval}/${sym}@aggTrade/!forceOrder@arr`, m => {
+  klineWS = openWS(`wss://fstream.binance.com/market/stream?streams=${sym}@kline_${binIv(ST.interval)}/${sym}@aggTrade/!forceOrder@arr`, m => {
     const d = m.data; if (!d) return;
     if (d.e === 'aggTrade') onTrade(d); else if (d.e === 'kline') onKline(d.k); else if (d.e === 'forceOrder') onForce(d.o);
   }, () => { marketOpen = true; dirty = true; }, () => { marketOpen = false; dirty = true; });
@@ -2668,7 +2671,7 @@ let loadingIv = null, ivReq = 0;
 const MAXN = 72000;   // 1500 × 48 (5분봉 약 250일)
 let loadingOlder = false, noMoreOlder = false;
 async function ensureHistory(need){
-  if (loadingOlder || noMoreOlder || ST.interval === '1y' || !candles.length || candles.length >= need || candles.length >= MAXN + 1500) return;   // 1y는 처음에 전부 받음
+  if (loadingOlder || noMoreOlder || MAGG[ST.interval] || !candles.length || candles.length >= need || candles.length >= MAXN + 1500) return;   // 1y는 처음에 전부 받음
   loadingOlder = true; dirty = true;
   const iv = ST.interval, req = ivReq;
   try {
@@ -2856,8 +2859,8 @@ for (const id of ['bucket', 'range', 'minQty']) $(id).addEventListener('input', 
 
 // 봉 개수: 보여주는 '기간'(분)을 기준으로 유지 — 5분×180 = 15분×60 = 1시간×15 = 4시간×4
 const defN = iv => Math.max(900 / IV_MIN[iv], LONG_MIN[iv] || 0);   // 기본 봉 개수: 15시간 분량, 긴 봉은 최소 개수
-const LONG_MIN = { '2h':36, '4h':42, '12h':60, '1d':90, '1w':52, '1M':36, '1y':8 };
-const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240,'12h':720, '1d':1440, '1w':10080, '1M':43830, '1y':525960 };   // 1M·1y는 평균 길이
+const LONG_MIN = { '2h':36, '4h':42, '6h':40, '8h':45, '12h':60, '1d':90, '3d':60, '1w':52, '1M':36, '3M':16, '6M':10, '1y':8 };
+const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240, '6h':360, '8h':480, '12h':720, '1d':1440, '3d':4320, '1w':10080, '1M':43830, '3M':131490, '6M':262980, '1y':525960 };   // 1M·3M·6M·1y는 평균 길이
 const N_OPTS = [15, 30, 60, 90, 120, 180, 240, 300, 500, 900, 1500, 3000, 9000, 72000];
 let nHtml = '';
 function setN(n, keepDur){
