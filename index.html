@@ -1245,7 +1245,9 @@ function trackWalls(allRows, B, lo, hi, P, now, mxAll){
 }
 function overlaps(list, a, b){ for (const [x, y] of list) if (a < y && b > x) return true; return false; }
 
+const sgPutAll = [];   // 이번 그리기에서 놓은 구조선 라벨 자리 (BOS·CHoCH·EQH… 지표가 달라도 서로 겹치지 않게)
 function render(){
+  sgPutAll.length = 0;
   syncWhale();
   { // 작도·측정 중에는 차트가 움직이지 않게: 세로 범위 고정 + 새 봉이 생겨도 화면이 왼쪽으로 밀리지 않게 (끝나면 원래대로)
     const busy = !!(drawing || dMove || mDrag || (measure && measure.st)), lt = candles.length ? candles[candles.length - 1].t : 0;
@@ -1836,13 +1838,14 @@ function render(){
           const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1); if (lbPut.some(([px, py]) => Math.abs(px - tx) < 34 && Math.abs(py - ty) < 11)) continue; lbPut.push([tx, ty]); L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
       }
       // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
-      const sgPut = [];
+      const sgPut = sgPutAll;
       for (const sg of o.segs || []){
         const xa = xOf(sg.ga - gV0), xb = sg.gb == null ? cw : xOf(sg.gb - gV0), yy = Math.round(y(sg.p)) + .5; if (xb < 0 || xa > cw || yy < top || yy > bot) continue;
         ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yy); ctx.lineTo(Math.min(cw, xb), yy); ctx.stroke(); ctx.setLineDash([]);
         const xe = sg.gb == null ? Math.min(cw, xOf(candles.length - 1 - gV0)) : Math.min(cw, xb);   // 아직 안 뚫린 선은 오른쪽 빈 공간(미래)까지 뻗지만, 라벨은 마지막 봉까지의 가운데에
         const mx = (Math.max(0, xa) + xe) / 2; if (xe - Math.max(0, xa) < 18) continue;
-        if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - yy) < 10)) continue; sgPut.push([mx, yy]);
+        const ly = sg.up ? yy - 7 : yy + 7;   /* 라벨이 실제로 놓이는 높이(선 위·아래)로 겹침 판단: 가로 40px·세로 12px 안이면 하나만 */
+        if (sgPut.some(([px, py]) => Math.abs(px - mx) < 40 && Math.abs(py - ly) < 12)) continue; sgPut.push([mx, ly]);
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sg.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${sg.col})`; ctx.fillText(sg.label, mx, sg.up ? yy - 2 : yy + 2); });
       }
       // 스윕 표시: 꼬리 끝에 꺾인 화살표 + 글자 (EQH 스윕은 위로 찔렀다 꺾여 내려옴 ⤵, EQL 스윕은 아래로 찔렀다 올라옴 ⤴)
