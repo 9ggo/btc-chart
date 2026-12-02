@@ -1679,7 +1679,7 @@ function render(){
   };
   // 세션 구분선: 아시아(도쿄 09:00)·유럽(런던 08:00)·미국(뉴욕 09:30) 장 시작 시각, 서머타임 반영. 1시간봉 이하에서만
   // 줌아웃해서 하루 폭이 좁아지면(선 3개가 촘촘해져 점선이 격자처럼 보임) 그리지 않음
-  if (ST.sess && tStep <= 36e5 && vis.length && slot * 864e5 / tStep >= 120){
+  if (ST.sess && tStep <= 36e5 && vis.length && cw / slot * tStep < 3 * 864e5){   // 세션 구분선·AS/EU/US: 화면에 보이는 기간이 3일 미만일 때만
     const SES = [['Asia/Tokyo', 9 * 60, 'AS'], ['Europe/London', 8 * 60, 'EU'], ['America/New_York', 9 * 60 + 30, 'US']];
     const tA = vis[0].t, tB = vis[vis.length - 1].t + tStep * Math.max(0, -Math.floor(ST.xOff)) + tStep;
     const lt = ST.theme === 'light';
