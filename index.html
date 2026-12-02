@@ -2007,10 +2007,10 @@ function render(){
         const E = EW[d.k], col = E.col;
         ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.lineJoin = 'miter';
         // 줌아웃하면 이름표도 작게: 점 사이 평균 거리(화면 px)에 맞춰 12px→8px, 너무 촘촘하면(평균 14px 미만) 이름표 숨김 (그리는 중·선택한 파동은 늘 표시)
-        // 기준은 '가장 가까운 두 점' 거리: 이름표끼리 겹치기 시작하면(24px 미만) 숨김, 24~48px 사이에선 8→12px
+        // 기준은 '가장 가까운 두 점' 거리: 120px 아래부터 작아져(12→8px) 70px 미만이면 숨김
         let gap = 99; for (let i = 1; i < P.length; i++) gap = Math.min(gap, Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-        const live = d === drawing || d === drawSel, fs = live ? 12 : Math.max(8, Math.min(12, gap / 4));
-        if (live || gap >= 24){
+        const live = d === drawing || d === drawSel, fs = live ? 12 : Math.max(8, Math.min(12, gap / 10));
+        if (live || gap >= 70){
           ctx.font = `700 ${fs.toFixed(1)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           const off = fs, bh = fs + 4;
           P.forEach((q, i) => {
