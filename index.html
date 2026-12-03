@@ -1881,8 +1881,7 @@ function render(){
         if (h.mid){   // 가격 알림: 선은 차트 전체, 가격표는 오른쪽 가격 칸(현재가 라벨과 같은 자리·모양). 눈금 숫자와 겹치면 눈금을 숨기고, 현재가 라벨과 겹치면 위·아래로 비킴
           ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
           const tg = alertTags.find(q => q.p === h.p); if (!tg) continue;
-          const fill = ST.theme === 'light' ? '#e06c00' : '#f0a030', tc = ST.theme === 'light' ? '#fff' : '#111';
-          L.push(() => { ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillRect(cw - tg.tw - 8, tg.y - 9, tg.tw + 8, 18); ctx.fillStyle = tc; fillTab(tg.txt, cw - 4, tg.y); });
+          L.push(() => { ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y); });   /* 배경 없이 주황 글씨만 */
           continue;
         }
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
