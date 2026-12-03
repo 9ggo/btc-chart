@@ -2062,9 +2062,9 @@ function render(){
       dSt = drawStyle(d); const DC = dSt.col, sel = d === drawSel || d === drawing, w = dSt.lw, P = d.pts.map((q, i) => [ptX(d, i), y(q.p)]), [a, b] = P;   // 작도마다 색·굵기·투명도·선 모양(d.col·d.lw·d.op·d.ds)   // 선은 늘 얇게 (선택·그리는 중에도 굵어지지 않음, 선택은 손잡이로 표시)
       if (d.k === 'text'){   // 텍스트 상자: 점이 상자의 왼쪽 위
         if (d === txtEditing) continue;   // 고치는 중에는 입력 칸이 대신 보임
-        // 줌아웃하면 글씨도 작게(만들 때 봉 폭 d.zs 대비, 제곱근 비율로 12px까지), 7px보다 작아지면 숨김 (선택한 상자는 늘 표시)
-        if (!d.zs) d.zs = viewSlot;
-        const fs = Math.min(12, 12 * Math.sqrt(viewSlot / d.zs)); if (fs < 7 && !sel){ textRects.delete(d); continue; }
+        // 상자는 차트와 똑같은 비율로 커지고 작아짐: 만들 때 화면 기간(d.zd) ÷ 지금 화면 기간. 7px보다 작아지면 숨김 (선택한 상자는 늘 표시), 너무 커지지 않게 64px까지
+        const span = viewSpanMs(); if (!d.zd) d.zd = d.zs ? span * viewSlot / d.zs : span;   /* 예전 상자(봉 폭 d.zs만 있음)는 지금 화면 기준으로 환산 */
+        const fs = Math.min(64, 12 * d.zd / span); if (fs < 7 && !sel){ textRects.delete(d); continue; }
         const F = Math.max(fs, 7) / 12, lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = `600 ${(12 * F).toFixed(1)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + 12 * F, bh = (lines.length * 16 + 8) * F;
         textRects.set(d, [a[0], a[1], bw, bh, F]);
@@ -3206,7 +3206,7 @@ cv.addEventListener('pointerdown', e => {
     if (drawing.arm){ delete drawing.arm; drawing.pts = [drawing.pts[0], { ...drawing.pts[0] }]; redraw(); return; }   // 이번 클릭이 첫 점 → 이제 끝점이 따라옴
     if (drawing.stage === 2 && drawing.k === 'channel'){ drawing.pts = chPts(drawing); delete drawing.off; drawing.stage = 3; drawing.base = drawing.pts.map(q => ({ ...q })); redraw(); return; }   // 채널: 폭 다음은 커서 쪽 확장 단계
     if (drawing.stage === 3){ delete drawing.base; return fin(); }
-    if (drawing.k === 'text'){ const d = drawing; d.txt = ''; d.zs = viewSlot; draws.push(d); drawSel = d; drawing = null; redraw(); setTimeout(() => editText(d, true), 0); return; }   // 텍스트: 놓은 자리에 바로 입력 칸
+    if (drawing.k === 'text'){ const d = drawing; d.txt = ''; d.zs = viewSlot; d.zd = viewSpanMs(); draws.push(d); drawSel = d; drawing = null; redraw(); setTimeout(() => editText(d, true), 0); return; }   // 텍스트: 놓은 자리에 바로 입력 칸
     if (drawing.stage === 2 || drawing.k === 'hline') return fin();
     const a = drawing.pts[drawing.pts.length - 2], b = drawing.pts[drawing.pts.length - 1], Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
     if (Math.hypot(viewT2X(b.t) - viewT2X(a.t), Yv(b.p) - Yv(a.p)) < 4) return;   // 첫 점과 같은 자리면 무시하고 계속
