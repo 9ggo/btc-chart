@@ -3460,7 +3460,7 @@ function editText(d, isNew){
     else if (v !== d.txt || isNew){ d.txt = v; saveDraws(); }
     redraw(); };
   ta.addEventListener('input', fit);
-  ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); end(true); } else if (e.key === 'Escape'){ e.preventDefault(); end(false); } });
+  ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); end(true); }   /* 엔터는 줄바꿈, 확정은 바깥 클릭이나 Ctrl/⌘+Enter */ else if (e.key === 'Escape'){ e.preventDefault(); end(false); } });
   ta.addEventListener('blur', () => end(true));
 }
 // 테마 / 히트맵 팔레트 (이 브라우저에 기억)
