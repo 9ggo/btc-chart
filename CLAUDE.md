@@ -59,7 +59,7 @@
 - 상단바 가운데: 지표 버튼 + 지표 칩 + 청산 매물대 + 리셋. 리셋은 이 자리 그대로 둘 것. 양쪽 묶음 중 넓은 쪽×2 + 가운데가 한 줄에 들어가면 `fitHeader()`가 `html.hc`를 붙여 `.lft`·`.right`를 같은 폭(flex:1 1 0)으로 → 정가운데 고정. 아니면 `.indgrp` margin-left:auto + `#reset` margin-right:auto. fitHeader는 글꼴 로딩 후·창 크기 변경·칩이 생기거나 사라질 때 호출
 - 상단바 오른쪽: 경제 일정~ETF 칩의 오른쪽 끝 = 차트 오른쪽 끝(호가창 시작). Join·언어·테마는 `.right .rest`(min-width `--obw` = 호가창 위 폭. 초기화 때 panelW와 같은 식으로 미리 계산하고 render에서 갱신 — panelW 식을 바꾸면 두 곳 다)
 - 매매일지 링크(`#jrnLink`, 새 탭으로 journal.html)는 창문 아이콘 선택 창 안, 분할 선택 아래·계정 메뉴 위
-- 매매일지 순서: KPI → 피드백(Claude 피드백 + 자동 점검) → 한눈에 보기(승패·손실 집중 원형, 손익 흐름, 롱숏·보유 시간 막대) → 기존 차트 → 거래 기록. 거래 기록은 '펼쳐 보기' 버튼을 눌러야 보임(`btcJournalTrades`, 기본 접힘). Claude 피드백은 수집기 폴더의 `journal-feedback.json`(PC에만, 공개 저장소에 올리지 말 것 — 손익이 담김)을 수집기가 `/journal` 응답의 `feedback`으로 내줌. 형식: `{updated, upto, basis, summary, items:[{lv:bad|warn|good, t, d}], rulesTitle, rules:{ko:[],en:[]}}`, 글은 `{ko,en}`. 피드백을 새로 쓰면 그 파일만 바꾸면 됨(수집기 재시작 불필요, 요청마다 읽음)
+- 매매일지 순서: KPI → 피드백(Claude 피드백 + 자동 점검) → 한눈에 보기(승패·손실 집중 원형, 손익 흐름, 롱숏·보유 시간 막대) → 기존 차트 → 거래 기록. 거래 기록은 '펼쳐 보기' 버튼을 눌러야 보임(`btcJournalTrades`, 기본 접힘). Claude 피드백은 수집기 폴더의 `journal-feedback.json`(PC에만, 공개 저장소에 올리지 말 것 — 손익이 담김)을 수집기가 `/journal` 응답의 `feedback`으로 내줌. 형식: `{version:2, entries:[{updated, upto, basis, title, checks:[{ok, t}], summary, items:[{lv:bad|warn|good, t, d}], rulesTitle, rules:{ko:[],en:[]}}]}`(예전 단일 객체도 읽음), 글은 `{ko,en}`. 가장 새 피드백은 펼쳐서, 지난 것은 접어서(`details`, 5초 갱신에도 펼친 상태 유지). 예약 작업이 매일 밤 새 거래가 3건 이상이면 entries에 한 편씩 추가함(PC 파일만 바꿈, 수집기 재시작 불필요, 요청마다 읽음)
 - 화면 구성(창문) 버튼은 상단바가 아니라 차트 오른쪽 위 구석(`#wrap>.prof`, render에서 left = 차트 폭 − 32px). 팝업은 오른쪽 정렬
 - '설명 보기'와 '지표 모두 접기'·'높이 기본값' 버튼은 같은 크기(높이 17px, 글씨 10.5px, 모서리 5px)
 - 상단바 '지표' 버튼은 메인 차트 지표 칩(EMA…) 바로 왼쪽
