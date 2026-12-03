@@ -3726,7 +3726,6 @@ window.addEventListener('storage', e => { if (e.key && /(^|:)btcAlerts$/.test(e.
 let ctxAlertAct = null;
 $('ctxAlert').addEventListener('click', () => { hideMenu(); if (ctxAlertAct) ctxAlertAct(); ctxAlertAct = null; dirty = true; });
 $('indBody').addEventListener('input', e => { if (e.target.id !== 'alertVol') return; alertVol = +e.target.value; store.set('btcAlertVol', String(alertVol)); const n = $('alertVolN'); if (n) n.textContent = alertVol; });
-$('indBody').addEventListener('change', e => { if (e.target.id === 'alertVol') dingDong(); });   // 손을 떼면 그 볼륨으로 한 번 들려줌
 $('indBody').addEventListener('click', e => { if (e.target.closest('#alertTest')) dingDong(); });
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
