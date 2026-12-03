@@ -18,8 +18,8 @@ function LL(ko, en){ return LANG === 'ko' ? ko : en; }
 :root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0}
 :root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0}
 *{box-sizing:border-box}
-@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
-@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;overflow-x:hidden}
 header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
 header b{font-size:14px;margin-right:4px}
@@ -66,13 +66,20 @@ th:first-child,td:first-child,th.l,td.l{text-align:left}
 #setBox .row{display:flex;gap:8px;justify-content:flex-end}
 #setBox p{margin:0;font-size:11.5px;color:var(--dim);line-height:1.55}
 #err{color:var(--dn);font-size:12px;font-weight:600}
+#tip{position:fixed;z-index:40;max-width:300px;padding:7px 10px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:12px;font-weight:500;line-height:1.55;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;white-space:normal}
+#tip b{font-weight:700}
+#tip .tn{font-variant-numeric:tabular-nums}
+[data-tip]{cursor:help}
+.kpi .k[data-tip],th[data-tip],h3 span[data-tip]{text-decoration:underline dotted color-mix(in srgb,var(--dim) 70%,transparent);text-underline-offset:3px}
+.u{font-size:11px;font-weight:600;color:var(--dim);margin-left:3px}
+td .u{font-size:10.5px;margin-left:2px}
 .note{font-size:11.5px;color:var(--dim);line-height:1.6}
 </style>
 </head>
 <body>
 <header>
   <b id="ttl"></b>
-  <a id="back" href="index.html" style="font-size:12px"></a>
+  <a id="back" href="https://9ggo.github.io/btc-chart/" style="font-size:12px"></a>
   <span class="st" id="st"><i></i><span></span></span>
   <span class="sp"></span>
   <span class="seg" id="range"></span>
@@ -95,6 +102,7 @@ th:first-child,td:first-child,th.l,td.l{text-align:left}
   <section class="card"><h3 id="tradeTtl"></h3><div class="tw" id="trades"></div></section>
   <p class="note" id="foot"></p>
 </main>
+<div id="tip"></div>
 <div id="setBg" hidden><div id="setBox">
   <b id="setTtl" style="font-size:14px"></b>
   <label><span id="urlLbl"></span><input id="urlIn" placeholder="https://myname.duckdns.org" autocomplete="off" spellcheck="false"></label>
@@ -109,18 +117,20 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
                 set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
 let CFG = store.get('btcJournal', {});        // { url, token }
+const SAME = /^\/journal\/?/.test(location.pathname) && location.protocol === 'https:' && !/github\.io$/.test(location.hostname);   // 수집기가 직접 내준 화면
+if (SAME) CFG.url = location.origin;
 let RANGE = store.get('btcJournalRange', '30');
 let INST = store.get('btcJournalInst', 'all');
-let DATA = null, DEMO = /[?&]demo\b/.test(location.search), SHOWN = 50, timer = null, lastOk = 0;
+let LIVE = {}, DATA = null, DEMO = /[?&]demo\b/.test(location.search), SHOWN = 50, timer = null, lastOk = 0;
 
 // ---------- 문구 ----------
 $('ttl').textContent = LL('매매일지', 'Trade Journal');
 $('back').textContent = LL('← 차트', '← Chart');
 $('openTtl').textContent = LL('열린 포지션', 'Open positions');
-$('cumTtl').textContent = LL('누적 실현손익', 'Cumulative realized PnL');
-$('dayTtl').textContent = LL('일별 실현손익 (한국 시각 기준)', 'Daily realized PnL (KST days)');
-$('sideTtl').textContent = LL('롱·숏 / 종목별', 'Long · Short / by instrument');
-$('hourTtl').textContent = LL('진입 시각별 손익 (한국 시각)', 'PnL by entry hour (KST)');
+$('cumTtl').innerHTML = `<span data-tip="cum">${LL('누적 실현손익', 'Cumulative realized PnL')}</span><small>USDT</small>`;
+$('dayTtl').innerHTML = `<span data-tip="day">${LL('일별 실현손익 (한국 시각 기준)', 'Daily realized PnL (KST days)')}</span><small>USDT</small>`;
+$('sideTtl').innerHTML = `<span data-tip="side">${LL('롱·숏 / 종목별', 'Long · Short / by instrument')}</span>`;
+$('hourTtl').innerHTML = `<span data-tip="hour">${LL('진입 시각별 손익 (한국 시각)', 'PnL by entry hour (KST)')}</span><small>USDT</small>`;
 $('tradeTtl').textContent = LL('거래 기록', 'Trades');
 $('setBtn').textContent = LL('연결', 'Connect');
 $('setTtl').textContent = LL('수집기 연결', 'Connect collector');
@@ -141,6 +151,53 @@ $('themeBtn').onclick = () => { const d = document.documentElement.dataset.theme
 
 const RANGES = [['1', LL('오늘', 'Today')], ['7', LL('7일', '7D')], ['30', LL('30일', '30D')], ['90', LL('90일', '90D')], ['all', LL('전체', 'All')]];
 for (const [k, n] of RANGES) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => { RANGE = k; store.set('btcJournalRange', k); SHOWN = 50; draw(); }; $('range').append(b); }
+
+// ---------- 설명(마우스를 올리면 뜨는 풍선) ----------
+const TIP = {
+  net: LL('<b>순 실현손익</b><br>이 기간에 닫은 거래의 실제 손익 합계예요.<br>= 가격 손익 + 수수료 + 펀딩비 + 강제청산 수수료',
+          '<b>Net realized PnL</b><br>Actual profit/loss of trades closed in this period.<br>= price PnL + fees + funding + liquidation penalty'),
+  win: LL('<b>승률</b><br>실현손익이 +로 끝난 거래의 비율이에요. 딱 0인 거래는 빼고 셌어요.<br>승률만 높다고 돈을 버는 건 아니라서 손익비와 같이 봐야 해요.',
+          '<b>Win rate</b><br>Share of trades that closed with positive realized PnL (exact zeros excluded).<br>Read it together with the payoff ratio.'),
+  payoff: LL('<b>손익비</b> = 평균 이익 ÷ 평균 손실<br>1보다 작으면 이길 때 버는 것보다 질 때 잃는 게 커요.',
+             '<b>Payoff ratio</b> = avg win ÷ avg loss<br>Below 1 means losses are bigger than wins on average.'),
+  pf: LL('<b>Profit factor</b> = 총이익 ÷ 총손실<br>1보다 크면 수익, 작으면 손실이에요. 1.5 이상이면 꽤 좋은 편이에요.',
+         '<b>Profit factor</b> = gross profit ÷ gross loss<br>Above 1 is profitable; 1.5+ is generally solid.'),
+  exp: LL('<b>거래당 기대값</b> = 순손익 ÷ 거래 수<br>한 번 거래할 때마다 평균적으로 벌거나 잃은 금액이에요.',
+          '<b>Expectancy</b> = net PnL ÷ number of trades<br>What one trade made or lost on average.'),
+  mdd: LL('<b>최대 낙폭</b><br>누적 실현손익이 가장 높았던 때부터 가장 많이 떨어진 폭이에요. 미실현손익은 넣지 않았어요.<br><b>최대 연속 손실</b>: 손실이 연달아 나온 최대 횟수',
+          '<b>Max drawdown</b><br>Largest fall of the cumulative realized PnL from its previous peak (unrealized excluded).<br><b>Max losing streak</b>: most losses in a row'),
+  fee: LL('<b>수수료</b><br>진입·청산 때 거래소에 낸 매매 수수료 합계예요. 시장가(테이커)는 지정가(메이커)보다 비싸요.<br><b>거래량</b>: 거래한 포지션 금액의 합(USDT)',
+          '<b>Fees</b><br>Trading fees paid on entries and exits. Market (taker) orders cost more than limit (maker).<br><b>Volume</b>: summed position notional (USDT)'),
+  fund: LL('<b>펀딩비</b><br>무기한 선물에서 8시간마다 롱과 숏이 서로 주고받는 돈이에요. 그 시각에 포지션을 들고 있을 때만 생겨요. −면 낸 것, +면 받은 것.',
+           '<b>Funding</b><br>Paid between longs and shorts every 8 hours on perpetuals, only if you hold a position at that moment. Negative = paid, positive = received.'),
+  hold: LL('<b>평균 보유</b><br>진입부터 청산까지 걸린 시간의 평균이에요.', '<b>Avg hold</b><br>Average time from entry to exit.'),
+  size: LL('<b>수량</b><br>계약 수가 아니라 코인 수량이에요(BTC 선물이면 BTC).', '<b>Size</b><br>In coins, not contracts (BTC for BTC futures).'),
+  entry: LL('<b>진입가</b><br>포지션을 연 평균 가격이에요(USDT).', '<b>Entry</b><br>Average opening price (USDT).'),
+  exit: LL('<b>청산가</b><br>포지션을 닫은 평균 가격이에요(USDT).', '<b>Exit</b><br>Average closing price (USDT).'),
+  ppnl: LL('<b>가격 손익</b><br>수수료·펀딩비를 빼기 전, 가격이 움직여서 생긴 손익이에요.', '<b>Price PnL</b><br>Gain/loss from the price move alone, before fees and funding.'),
+  real: LL('<b>실현손익</b><br>가격 손익 + 수수료 + 펀딩비. 실제로 계좌에 더해지거나 빠진 금액이에요.', '<b>Realized</b><br>Price PnL + fees + funding: what actually hit your balance.'),
+  roe: LL('<b>수익률 (ROE)</b><br>넣은 증거금 대비 수익률이에요. 레버리지가 반영돼서, 10배면 가격이 1% 움직일 때 약 10%가 돼요.',
+          '<b>ROE</b><br>Return on the margin you posted. Includes leverage: at 10x a 1% price move ≈ 10%.'),
+  held: LL('<b>보유</b><br>진입부터 청산까지 걸린 시간', '<b>Held</b><br>Time from entry to exit'),
+  closed: LL('<b>청산 시각</b><br>포지션을 닫은 시각(한국 시각)', '<b>Closed</b><br>When the position was closed (KST)'),
+  mark: LL('<b>현재가</b><br>OKX 표시 가격(마크 가격)이에요. 미실현손익과 강제청산은 이 가격으로 계산돼요.', '<b>Mark</b><br>OKX mark price, used for unrealized PnL and liquidation.'),
+  liq: LL('<b>예상 강제청산가</b><br>마크 가격이 여기에 닿으면 포지션이 강제로 정리돼요. 교차 마진이면 계좌 잔고에 따라 움직여요.',
+          '<b>Est. liquidation price</b><br>If the mark price reaches this, the position is force-closed. With cross margin it moves with your balance.'),
+  upl: LL('<b>미실현손익</b><br>지금 가격으로 닫는다고 쳤을 때의 손익이에요. 아직 확정된 돈은 아니에요.', '<b>Unrealized PnL</b><br>What you would make/lose if closed at the current price. Not locked in yet.'),
+  side: LL('<b>롱·숏 / 종목별</b><br>같은 기간 거래를 방향과 종목으로 나눠 본 성과예요.', '<b>By side / instrument</b><br>Same trades split by direction and instrument.'),
+  cum: LL('<b>누적 실현손익</b><br>거래를 닫은 순서대로 실현손익을 더해 간 선이에요. 가로축은 시간이 아니라 거래 순서라 간격이 일정해요. 선 위에 마우스를 올리면 그 거래가 보여요.',
+          '<b>Cumulative realized PnL</b><br>Running total in the order trades closed. The x-axis is trade order, not time. Hover to see each trade.'),
+  day: LL('<b>일별 실현손익</b><br>한국 시각 하루(0시~24시) 동안 닫은 거래의 손익 합계예요. 막대에 마우스를 올리면 그날 숫자가 보여요.',
+          '<b>Daily realized PnL</b><br>Sum of trades closed each KST day. Hover a bar for the numbers.'),
+  hour: LL('<b>진입 시각별 손익</b><br>포지션을 연 시각(한국 시각)별로 손익을 모았어요. 거래가 3번 미만인 시간대는 흐리게 표시해요.',
+           '<b>PnL by entry hour</b><br>Grouped by the hour you opened the position (KST). Hours with fewer than 3 trades are faded.'),
+  type: { 1: LL('일부만 닫은 포지션이에요. 나머지를 닫으면 이 줄이 갱신돼요.', 'Only part of the position was closed; this row updates when the rest closes.'),
+          3: LL('증거금이 모자라 거래소가 강제로 정리한 거래예요.', 'Force-closed by the exchange for insufficient margin.'),
+          4: LL('증거금이 모자라 일부가 강제로 정리됐어요.', 'Partly force-closed for insufficient margin.'),
+          5: LL('ADL(자동 디레버리징): 시장이 급변할 때 거래소가 수익 중인 포지션을 강제로 줄인 거예요.', 'ADL: the exchange reduced a profitable position during extreme moves.') },
+};
+const TH = (label, key, l) => `<th${l ? ' class="l"' : ''}${key ? ` data-tip="${key}"` : ''}>${label}</th>`;
+const U = (t) => `<span class="u">${t}</span>`;
 
 // ---------- 숫자 모양 ----------
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -217,22 +274,23 @@ function drawOpen(){
   if (!o.length) return;
   const tot = o.reduce((s, p) => s + p.upl, 0);
   $('openTtl').innerHTML = `${LL('열린 포지션', 'Open positions')} <small class="${cls(tot)}">${LL('미실현', 'Unrealized')} ${sgn(tot)} USDT</small>`;
-  $('openBody').innerHTML = `<div class="tw"><table><tr><th>${LL('종목', 'Instrument')}</th><th class="l">${LL('방향', 'Side')}</th><th>${LL('수량', 'Size')}</th><th>${LL('평균가', 'Entry')}</th><th>${LL('현재가', 'Mark')}</th><th>${LL('청산가', 'Liq.')}</th><th>${LL('미실현손익', 'uPnL')}</th><th>ROE</th><th>${LL('보유', 'Held')}</th></tr>` +
-    o.map(p => `<tr><td>${p.inst}</td><td class="l"><span class="tag ${p.dir}">${p.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${p.lev}x</span></td><td>${fmt(p.base, 4)}</td><td>${px(p.avg)}</td><td>${px(p.mark)}</td><td>${p.liqPx ? px(p.liqPx) : '—'}</td><td class="${cls(p.upl)}">${sgn(p.upl)}</td><td class="${cls(p.uplRatio)}">${sgn(p.uplRatio * 100, 1)}%</td><td>${p.t0 ? dur(Date.now() - p.t0) : '—'}</td></tr>`).join('') + '</table></div>';
+  $('openBody').innerHTML = `<div class="tw"><table><tr>${TH(LL('종목', 'Instrument'))}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('평균가', 'Entry'), 'entry')}${TH(LL('현재가', 'Mark'), 'mark')}${TH(LL('청산가', 'Liq.'), 'liq')}${TH(LL('미실현손익', 'uPnL') + ' (USDT)', 'upl')}${TH('ROE', 'roe')}${TH(LL('보유', 'Held'), 'held')}</tr>` +
+    o.map(p => `<tr><td>${p.inst}</td><td class="l"><span class="tag ${p.dir}">${p.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${p.lev}x</span></td><td>${fmt(p.base, 4)}${U(p.inst.split('-')[0])}</td><td>${px(p.avg)}</td><td>${px(p.mark)}</td><td>${p.liqPx ? px(p.liqPx) : '—'}</td><td class="${cls(p.upl)}">${sgn(p.upl)}</td><td class="${cls(p.uplRatio)}">${sgn(p.uplRatio * 100, 1)}%</td><td>${p.t0 ? dur(Date.now() - p.t0) : '—'}</td></tr>`).join('') + '</table></div>';
 }
-function kpi(k, v, s, c){ return `<div class="kpi"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
+function kpi(k, v, s, c, tip, unit){ return `<div class="kpi"><div class="k"${tip ? ` data-tip="${tip}"` : ''}>${k}</div><div class="v ${c || ''}">${v}${unit && v !== '—' ? U(unit) : ''}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
 function drawKpis(s){
   const wr = s.w + s.l ? s.w / (s.w + s.l) * 100 : 0, exp = s.n ? s.net / s.n : 0;
   $('kpis').innerHTML =
-    kpi(LL('순 실현손익', 'Net realized PnL'), sgn(s.net), `${LL('가격 손익', 'Price PnL')} ${sgn(s.gross)}`, cls(s.net)) +
-    kpi(LL('승률', 'Win rate'), s.n ? wr.toFixed(1) + '%' : '—', `${s.w}${LL('승', 'W')} ${s.l}${LL('패', 'L')} · ${s.n}${LL('건', ' trades')}`) +
-    kpi(LL('손익비', 'Payoff ratio'), s.al ? (s.aw / s.al).toFixed(2) : '—', `${LL('평균', 'Avg')} +${fmt(s.aw)} / −${fmt(s.al)}`) +
-    kpi('Profit factor', s.pf === Infinity ? '∞' : s.n ? s.pf.toFixed(2) : '—', `${LL('총이익', 'Gross')} +${fmt(s.gp)} / −${fmt(s.gl)}`) +
-    kpi(LL('거래당 기대값', 'Expectancy / trade'), s.n ? sgn(exp) : '—', `${LL('최고', 'Best')} ${sgn(s.best)} · ${LL('최악', 'Worst')} ${sgn(s.worst)}`, cls(exp)) +
-    kpi(LL('최대 낙폭', 'Max drawdown'), s.mdd ? '−' + fmt(s.mdd) : '0.00', `${LL('최대 연속 손실', 'Max losing streak')} ${s.maxL}`, s.mdd ? 'neg' : '') +
-    kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)}`, cls(s.fee)) +
-    kpi(LL('펀딩비', 'Funding'), sgn(s.fund), s.liq ? `${LL('강제청산 수수료', 'Liq. penalty')} ${sgn(s.liq)}` : '', cls(s.fund)) +
-    kpi(LL('평균 보유', 'Avg hold'), s.n ? dur(s.hold) : '—', s.liqN ? `<span class="neg">${LL('강제청산·ADL', 'Liquidations/ADL')} ${s.liqN}</span>` : '');
+    kpi(LL('순 실현손익', 'Net realized PnL'), sgn(s.net), `${LL('가격 손익', 'Price PnL')} ${sgn(s.gross)}`, cls(s.net), 'net', 'USDT') +
+    kpi(LL('승률', 'Win rate'), s.n ? wr.toFixed(1) + '%' : '—', `${s.w}${LL('승', 'W')} ${s.l}${LL('패', 'L')} · ${s.n}${LL('건', ' trades')}`, '', 'win') +
+    kpi(LL('손익비', 'Payoff ratio'), s.al ? (s.aw / s.al).toFixed(2) : '—', `${LL('평균', 'Avg')} +${fmt(s.aw)} / −${fmt(s.al)}`, '', 'payoff') +
+    kpi('Profit factor', s.pf === Infinity ? '∞' : s.n ? s.pf.toFixed(2) : '—', `${LL('총이익', 'Gross')} +${fmt(s.gp)} / −${fmt(s.gl)}`, '', 'pf') +
+    kpi(LL('거래당 기대값', 'Expectancy / trade'), s.n ? sgn(exp) : '—', `${LL('최고', 'Best')} ${sgn(s.best)} · ${LL('최악', 'Worst')} ${sgn(s.worst)}`, cls(exp), 'exp', 'USDT') +
+    kpi(LL('최대 낙폭', 'Max drawdown'), s.mdd ? '−' + fmt(s.mdd) : '0.00', `${LL('최대 연속 손실', 'Max losing streak')} ${s.maxL}${LL('번', '')}`, s.mdd ? 'neg' : '', 'mdd', 'USDT') +
+    kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)} USDT`, cls(s.fee), 'fee', 'USDT') +
+    kpi(LL('펀딩비', 'Funding'), sgn(s.fund), s.liq ? `${LL('강제청산 수수료', 'Liq. penalty')} ${sgn(s.liq)}` : '', cls(s.fund), 'fund', 'USDT') +
+    kpi(LL('평균 보유', 'Avg hold'), s.n ? dur(s.hold) : '—', s.liqN ? `<span class="neg">${LL('강제청산·ADL', 'Liquidations/ADL')} ${s.liqN}</span>` : '', '', 'hold');
+  LIVE.s = s;
 }
 function canvasCtx(cv){
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -253,7 +311,7 @@ function axes(g, W, H, lo, hi, L, R, T, B){
   for (const v of niceTicks(lo, hi, 4)) { const yy = Math.round(y(v)) + .5; g.globalAlpha = v === 0 ? 1 : .45; g.beginPath(); g.moveTo(L, yy); g.lineTo(W - R, yy); g.stroke(); g.globalAlpha = 1; g.fillText(Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 1e4 ? 0 : 1) + 'k' : String(v), L - 6, yy); }
   return y;
 }
-function emptyChart(cv){ const [g, W, H] = canvasCtx(cv); g.fillStyle = css('--dim'); g.textAlign = 'center'; g.fillText(LL('기록 없음', 'No trades'), W / 2, H / 2); }
+function emptyChart(cv){ cv._hit = null; const [g, W, H] = canvasCtx(cv); g.fillStyle = css('--dim'); g.textAlign = 'center'; g.fillText(LL('기록 없음', 'No trades'), W / 2, H / 2); }
 function drawCum(rows){
   const cv = $('cum'); if (!rows.length) return emptyChart(cv);
   const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
@@ -269,8 +327,19 @@ function drawCum(rows){
   g.lineTo(x(pts.length - 1), z); g.lineTo(x(0), z); g.closePath(); g.globalAlpha = .14; g.fillStyle = grad; g.fill(); g.globalAlpha = 1;
   g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x(i), y(p[1])) : g.moveTo(x(i), y(p[1])));
   g.strokeStyle = grad; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
-  g.fillStyle = css('--dim'); g.textAlign = 'left'; g.fillText(dstr(pts[0][0]).split(' ')[0], L, H - 8);
-  g.textAlign = 'right'; g.fillText(dstr(pts[pts.length - 1][0]).split(' ')[0] + ` · ${rows.length}${LL('건', ' trades')}`, W - R, H - 8);
+  cv._hit = mx => { const i = Math.round((mx - L) / (W - L - R) * (pts.length - 1)); if (i < 1 || i >= pts.length) return ''; const r = rows[i - 1];
+    return `<b>#${i} · ${dstr(r.t1)}</b><br>${r.inst.replace('-SWAP', '')} ${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')}<br>${LL('이 거래', 'This trade')} <span class="tn">${sgn(r.real)}</span> USDT<br>${LL('누적', 'Cumulative')} <span class="tn">${sgn(pts[i][1])}</span> USDT`; };
+  const span = pts[pts.length - 1][0] - pts[0][0], short = span < 2 * 864e5;   // 이틀 안이면 시:분까지
+  const lab = t => { const p = dstr(t).split(' '); return short ? p[1] : p[0]; };
+  const n = pts.length - 1, step = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 58))));
+  g.fillStyle = css('--dim'); g.strokeStyle = css('--line'); g.textAlign = 'center'; let prev = '', lastX = -1e9;
+  for (let i = 0; i <= n; i += step) {
+    const xx = x(i), t = lab(pts[i][0]);
+    if (t === prev && !short) continue;                                // 같은 날 거래가 몰리면 한 번만
+    if (xx - lastX < 46 || xx < L + 14 || xx > W - R - 14) continue;
+    g.globalAlpha = .5; g.beginPath(); g.moveTo(Math.round(xx) + .5, H - B); g.lineTo(Math.round(xx) + .5, H - B + 3); g.stroke(); g.globalAlpha = 1;
+    g.fillText(t, xx, H - 8); prev = t; lastX = xx;
+  }
 }
 function drawDay(rows){
   const cv = $('day'); if (!rows.length) return emptyChart(cv);
@@ -282,16 +351,26 @@ function drawDay(rows){
   const y = axes(g, W, H, lo - pad, hi + pad, L, R, T, B), slot = (W - L - R) / days.length, bw = Math.max(1, Math.min(18, slot * .7));
   days.forEach(([d, v], i) => { if (!v) return; const xx = L + slot * (i + .5), a = y(Math.max(v, 0)), b = y(Math.min(v, 0)); g.fillStyle = css(v > 0 ? '--up' : '--dn'); g.fillRect(xx - bw / 2, a, bw, Math.max(1, b - a)); });
   const lbl = d => { const t = new Date(d * 864e5); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`; };
-  g.fillStyle = css('--dim'); g.textAlign = 'left'; g.fillText(lbl(days[0][0]), L, H - 8); g.textAlign = 'right'; g.fillText(lbl(days[days.length - 1][0]), W - R, H - 8);
+  const cnt = new Map(); for (const r of rows) { const d = kday(r.t1); cnt.set(d, (cnt.get(d) || 0) + 1); }
+  cv._hit = mx => { const i = Math.floor((mx - L) / slot); if (i < 0 || i >= days.length) return ''; const [d, v] = days[i], n = cnt.get(d) || 0;
+    return `<b>${lbl(d)}</b><br>${n ? `${LL('실현손익', 'Realized')} <span class="tn">${sgn(v)}</span> USDT<br>${n}${LL('건', ' trades')}` : LL('거래 없음', 'No trades')}`; };
+  const every = [1, 2, 3, 5, 7, 14, 30].find(k => k * slot >= 40) || 30;
+  g.fillStyle = css('--dim'); g.strokeStyle = css('--line'); g.textAlign = 'center';
+  days.forEach(([d], i) => {
+    if ((d - days[days.length - 1][0]) % every) return;              // 오늘에서 거꾸로 같은 간격
+    const xx = L + slot * (i + .5); if (xx < L + 12) return;
+    g.globalAlpha = .5; g.beginPath(); g.moveTo(Math.round(xx) + .5, H - B); g.lineTo(Math.round(xx) + .5, H - B + 3); g.stroke(); g.globalAlpha = 1;
+    g.fillText(lbl(d), xx, H - 8);
+  });
   const pd = days.filter(v => v[1]).length, pw = days.filter(v => v[1] > 0).length;
-  g.textAlign = 'center'; g.fillText(`${LL('수익일', 'Green days')} ${pw}/${pd}`, (L + W - R) / 2, H - 8);
+  $('dayTtl').querySelector('small').textContent = `USDT · ${LL('수익일', 'Green days')} ${pw}/${pd}`;
 }
 function drawSide(rows){
   if (!rows.length) { $('side').innerHTML = `<div class="empty">${LL('기록 없음', 'No trades')}</div>`; return; }
   const groups = [[LL('롱', 'Long'), rows.filter(r => r.dir === 'long'), 'long'], [LL('숏', 'Short'), rows.filter(r => r.dir === 'short'), 'short']];
   const insts = [...new Set(rows.map(r => r.inst))];
   if (insts.length > 1) for (const i of insts) groups.push([i, rows.filter(r => r.inst === i), '']);
-  $('side').innerHTML = `<table><tr><th class="l"></th><th>${LL('건수', 'Trades')}</th><th>${LL('승률', 'Win')}</th><th>${LL('손익비', 'Payoff')}</th><th>PF</th><th>${LL('순손익', 'Net')}</th></tr>` +
+  $('side').innerHTML = `<table><tr><th class="l"></th>${TH(LL('건수', 'Trades'))}${TH(LL('승률', 'Win'), 'win')}${TH(LL('손익비', 'Payoff'), 'payoff')}${TH('PF', 'pf')}${TH(LL('순손익', 'Net') + ' (USDT)', 'net')}</tr>` +
     groups.filter(g => g[1].length).map(([n, a, t]) => { const s = stats(a); return `<tr><td class="l">${t ? `<span class="tag ${t}">${n}</span>` : n}</td><td>${s.n}</td><td>${(s.w / Math.max(1, s.w + s.l) * 100).toFixed(0)}%</td><td>${s.al ? (s.aw / s.al).toFixed(2) : '—'}</td><td>${s.pf === Infinity ? '∞' : s.pf.toFixed(2)}</td><td class="${cls(s.net)}">${sgn(s.net)}</td></tr>`; }).join('') + '</table>';
 }
 function drawHour(rows){
@@ -301,6 +380,8 @@ function drawHour(rows){
   const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
   const lo = Math.min(0, ...h), hi = Math.max(0, ...h), pad = (hi - lo) * .08 || 1;
   const y = axes(g, W, H, lo - pad, hi + pad, L, R, T, B), slot = (W - L - R) / 24, bw = slot * .66;
+  cv._hit = mx => { const i = Math.floor((mx - L) / slot); if (i < 0 || i > 23) return '';
+    return `<b>${String(i).padStart(2, '0')}:00–${String(i).padStart(2, '0')}:59 ${LL('진입', 'entries')}</b><br>${c[i] ? `${LL('합계', 'Total')} <span class="tn">${sgn(h[i])}</span> USDT · ${c[i]}${LL('건', ' trades')}<br>${LL('평균', 'Avg')} <span class="tn">${sgn(h[i] / c[i])}</span> USDT` : LL('거래 없음', 'No trades')}`; };
   g.textAlign = 'center';
   h.forEach((v, i) => { const xx = L + slot * (i + .5); if (v) { const a = y(Math.max(v, 0)), b = y(Math.min(v, 0)); g.fillStyle = css(v > 0 ? '--up' : '--dn'); g.globalAlpha = c[i] < 3 ? .45 : 1; g.fillRect(xx - bw / 2, a, bw, Math.max(1, b - a)); g.globalAlpha = 1; }
     if (i % 3 === 0) { g.fillStyle = css('--dim'); g.fillText(i, xx, H - 8); } });
@@ -309,15 +390,44 @@ function drawTrades(rows){
   if (!rows.length) { $('trades').innerHTML = `<div class="empty">${DATA ? LL('이 기간에는 거래가 없어요', 'No trades in this period') : '—'}</div>`; return; }
   const list = rows.slice().reverse(), shown = list.slice(0, SHOWN);
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
-  $('trades').innerHTML = `<table><tr><th>${LL('청산 시각', 'Closed')}</th><th class="l">${LL('종목', 'Instrument')}</th><th class="l">${LL('방향', 'Side')}</th><th>${LL('수량', 'Size')}</th><th>${LL('진입', 'Entry')}</th><th>${LL('청산', 'Exit')}</th><th>${LL('가격 손익', 'Price PnL')}</th><th>${LL('수수료', 'Fee')}</th><th>${LL('펀딩', 'Funding')}</th><th>${LL('실현손익', 'Realized')}</th><th>${LL('수익률', 'ROE')}</th><th>${LL('보유', 'Held')}</th></tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}">${TYPE[r.type]}</span>` : ''}</td><td>${fmt(r.base, 4)}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
+  $('trades').dataset.n = '';
+  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}</tr>` +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td>${fmt(r.base, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(draw, 120); });
 
+// ---------- 풍선 띄우기 (마우스: 올리면 / 손가락: 누르면, 다른 곳을 누르면 닫힘) ----------
+function tipHtml(el, ev){
+  if (el.tagName === 'CANVAS') return el._hit ? el._hit(ev.clientX - el.getBoundingClientRect().left) : '';
+  const k = el.dataset.tip;
+  if (k.startsWith('type')) return TIP.type[k.slice(4)] || '';
+  let h = TIP[k] || '';
+  const s = LIVE.s;
+  if (k === 'payoff' && s && s.al) { const be = 1 / (1 + s.aw / s.al) * 100; h += LL(`<br><br>지금 손익비로 본전이 되려면 승률이 <b>${be.toFixed(0)}%</b> 이상이어야 해요.`, `<br><br>At this payoff ratio you need a win rate above <b>${be.toFixed(0)}%</b> to break even.`); }
+  if (k === 'win' && s && s.al && s.aw) { const be = 1 / (1 + s.aw / s.al) * 100; h += LL(`<br><br>지금 손익비 기준 본전 승률: <b>${be.toFixed(0)}%</b>`, `<br><br>Break-even win rate at current payoff: <b>${be.toFixed(0)}%</b>`); }
+  if (k === 'fee' && s && s.gross) h += LL(`<br><br>수수료가 가격 손익 크기의 <b>${Math.abs(s.fee / s.gross * 100).toFixed(0)}%</b>예요.`, `<br><br>Fees equal <b>${Math.abs(s.fee / s.gross * 100).toFixed(0)}%</b> of the price PnL size.`);
+  return h;
+}
+function showTip(el, ev){
+  const h = tipHtml(el, ev), t = $('tip');
+  if (!h) { t.style.display = 'none'; return; }
+  if (t.innerHTML !== h) t.innerHTML = h;
+  t.style.display = 'block';
+  const w = t.offsetWidth, hh = t.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 16;
+  if (x + w > innerWidth - 6) x = Math.max(6, ev.clientX - w - 14);
+  if (y + hh > innerHeight - 6) y = Math.max(6, ev.clientY - hh - 12);
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+const tipTarget = e => e.target.closest && e.target.closest('[data-tip], canvas');
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const el = tipTarget(e); if (el) showTip(el, e); else $('tip').style.display = 'none'; });
+document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const el = tipTarget(e); if (el) showTip(el, e); else $('tip').style.display = 'none'; });
+addEventListener('scroll', () => { $('tip').style.display = 'none'; }, { passive: true });
+
 // ---------- 연결 창 ----------
-function openSet(){ $('urlIn').value = CFG.url || ''; $('tokIn').value = CFG.token || ''; $('err').textContent = ''; $('setBg').hidden = false; $('urlIn').focus(); }
+function openSet(){ $('urlIn').closest('label').hidden = SAME; $('urlIn').value = CFG.url || ''; $('tokIn').value = CFG.token || ''; $('err').textContent = ''; $('setBg').hidden = false; $('urlIn').focus(); }
 $('setBtn').onclick = openSet;
 $('cancelBtn').onclick = () => { $('setBg').hidden = true; };
 $('setBg').onclick = e => { if (e.target === $('setBg')) $('setBg').hidden = true; };
@@ -330,7 +440,7 @@ $('saveBtn').onclick = async () => {
   const prev = CFG; CFG = { url, token }; DEMO = false; DATA = null;
   $('err').textContent = LL('확인 중…', 'Checking…');
   const ok = await load();
-  if (ok === true) { store.set('btcJournal', CFG); $('setBg').hidden = true; loop(); }
+  if (ok === true) { store.set('btcJournal', SAME ? { url: CFG.url, token: CFG.token } : CFG); $('setBg').hidden = true; loop(); }
   else { $('err').textContent = ok; CFG = prev; }
 };
 

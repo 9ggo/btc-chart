@@ -19,6 +19,7 @@
 - `etf.json`, `econ.json`: GitHub Actions 봇이 자동으로 갱신함(`scripts/etf.py`, `scripts/econ.py`). 손으로 고치지 말 것
 - `scripts/sr_backtest.py` + `.github/workflows/srtest.yml`: 지지·저항 백테스트(수동 실행, 결과는 artifact `sr_result`)
 - `supabase/setup.sql`: 계정 동기화용 DB 설정(Supabase SQL Editor에서 한 번 실행). 코드는 index.html `// ---------- 계정 로그인·설정 동기화` 구역, `SB_URL`·`SB_KEY`가 비면 로그인 메뉴 숨김
+- `journal.html` + `collector/journal-collector.js`: OKX 선물 매매일지. 수집기(Node 22, 포트 8788)는 **사용자 윈도우 PC `C:\Users\i\btc_tools\journal`**에서 돎(오라클 가입 실패). 창 없이 `start_journal.vbs`(시작프로그램 등록), 밖에서는 `tailscale serve --bg 8788` → `https://desktop-2tad9ab.tail13c1e6.ts.net`(Tailscale 기기끼리만). PC 쪽 파일을 고치면 그 폴더에도 넣고 수집기 재시작(stop_journal.cmd → start_journal.vbs) 필요. NordVPN 분할 터널링에 node·tailscale 예외. 수집기가 읽기 전용 API 키(`collector/journal.env`, 깃 제외)로 포지션 기록·열린 포지션을 모으고, 화면은 서버 주소+VIEW_TOKEN(localStorage `btcJournal`)으로 5초마다 받음. 포지션 한 번 = 키 `posId|cTime`(일부 청산 후 같은 줄이 갱신되므로). `?demo`로 예시 데이터. API 키는 절대 화면·저장소에 넣지 말 것
 - `collector/whale-collector.js`: 24시간 고래 체결 수집기(Node 22, 오라클 클라우드 서버용). 분마다 28칸 = [선물 매수·선물 매도·현물 매수·현물 매도]×기준 금액 7단계(사이트 `whale.m`과 같은 형식). 예전 14칸(선물·현물 합침)도 읽음 — 사이트에선 선물로만 셈. 고치면 서버에서 git pull 후 재시작해야 반영
 
 ## 작업 순서 (매번 이렇게)
@@ -57,6 +58,7 @@
 - 상단바 왼쪽: 심볼 · 봉(Interval) 선택칸 · '기간 2.6일'(영어 'Span 2.6d', ≈ 기호 없음). 봉 개수·구간 선택칸은 숨김(`hidden`, 코드가 쓰므로 DOM에는 남김). `#durBox`(라벨 `#durKey` + 값 `#durLbl`)는 봉 라벨 안(select 뒤, 6px 띄움)에 둬서 글씨 기준선이 같음. 라벨 글자는 사전('기간'=Length, 지표용)을 거치지 않고 스크립트가 직접 넣음. 값은 `durTxt()`(데이터 오기 전에도 표시), 12px 굵기 600
 - 상단바 가운데: 지표 버튼 + 지표 칩 + 청산 매물대 + 리셋. 리셋은 이 자리 그대로 둘 것. 양쪽 묶음 중 넓은 쪽×2 + 가운데가 한 줄에 들어가면 `fitHeader()`가 `html.hc`를 붙여 `.lft`·`.right`를 같은 폭(flex:1 1 0)으로 → 정가운데 고정. 아니면 `.indgrp` margin-left:auto + `#reset` margin-right:auto. fitHeader는 글꼴 로딩 후·창 크기 변경·칩이 생기거나 사라질 때 호출
 - 상단바 오른쪽: 경제 일정~ETF 칩의 오른쪽 끝 = 차트 오른쪽 끝(호가창 시작). Join·언어·테마는 `.right .rest`(min-width `--obw` = 호가창 위 폭. 초기화 때 panelW와 같은 식으로 미리 계산하고 render에서 갱신 — panelW 식을 바꾸면 두 곳 다)
+- 매매일지 링크(`#jrnLink`, 새 탭으로 journal.html)는 창문 아이콘 선택 창 안, 분할 선택 아래·계정 메뉴 위
 - 화면 구성(창문) 버튼은 상단바가 아니라 차트 오른쪽 위 구석(`#wrap>.prof`, render에서 left = 차트 폭 − 32px). 팝업은 오른쪽 정렬
 - '설명 보기'와 '지표 모두 접기'·'높이 기본값' 버튼은 같은 크기(높이 17px, 글씨 10.5px, 모서리 5px)
 - 상단바 '지표' 버튼은 메인 차트 지표 칩(EMA…) 바로 왼쪽

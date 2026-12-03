@@ -1,8 +1,8 @@
 // 매매기록 수집기: OKX 선물(무기한·만기) 포지션 기록을 24시간 모아 두고, 매매일지 화면(journal.html)에 내줌
-// 실행: node journal-collector.js   (Node 22 이상, 설치할 패키지 없음)
+// 실행: node journal-collector.js   (Node 22 이상, 설치할 패키지 없음, 윈도우·리눅스 모두)
 // 설정: 같은 폴더의 journal.env (깃에 올라가지 않음)
 //   OKX_KEY=...  OKX_SECRET=...  OKX_PASS=...   ← OKX에서 "읽기" 권한만 켠 API 키
-//   VIEW_TOKEN=...                               ← 화면에서 기록을 볼 때 쓰는 비밀번호(아무 긴 문자열)
+//   VIEW_TOKEN=...                               ← 화면에서 기록을 볼 때 쓰는 비밀번호 (비워 두면 처음 실행 때 자동으로 만들어 적음)
 //   PORT=8788 (선택)
 // 주소 (모두 Authorization: Bearer <VIEW_TOKEN> 필요, /journal/health만 예외)
 //   GET /journal          → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected }
@@ -19,7 +19,12 @@ try {
   }
 } catch (e) {}
 const cfg = k => process.env[k] || ENV[k] || '';
-const KEY = cfg('OKX_KEY'), SECRET = cfg('OKX_SECRET'), PASS = cfg('OKX_PASS'), TOKEN = cfg('VIEW_TOKEN');
+const KEY = cfg('OKX_KEY'), SECRET = cfg('OKX_SECRET'), PASS = cfg('OKX_PASS');
+let TOKEN = cfg('VIEW_TOKEN');
+if (!TOKEN) {                    // 보기 비밀번호가 없으면 여기서 만들어 journal.env 끝에 적어 둠
+  TOKEN = crypto.randomBytes(16).toString('hex');
+  try { fs.appendFileSync(path.join(__dirname, 'journal.env'), `\nVIEW_TOKEN=${TOKEN}\n`); console.log('보기 비밀번호(VIEW_TOKEN)를 만들어 journal.env 맨 아래에 적었어요.'); } catch (e) {}
+}
 const PORT = +cfg('PORT') || 8788;
 const REST = cfg('OKX_REST') || 'https://www.okx.com';
 const WSURL = cfg('OKX_WS') || 'wss://ws.okx.com:8443/ws/v5/private';
@@ -210,6 +215,7 @@ http.createServer((req, res) => {
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    if (req.headers['access-control-request-private-network']) res.setHeader('Access-Control-Allow-Private-Network', 'true');   // 크롬: 공개 사이트 → 내 PC(Tailscale) 요청 허용
   }
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');

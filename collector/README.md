@@ -116,3 +116,106 @@ cd ~/btc-chart && git pull && sudo systemctl restart whale
 
 - 상태 보기: `sudo systemctl status whale` / 로그: `journalctl -u whale -n 50`
 - HTTPS가 안 되면: 2번(보안 목록), 5번(iptables), 3번(DuckDNS IP)을 다시 확인해요.
+
+---
+
+# 매매기록 수집기 (OKX 선물 매매일지)
+
+> 지금은 오라클 대신 **윈도우 PC**(`btc_tools\journal`)에서 돌려요: Node.js 설치 → `journal.env`에 키 → `install_startup.vbs` 더블클릭 → `tailscale serve --bg 8788`.
+> 아래는 리눅스 서버에 올릴 때의 안내예요.
+
+같은 서버에서 고래 수집기와 함께 돌아가요. OKX 선물 포지션 기록을 24시간 모으고,
+사이트의 `journal.html`(매매일지)에서 실현손익·승률·손익비·최대 낙폭 등을 보여 줘요.
+
+## 1. OKX API 키 만들기 (읽기 전용)
+
+OKX → 프로필 → **API** → **API 키 만들기**:
+
+- 용도: API 거래 / 이름 아무거나
+- **권한: "읽기"만 체크** (거래·출금은 절대 켜지 마세요)
+- **IP 주소 허용 목록: 오라클 서버 공용 IP** (키가 새도 다른 곳에선 못 씀)
+- 패스프레이즈(Passphrase)를 정해서 적어 두세요
+
+API 키·시크릿 키·패스프레이즈 세 개가 나와요. **채팅이나 깃에 올리지 마세요.**
+
+## 2. 서버에 설정 파일 만들기
+
+```bash
+cd ~/btc-chart && git pull
+nano collector/journal.env
+```
+
+아래처럼 넣고 저장(Ctrl+O, 엔터, Ctrl+X):
+
+```
+OKX_KEY=발급받은_API_키
+OKX_SECRET=발급받은_시크릿_키
+OKX_PASS=정한_패스프레이즈
+VIEW_TOKEN=매매일지_볼_때_쓸_긴_비밀번호
+```
+
+VIEW_TOKEN은 아래 명령으로 만들면 편해요(나온 글자를 복사해서 넣기):
+
+```bash
+openssl rand -hex 16
+```
+
+설정 파일은 나만 읽게:
+
+```bash
+chmod 600 collector/journal.env
+```
+
+## 3. 서비스로 등록
+
+```bash
+sudo tee /etc/systemd/system/journal.service > /dev/null <<'UNIT'
+[Unit]
+Description=OKX trade journal collector
+After=network-online.target
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/btc-chart/collector
+ExecStart=/usr/bin/node journal-collector.js
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl enable --now journal
+sleep 5; curl -s localhost:8788/journal/health
+```
+
+`"connected":{"ws":true,"rest":true}` 이 나오면 성공이에요.
+로그에 `50110`(IP 오류)이 보이면 OKX 허용 목록의 IP를, `50113`·`50111`이면 키·시크릿·패스프레이즈를 다시 확인하세요.
+
+## 4. HTTPS 주소에 연결 (Caddy)
+
+`myname`을 내 DuckDNS 이름으로 바꿔서:
+
+```bash
+echo 'myname.duckdns.org {
+  handle /journal* {
+    reverse_proxy localhost:8788
+  }
+  handle {
+    reverse_proxy localhost:8787
+  }
+}' | sudo tee /etc/caddy/Caddyfile
+sudo systemctl restart caddy
+```
+
+브라우저에서 `https://myname.duckdns.org/journal/health` 가 열리면 끝이에요.
+
+## 5. 매매일지 열기
+
+https://9ggo.github.io/btc-chart/journal.html → 오른쪽 위 **연결** →
+서버 주소 `https://myname.duckdns.org` + VIEW_TOKEN 입력.
+(`journal.html?demo`는 예시 데이터로 화면만 보기)
+
+### 참고
+
+- OKX는 최근 3개월 포지션 기록만 줘요. 그 이전은 수집기를 켠 날부터 계속 쌓여요(`journal-data.json`).
+- 화면은 5초마다 새로 받아요. 수집기는 웹소켓으로 체결을 바로 받고, 1분마다 REST로 한 번 더 맞춰요.
+- 비밀번호를 15분 안에 10번 틀리면 15분 동안 막혀요.
+- 업데이트: `cd ~/btc-chart && git pull && sudo systemctl restart journal`
+- 상태·로그: `sudo systemctl status journal` / `journalctl -u journal -n 50`
