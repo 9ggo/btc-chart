@@ -1320,10 +1320,9 @@ function render(){
     // 넓어질 땐 바로, 좁아질 땐 15% 이상 차이 날 때만 → 가격이 빨리 움직여도 눈금·매물대가 출렁이지 않게
     if (!autoHalf || !render.autoRng || need0 < render.autoRng[0] || need1 > render.autoRng[1] || need1 - need0 < (render.autoRng[1] - render.autoRng[0]) * 0.85){ render.autoRng = [need0, need1]; autoHalf = (need1 - need0) / 2; }
     lo = render.autoRng[0]; hi = render.autoRng[1];
-    if (autoCenter){   /* 현재로 이동 뒤: 고점·저점이 다 들어가는 폭으로 현재가를 가운데에 */
-      const hN = Math.max(P - need0, need1 - P);
-      if (!render.autoCH || hN > render.autoCH || hN < render.autoCH * 0.85) render.autoCH = hN;
-      lo = P - render.autoCH; hi = P + render.autoCH;
+    if (autoCenter){   /* 현재로 이동 뒤: 세로 비율(높이)은 차트 기본값과 똑같이 두고 현재가만 가운데로 */
+      const hN = (render.autoRng[1] - render.autoRng[0]) / 2;
+      lo = P - hN; hi = P + hN;
     }
   }
   if (freezeY && !ST.view){ lo = freezeY.lo; hi = freezeY.hi; }
