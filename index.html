@@ -30,7 +30,7 @@
   if (window.CELL){
     var ns = window.CELL === 'p1c1' ? '' : window.CELL + ':';
     if (ns){   // 이 칸 전용 설정: 'btc…' 키에 칸 이름을 붙여 저장 (언어·테마·프로필·수집 데이터는 모든 칸 공통)
-      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1 };
+      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1 };
       var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
       var k = function(key){ return typeof key === 'string' && key.indexOf('btc') === 0 && !G[key] ? ns + key : key; };
       P.getItem = function(key){ return g.call(this, k(key)); };
@@ -318,7 +318,7 @@ html.cellf .prof{display:none}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button></div><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -1027,7 +1027,7 @@ async function priceFallback(){
     lastPrice = p;
     const c = candles[candles.length - 1];
     if (c){ c.c = p; if (p > c.h) c.h = p; if (p < c.l) c.l = p; }
-    sweepLiq(p, p); dirty = true;
+    sweepLiq(p, p); checkAlerts(p); dirty = true;
   } catch (e){}
 }
 // 체결이 일어날 때마다 바로 현재가·현재 봉 반영 (캔들 스트림은 0.25초 간격이라 그 사이를 메움)
@@ -1040,7 +1040,7 @@ function onTrade(d){
     const nt = last.t + Math.floor((t - last.t) / iv) * iv;
     candles.push({ t:nt, o:p, h:p, l:p, c:p, v:0, tb:0, qv:0, tq:0 });
   } else if (t >= last.t){ last.c = p; if (p > last.h) last.h = p; if (p < last.l) last.l = p; }
-  lastPrice = p; sweepLiq(p, p); dirty = true;
+  lastPrice = p; sweepLiq(p, p); checkAlerts(p); dirty = true;
 }
 function onKline(k){
   const want = binIv(ST.interval);
@@ -1058,7 +1058,7 @@ function onKline(k){
   if (last && last.t === c.t) candles[candles.length - 1] = c;
   else if (!last || c.t > last.t){ candles.push(c); if (candles.length > MAXN + 2000) candles.shift(); }
   lastPrice = c.c;
-  sweepLiq(c.c, c.c);
+  sweepLiq(c.c, c.c); checkAlerts(c.c);
   sweepLiq(c.l, c.h, Date.now(), c.t);   // 봉의 고가·저가까지 닿은 것도 소진 (체결을 놓쳤어도)
   dirty = true;
 }
@@ -1526,6 +1526,7 @@ function render(){
       }
     }
   }
+  if (alerts && alerts.length) ovs.push({ hls:alerts.map(a => ({ p:a.p, label:'\u{1F514}', w:1.2, dash:[2, 3], col:ST.theme === 'light' ? '230,110,0' : '255,167,38' })) });   // 가격 알림: 주황 점선 + 🔔 가격
   // 범례 줄 배치: 왼쪽 위(시가·고가 줄 바로 아래)부터, 지표마다 한 줄 (EMA 줄, MA 줄 …). 한 지표가 너무 길면 그 안에서 다음 줄
   const legLines = [];
   {
@@ -3500,6 +3501,7 @@ function buildMenu(){
     row('disp', 'etf', { full:LL('ETF 순유입', 'ETF flows'), desc:LL('상단바에 미국 현물 비트코인 ETF 전일 순유입·유출. 누르면 최근 5거래일', 'Previous day US spot bitcoin ETF net flow in the top bar. Tap for the last 5 trading days') }, ST.etf) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
+    `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b><small>${LL('차트를 우클릭해 그 가격에 알림을 걸어요. 닿으면 초인종 소리가 나고 알림은 사라져요', 'Right-click the chart to set an alert at that price. It rings a doorbell when hit, then clears')}</small></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>` +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
   mqRow.classList.toggle('off', !ST.book); $('mqPh').replaceWith(mqRow);
   $('indBody').querySelectorAll('input[type=number]').forEach(addSpin);
@@ -3678,12 +3680,55 @@ const ICON_LOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="
 const ICON_UNLOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 // 차트 우클릭 메뉴: 현재로 이동(확대 비율 유지) / 화면 자동 맞춤(더블클릭 두 번 한 화면)
 const menu = $('ctx'), hideMenu = () => { menu.hidden = true; };
+// ---------- 가격 알림 ----------
+// 우클릭한 가격에 알림. 만들 때 현재가보다 위면 그 가격 이상, 아래면 이하가 되는 순간 초인종 소리 + 알림 후 지움. 분할 칸 모두 같은 목록(btcAlerts, 공통 키)
+var alerts = [], alertVol = 60, audioCtx = null;
+try { const a = JSON.parse(localStorage.getItem('btcAlerts') || '[]'); if (Array.isArray(a)) alerts = a.filter(q => q && isFinite(q.p)); } catch (e){}
+{ const v = parseInt(store.get('btcAlertVol'), 10); if (v >= 0 && v <= 100) alertVol = v; }
+const saveAlerts = () => { try { localStorage.setItem('btcAlerts', JSON.stringify(alerts)); } catch (e){} };
+const unlockAudio = () => {   // 브라우저는 사용자가 한 번 누른 뒤에만 소리를 허용 → 첫 클릭·키에서 준비
+  try { if (!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); } if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e){}
+};
+document.addEventListener('pointerdown', unlockAudio, true); document.addEventListener('keydown', unlockAudio, true);
+function dingDong(vol = alertVol){   // 초인종: 높은 음(미) → 낮은 음(도), 종처럼 바로 울리고 서서히 작아짐
+  unlockAudio(); const ac = audioCtx; if (!ac || vol <= 0) return;
+  const g0 = (vol / 100) ** 2 * 0.6, t0 = ac.currentTime + 0.02;
+  for (const [f, dt] of [[659.25, 0], [523.25, 0.42]]){
+    for (const [m, k] of [[1, 1], [2, 0.22], [3, 0.08]]){   // 기본음 + 배음 조금 (맑은 종소리)
+      const o = ac.createOscillator(), g = ac.createGain(), st = t0 + dt;
+      o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(g0 * k, st + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, st + (m === 1 ? 1.4 : 0.6));
+      o.connect(g).connect(ac.destination); o.start(st); o.stop(st + 1.5);
+    }
+  }
+}
+const fmtA = p => p.toLocaleString('en-US', { maximumFractionDigits:1 });
+function checkAlerts(p){
+  if (!alerts || !alerts.length || !p) return;
+  const hit = alerts.filter(a => a.d === 'u' ? p >= a.p : p <= a.p); if (!hit.length) return;
+  let cur = alerts; try { const a = JSON.parse(localStorage.getItem('btcAlerts') || '[]'); if (Array.isArray(a)) cur = a; } catch (e){}   // 다른 분할 칸이 이미 울렸으면(목록에서 빠짐) 또 울리지 않음
+  const mine = hit.filter(a => cur.some(q => q.id === a.id)), ids = new Set(hit.map(a => a.id));
+  alerts = cur.filter(q => !ids.has(q.id)); saveAlerts(); dirty = true;
+  if (!mine.length) return;
+  dingDong(); toast('\u{1F514} ' + LL(`${mine.map(a => fmtA(a.p)).join(', ')} 도달`, `Price hit ${mine.map(a => fmtA(a.p)).join(', ')}`));
+}
+window.addEventListener('storage', e => { if (e.key && /(^|:)btcAlerts$/.test(e.key)){ try { const a = JSON.parse(e.newValue || '[]'); alerts = Array.isArray(a) ? a : []; } catch (er){ alerts = []; } dirty = true; } });   // 다른 칸·탭에서 바꾸면 따라감
+let ctxAlertAct = null;
+$('ctxAlert').addEventListener('click', () => { hideMenu(); if (ctxAlertAct) ctxAlertAct(); ctxAlertAct = null; dirty = true; });
+$('indBody').addEventListener('input', e => { if (e.target.id !== 'alertVol') return; alertVol = +e.target.value; store.set('btcAlertVol', String(alertVol)); const n = $('alertVolN'); if (n) n.textContent = alertVol; });
+$('indBody').addEventListener('change', e => { if (e.target.id === 'alertVol') dingDong(); });   // 손을 떼면 그 볼륨으로 한 번 들려줌
+$('indBody').addEventListener('click', e => { if (e.target.closest('#alertTest')) dingDong(); });
 cv.addEventListener('contextmenu', e => {
   e.preventDefault();
   const r = $('wrap').getBoundingClientRect();
   { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, h = inMain ? drawHit(q.x, q.y, true, true) : null; drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
   $('ctxLock').hidden = !drawSel; $('ctxNow').hidden = $('ctxAuto').hidden = !!drawSel;   // 작도 위 우클릭: 잠금 아이콘을 맨 위에, 현재로·기본값 메뉴는 숨김
   if (drawSel){ const lk = !!drawSel.lock, lb = lk ? tr('작도 잠금 해제') : tr('작도 잠금'); $('ctxLock').innerHTML = lk ? ICON_UNLOCK : ICON_LOCK; $('ctxLock').title = lb; $('ctxLock').setAttribute('aria-label', lb); }
+  { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, b = $('ctxAlert'); ctxAlertAct = null; b.hidden = !inMain || !!drawSel;   /* 가격 알림: 알림선 근처(6px)면 지우기, 아니면 그 가격에 설정 */
+    if (!b.hidden){ const pp = viewHi - (q.y - viewTop) / viewPh * (viewHi - viewLo), Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, near = alerts.find(a => Math.abs(Yv(a.p) - q.y) <= 6);
+      if (near){ b.textContent = '\u{1F515} ' + LL(`${fmtA(near.p)} 알림 지우기`, `Remove alert at ${fmtA(near.p)}`); ctxAlertAct = () => { alerts = alerts.filter(a => a.id !== near.id); saveAlerts(); }; }
+      else { const ap = Math.round(pp * 10) / 10; b.textContent = '\u{1F514} ' + LL(`${fmtA(ap)} 알림 설정`, `Alert at ${fmtA(ap)}`);
+        ctxAlertAct = () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd' }); saveAlerts(); unlockAudio(); toast('\u{1F514} ' + LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } } }
   $('ctxDelSel').hidden = !drawSel;   /* 잠긴 작도도 지우기 아이콘으로 바로 지울 수 있음 (모두 지우기는 없앰) */
   $('ctxHide').hidden = !draws.length;
   { const ic = (id, svg, lb) => { const b = $(id); b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); };   // 숨기기·지우기도 글자 대신 아이콘 (이름은 마우스를 올리면)
