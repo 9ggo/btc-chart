@@ -1501,7 +1501,9 @@ function render(){
               const ge = end < 0 ? Infinity : end;
               if (lvls.some(q => Math.abs(q.p - lv) <= tol && q.ga <= ge && i <= q.ge)){ used.add(i); used.add(j); break; }
               used.add(i); used.add(j); lvls.push({ p:lv, ga:i, ge });
-              segs.push({ ga:i, gb:end < 0 ? null : end, p:lv, col:lc ? '96,96,96' : '200,200,200', w:1, dash:[1, 3], label:up ? 'EQH' : 'EQL', up });
+              { const col = lc ? '96,96,96' : '200,200,200';   /* 두 스윙의 실제 고점·저점을 잇는 선 + 그 사이 가운데 라벨 (예전엔 첫 스윙부터 낮은 쪽 가격으로 그어서 첫 꼬리와 떨어지고, 같은 자리 BOS 선에 가려 라벨이 BOS 위에 떠 보였음) */
+                segs.push({ ga:i, gb:j, p:pi, p2:pj, col, w:1, dash:[1, 3], label:up ? 'EQH' : 'EQL', up });
+                if (end < 0) segs.push({ ga:j, gb:null, p:pj, col, w:1, dash:[1, 3], up }); }   /* 아직 안 건드린 동일 고저만 오른쪽으로 연장(라벨 없음). 건드린 뒤엔 스윕 표시·BOS가 맡음 */
               if (end >= 0 && sw) marks.push({ g:end, p:up ? C[end].h : C[end].l, up, txt:tr('스윕'), col:up ? (lc ? '211,47,47' : '239,108,108') : (lc ? '0,137,90' : '102,187,106') });
               break;
             } }
@@ -1844,8 +1846,10 @@ function render(){
       // 구조선(BOS·CHoCH)·동일 고저(EQH·EQL): 시작 봉에서 끝 봉까지 수평선 + 가운데 라벨 (가까이 겹치는 라벨은 하나만)
       const sgPut = sgPutAll;
       for (const sg of o.segs || []){
-        const xa = xOf(sg.ga - gV0), xb = sg.gb == null ? cw : xOf(sg.gb - gV0), yy = Math.round(y(sg.p)) + .5; if (xb < 0 || xa > cw || yy < top || yy > bot) continue;
-        ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(Math.max(0, xa), yy); ctx.lineTo(Math.min(cw, xb), yy); ctx.stroke(); ctx.setLineDash([]);
+        const xa = xOf(sg.ga - gV0), xb = sg.gb == null ? cw : xOf(sg.gb - gV0), ya = Math.round(y(sg.p)) + .5, yb = sg.p2 == null ? ya : Math.round(y(sg.p2)) + .5; if (xb < 0 || xa > cw || Math.max(ya, yb) < top || Math.min(ya, yb) > bot) continue;
+        ctx.strokeStyle = `rgba(${sg.col},.9)`; ctx.lineWidth = sg.w; ctx.setLineDash(sg.dash || []); ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);   /* p2가 있으면(EQH·EQL) 두 점을 잇는 비스듬한 선 */
+        if (!sg.label) continue;
+        const yy = sg.up ? Math.min(ya, yb) : Math.max(ya, yb);   /* 라벨은 선의 바깥쪽(EQH 위, EQL 아래)에 붙임 */
         const xe = sg.gb == null ? Math.min(cw, xOf(candles.length - 1 - gV0)) : Math.min(cw, xb);   // 아직 안 뚫린 선은 오른쪽 빈 공간(미래)까지 뻗지만, 라벨은 마지막 봉까지의 가운데에
         const mx = (Math.max(0, xa) + xe) / 2; if (xe - Math.max(0, xa) < 18) continue;
         ctx.font = '700 9px sans-serif'; const lw = ctx.measureText(sg.label).width;   /* 라벨이 실제로 놓이는 사각형(선 위·아래)으로 겹침 판단 */
