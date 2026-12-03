@@ -1524,7 +1524,7 @@ function render(){
       }
     }
   }
-  if (alerts && alerts.length) ovs.push({ hls:alerts.map(a => ({ p:a.p, label:'\u{1F514}', w:1.2, dash:[2, 3], col:ST.theme === 'light' ? '230,110,0' : '255,167,38' })) });   // 가격 알림: 주황 점선 + 🔔 가격
+  if (alerts && alerts.length) ovs.push({ hls:alerts.map(a => ({ p:a.p, label:'\u{1F514}', mid:true, w:1.2, dash:[2, 3], col:ST.theme === 'light' ? '230,110,0' : '255,167,38' })) });   // 가격 알림: 주황 점선 + 🔔 가격
   // 범례 줄 배치: 왼쪽 위(시가·고가 줄 바로 아래)부터, 지표마다 한 줄 (EMA 줄, MA 줄 …). 한 지표가 너무 길면 그 안에서 다음 줄
   const legLines = [];
   {
@@ -1866,6 +1866,12 @@ function render(){
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
+        if (h.mid){   // 가격 알림: 라벨을 선 한가운데(세로) 끼워 넣고, 라벨 자리만큼 선을 끊음
+          const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`; ctx.font = '700 11px sans-serif'; const tw = tabW(t), xr = cw * 0.86, xl = xr - tw;
+          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xl - 5, yy); ctx.moveTo(xr + 5, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
+          L.push(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, xr, yy + 1); });
+          continue;
+        }
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
         L.push(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, cw * 0.86, yy - 2); }); }
       if (o.zones){   // 지지·저항 구간: 빗금 띠 + 실선 테두리 (점선인 매물벽·청산 띠와 모양으로 구분). 저항은 주황, 지지는 보라, 지금 가격이 든 구간은 회색
