@@ -1880,8 +1880,9 @@ function render(){
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         if (h.mid){   // 가격 알림: 선은 차트 전체, 가격표는 오른쪽 가격 칸(현재가 라벨과 같은 자리·모양). 눈금 숫자와 겹치면 눈금을 숨기고, 현재가 라벨과 겹치면 위·아래로 비킴
-          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
-          const tg = alertTags.find(q => q.p === h.p); if (!tg) continue;
+          const tg = alertTags.find(q => q.p === h.p), xe = tg ? cw - 4 - tg.tw - 4 : cw;   /* 점선은 종 아이콘 바로 앞까지 (가격표를 숨긴 줌아웃 상태면 끝까지) */
+          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xe, yy); ctx.stroke(); ctx.setLineDash([]);
+          if (!tg) continue;
           L.push(() => { ctx.font = aFont; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y); });   /* 배경 없이 주황 글씨만 */
           continue;
         }
