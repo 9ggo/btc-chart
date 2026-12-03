@@ -1669,20 +1669,24 @@ function render(){
         ctx.fillRect(x0, y0, x1 - x0, h);
         ctx.globalAlpha = 1;
       }
-      // 살아있는 매물: 시간순으로 누적되며 진해짐
+      // 살아있는 매물: 시간순으로 누적되며 진해짐. 위아래 칸이 계단처럼 끊겨 보이지 않게, 칸 하나를 1px 줄로 작은 캔버스에 그린 뒤 세로로 늘려(부드럽게 보간) 붙임 → 칸 사이 색이 자연스럽게 이어짐
+      const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), OW = Math.max(1, Math.ceil(cw));
+      if (!render.liqOff) render.liqOff = document.createElement('canvas');
+      const LO = render.liqOff; if (LO.width !== OW || LO.height !== rows){ LO.width = OW; LO.height = rows; }
+      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, rows);
       for (const o of arr){
         o.es.sort((a, b) => a.t - b.t);
-        const y0 = y((o.k + 1) * B), h = Math.max(1, y(o.k * B) - y0);
+        const r0 = kHi - o.k;
         let cum = 0;
         o.es.forEach((e, i) => {
           cum += e.usd;
           const x0 = xT(e.t), x1 = i + 1 < o.es.length ? xT(o.es[i + 1].t) : cw;
-          if (x1 - x0 < .5) return;
-          ctx.fillStyle = col(o.side, cum / mx, 1); ctx.fillRect(x0, y0, x1 - x0, h);
+          if (x1 - x0 < .5 || r0 < 0 || r0 >= rows) return;
+          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0, x1 - x0, 1);
         });
         o.x0 = xT(o.es[0].t);
-        const r = (o.u / mx) ** 0.6;
       }
+      { const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(LO, 0, 0, OW, rows, 0, yT, OW, yB - yT); ctx.restore(); }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
       const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
