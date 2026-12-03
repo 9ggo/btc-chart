@@ -233,11 +233,6 @@ header .indgrp{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%
 html.cellf header .indgrp{flex:1 1 auto}
 header .indgrp #indBtn{flex:none;white-space:nowrap}
 header .indgrp .ovbar{flex:0 1 auto}
-header .liqgrp label.chip{border-top-right-radius:0;border-bottom-right-radius:0}
-header .liqgrp .spdrop{position:relative;box-sizing:border-box;width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--btn);color:var(--ink);cursor:pointer}
-header .liqgrp .spdrop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}   /* 꺾쇠만 보이고, 누르면 퍼짐 수치 목록 */
-header .liqgrp:has(#liqOn:not(:checked)) .spdrop{opacity:.45;pointer-events:none;cursor:default}
-header .liqgrp:has(#liqOn:checked) .spdrop{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:inset 1px 0 0 color-mix(in srgb,var(--bg) 28%,transparent)}   /* 켜져 있으면 꺾쇠도 칩과 같은 색 + 사이에 옅은 구분선 */
 #bucket{font-size:11px}
 #durBox{margin-left:6px;cursor:default}   /* 봉 선택칸과 다른 라벨 사이만큼 떨어진 '기간 15시간' (라벨 flex 간격 4px + 6px) */
 #durLbl::before{content:'\00a0'}   /* 라벨의 flex 간격(4px)을 지우고 같은 글꼴의 띄어쓰기 한 칸 → 선택칸~≈ 간격 = ≈~숫자 간격 */
@@ -320,7 +315,7 @@ html.cellf .prof{display:none}
   <label class="nlab" hidden>봉 개수 <select id="n"></select></label>
   <label class="bklab" hidden>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label id="minQtyHome" hidden><input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
-  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label><span class="spdrop"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="spread" title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)"><option value="0">점</option><option value="0.15">±0.15%</option><option value="0.3">±0.3%</option></select></span></span>
+  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label></span>
   </span>
   <span class="indgrp ck"><button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button><span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span></span>
   <button id="reset" type="button">Reset</button>
@@ -350,7 +345,6 @@ html.cellf .prof{display:none}
       <div class="row"><dt>봉</dt><dd>캔들 하나가 담는 시간입니다.</dd></div>
       <div class="row"><dt>봉 개수</dt><dd>화면에 보이는 캔들 수입니다. 옆의 ≈ 시간은 지금 화면에 보이는 기간입니다.</dd></div>
       <div class="row"><dt>구간</dt><dd>매물대와 청산 띠를 묶는 가격 폭입니다. 자동은 확대 정도에 맞춰 바뀝니다.</dd></div>
-      <div class="row"><dt>청산 퍼짐</dt><dd>추정 청산을 가격 앞뒤로 퍼뜨려 그리는 폭입니다. 점은 추정 가격 한 곳에만 그립니다.</dd></div>
       <div class="row"><dt>최소 규모</dt><dd>입력한 금액보다 작은 매물벽은 숨깁니다.</dd></div>
       <div class="row"><dt>지표 메뉴</dt><dd>메인 차트 지표와 아래 패널 지표를 켜고 끄고, 기간을 바꿉니다.</dd></div>
       <div class="row"><dt>청산 매물대</dt><dd>끄면 추정 청산 띠를 숨깁니다.</dd></div>
@@ -1748,6 +1742,7 @@ function render(){
         g.su = 0; for (let k = g.a; k <= g.b; k++) g.su += vuOf(g.side, k);
         // 묶음이 라벨보다 낮으면(짧은 띠) 가운데 기준으로 위아래를 넓혀 범위를 보여 줌
         g.ta = g.a; g.tb = g.b;   /* 라벨 글자에는 실제로 물량이 있는 가격대만 (자리 넓힌 빈 칸은 빼고) */
+        while (g.ta < g.tb && vuOf(g.side, g.ta) <= 0) g.ta++; while (g.tb > g.ta && vuOf(g.side, g.tb) <= 0) g.tb--;   /* 끝에 붙은 빈 칸도 빼서 이웃 라벨과 범위가 맞닿아 보이지 않게 */
         const need = Math.max(0, minN - (g.b - g.a + 1)); g.a -= Math.floor(need / 2); g.b += Math.ceil(need / 2);
       }
       const gMax = Math.max(0, ...groups.map(g => g.su));
@@ -3530,13 +3525,11 @@ function applyLook(){
 
   dirty = true;
 }
-{ const sv = ({ '0.05':'0.15', '0.1':'0.3' })[store.get('btcSpread')] || store.get('btcSpread'); ST.spread = ['0','0.15','0.3'].includes(sv) ? +sv : 0.15; }   /* 기본 ±0.15% (예전 ±0.05%·±0.1%는 칸보다 좁아 차이가 거의 없어서 넓힘, 저장값은 옮겨 줌) */
-$('spread').value = String(ST.spread);
-$('spread').addEventListener('change', e => { ST.spread = +e.target.value; store.set('btcSpread', e.target.value); dirty = true; });
+ST.spread = 0;   /* 퍼짐 기능은 없앰(사용자 요청): 추정 청산은 그 가격 칸에만 */
 ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
 const chipOn = el => el.parentNode.classList.toggle('on', el.checked);
 ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
-const syncSpread = () => { $('spread').disabled = !ST.liq; };   // 매물대가 꺼져 있으면 퍼짐 꺾쇠를 눌러도 목록이 안 뜸
+const syncSpread = () => {};   // 매물대가 꺼져 있으면 퍼짐 꺾쇠를 눌러도 목록이 안 뜸
 syncSpread();
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0'); if (!dlg.hidden) buildMenu(); redraw(); });
 // ---------- 지표 메뉴: 메인 차트 지표·아래 패널·호가창 켜고 끄기, 기간 바꾸기 (바로 반영, 이 브라우저에 기억) ----------
@@ -3565,7 +3558,7 @@ function buildMenu(){
   const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : ''}</div>`;
   $('indBody').innerHTML =
     TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
-    row('disp', 'liq', { full:tr('청산 매물대'), desc:LL('추정 청산이 몰린 가격대(파란·빨간·회색 띠). 퍼짐 폭은 상단바 칩 옆 꺾쇠에서', 'Estimated liquidation clusters (blue·red·grey bands). Spread is set with the arrow next to the top-bar chip') }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
+    row('disp', 'liq', { full:tr('청산 매물대'), desc:LL('추정 청산이 몰린 가격대(파란·빨간·회색 띠)', 'Estimated liquidation clusters (blue·red·grey bands)') }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
     `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>${LL('매물대 색', 'Band colors')}</b><small>${LL('파랑·빨강은 롱·숏을 색으로 구분. Viridis는 물량이 많을수록 보라→초록→노랑 (롱·숏은 라벨 글자로)', 'Blue·red shows long vs short by color. Viridis goes purple→green→yellow as size grows (long/short in the label text)')}</small></span></div><div class="prms">${[['bluered', LL('파랑·빨강', 'Blue·red'), 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ['viridis', 'Viridis', 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)']].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>` +
     TT`<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
     TT`<h5>화면</h5>${row('book', 'book', { full:tr('호가창'), desc:tr('오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요') }, ST.book)}` +
@@ -3891,7 +3884,6 @@ $('reset').addEventListener('click', () => {
   setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
-  ST.spread = 0.15; $('spread').value = '0.15'; store.set('btcSpread', '0.15');
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
