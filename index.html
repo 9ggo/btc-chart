@@ -1670,10 +1670,13 @@ function render(){
         ctx.globalAlpha = 1;
       }
       // 살아있는 매물: 시간순으로 누적되며 진해짐. 위아래 칸이 계단처럼 끊겨 보이지 않게, 칸 하나를 1px 줄로 작은 캔버스에 그린 뒤 세로로 늘려(부드럽게 보간) 붙임 → 칸 사이 색이 자연스럽게 이어짐
-      const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), OW = Math.max(1, Math.ceil(cw));
+      // 번짐 정도는 확대 정도에 따라: 화면 가격 폭이 현재가의 1% 이하(크게 확대)면 끝까지 부드럽게, 6% 이상(줌아웃)이면 번짐 없이 또렷하게, 그 사이는 로그 비율로 서서히
+      const spanPct = (hi - lo) / Math.max(1, P), smooth = Math.max(0, Math.min(1, 1 - Math.log(spanPct / 0.01) / Math.log(6)));
+      const SUB = Math.max(1, Math.round(1 + 9 * (1 - smooth)));   // 칸 하나를 몇 줄로 그릴지: 줄이 많을수록 늘릴 때 경계만 살짝 섞여 또렷함
+      const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), RH = rows * SUB, OW = Math.max(1, Math.ceil(cw));
       if (!render.liqOff) render.liqOff = document.createElement('canvas');
-      const LO = render.liqOff; if (LO.width !== OW || LO.height !== rows){ LO.width = OW; LO.height = rows; }
-      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, rows);
+      const LO = render.liqOff; if (LO.width !== OW || LO.height !== RH){ LO.width = OW; LO.height = RH; }
+      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH);
       for (const o of arr){
         o.es.sort((a, b) => a.t - b.t);
         const r0 = kHi - o.k;
@@ -1682,16 +1685,16 @@ function render(){
           cum += e.usd;
           const x0 = Math.round(xT(e.t)), x1 = i + 1 < o.es.length ? Math.round(xT(o.es[i + 1].t)) : OW;   /* 정수 픽셀로 맞춰 이어 붙임: 소수점 끝이 반투명으로 겹치거나 아주 좁은 구간을 건너뛰면 세로 흰 줄이 생김 */
           if (x1 <= x0 || r0 < 0 || r0 >= rows) return;
-          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0, x1 - x0, 1);
+          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0 * SUB, x1 - x0, SUB);
         });
         o.x0 = xT(o.es[0].t);
       }
-      { // 세로로 이웃 칸과 살짝 섞음(1:4:1 가중 평균, 'lighter'로 더해서 진짜 평균) → 한 칸 비었거나 옅은 칸이 끼어도 하얗게 끊기지 않음. 늘릴 때는 'low'(선형 보간): 'high'는 경계 옆에 밝은 줄(링잉)이 생김
+      { // 이웃 칸과 섞는 비율도 번짐 정도에 비례 (최대 1:4:1, 'lighter'로 더해 진짜 가중 평균). 늘릴 때는 'low'(선형 보간): 'high'는 경계 옆에 밝은 줄(링잉)이 생김
         if (!render.liqOff2) render.liqOff2 = document.createElement('canvas');
-        const L2 = render.liqOff2; if (L2.width !== OW || L2.height !== rows){ L2.width = OW; L2.height = rows; }
-        const o2 = L2.getContext('2d'); o2.globalCompositeOperation = 'copy'; o2.globalAlpha = 1; o2.clearRect(0, 0, OW, rows);
-        o2.globalCompositeOperation = 'lighter'; o2.globalAlpha = 4 / 6; o2.drawImage(LO, 0, 0); o2.globalAlpha = 1 / 6; o2.drawImage(LO, 0, -1); o2.drawImage(LO, 0, 1); o2.globalCompositeOperation = 'source-over'; o2.globalAlpha = 1;
-        const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(L2, 0, 0, OW, rows, 0, yT, OW, yB - yT); ctx.restore(); }
+        const L2 = render.liqOff2; if (L2.width !== OW || L2.height !== RH){ L2.width = OW; L2.height = RH; }
+        const o2 = L2.getContext('2d'), wN = smooth / 6; o2.globalCompositeOperation = 'copy'; o2.globalAlpha = 1; o2.clearRect(0, 0, OW, RH);
+        o2.globalCompositeOperation = 'lighter'; o2.globalAlpha = 1 - 2 * wN; o2.drawImage(LO, 0, 0); if (wN > .005){ o2.globalAlpha = wN; o2.drawImage(LO, 0, -SUB); o2.drawImage(LO, 0, SUB); } o2.globalCompositeOperation = 'source-over'; o2.globalAlpha = 1;
+        const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(L2, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
       const MINH = 16, hb = ph * B / (hi - lo);   // 한 칸(구간)의 화면 높이
