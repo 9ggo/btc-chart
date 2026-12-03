@@ -236,6 +236,7 @@ header .liqgrp label.chip{border-top-right-radius:0;border-bottom-right-radius:0
 header .liqgrp .spdrop{position:relative;box-sizing:border-box;width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--btn);color:var(--ink);cursor:pointer}
 header .liqgrp .spdrop select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}   /* 꺾쇠만 보이고, 누르면 퍼짐 수치 목록 */
 header .liqgrp:has(#liqOn:not(:checked)) .spdrop{opacity:.45;pointer-events:none;cursor:default}
+header .liqgrp:has(#liqOn:checked) .spdrop{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:inset 1px 0 0 color-mix(in srgb,var(--bg) 28%,transparent)}   /* 켜져 있으면 꺾쇠도 칩과 같은 색 + 사이에 옅은 구분선 */
 #bucket{font-size:11px}
 #durBox{margin-left:6px;cursor:default}   /* 봉 선택칸과 다른 라벨 사이만큼 떨어진 '기간 15시간' (라벨 flex 간격 4px + 6px) */
 #durLbl::before{content:'\00a0'}   /* 라벨의 flex 간격(4px)을 지우고 같은 글꼴의 띄어쓰기 한 칸 → 선택칸~≈ 간격 = ≈~숫자 간격 */
