@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<title>Trade Journal · OKX</title>
+<script>
+// 매매일지: 오라클 서버의 journal-collector.js에서 OKX 선물 포지션 기록을 받아 정리
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+document.documentElement.lang = LANG;
+function LL(ko, en){ return LANG === 'ko' ? ko : en; }
+</script>
+<style>
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;overflow-x:hidden}
+header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+header b{font-size:14px;margin-right:4px}
+header .sp{flex:1}
+a{color:inherit}
+button,select,input{height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 9px;font:inherit;font-size:12px;font-weight:600;letter-spacing:inherit}
+button{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input{background:var(--bg);width:100%;font-weight:500}
+.seg{display:inline-flex;gap:4px}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim)}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.live i{background:var(--up);box-shadow:0 0 0 3px color-mix(in srgb,var(--up) 25%,transparent)}
+.st.bad i{background:var(--dn)}
+main{max-width:1180px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--dim);display:flex;align-items:center;gap:8px}
+.card h3 small{font-weight:600;font-size:11.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.kpi .k{font-size:11.5px;color:var(--dim);font-weight:600}
+.kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.kpi .s{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:1px}
+.pos{color:var(--up)} .neg{color:var(--dn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+canvas{display:block;width:100%;height:220px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12.5px}
+th,td{padding:6px 8px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+th{font-size:11.5px;color:var(--dim);font-weight:700;border-top:0;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+.tw{overflow-x:auto}
+.tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;border:1px solid var(--line)}
+.tag.long{color:var(--up);border-color:color-mix(in srgb,var(--up) 50%,transparent)}
+.tag.short{color:var(--dn);border-color:color-mix(in srgb,var(--dn) 50%,transparent)}
+.tag.warn{background:var(--dn);color:#fff;border-color:var(--dn)}
+.tag.part{color:var(--dim)}
+.empty{padding:20px;text-align:center;color:var(--dim)}
+.more{margin:10px auto 0;display:block}
+#setBg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:12px}
+#setBg[hidden]{display:none}
+#setBox{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#setBox label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--dim)}
+#setBox .row{display:flex;gap:8px;justify-content:flex-end}
+#setBox p{margin:0;font-size:11.5px;color:var(--dim);line-height:1.55}
+#err{color:var(--dn);font-size:12px;font-weight:600}
+.note{font-size:11.5px;color:var(--dim);line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <b id="ttl"></b>
+  <a id="back" href="index.html" style="font-size:12px"></a>
+  <span class="st" id="st"><i></i><span></span></span>
+  <span class="sp"></span>
+  <span class="seg" id="range"></span>
+  <select id="inst"></select>
+  <button id="langBtn"></button>
+  <button id="themeBtn"></button>
+  <button id="setBtn"></button>
+</header>
+<main>
+  <section class="card" id="openCard"><h3 id="openTtl"></h3><div id="openBody"></div></section>
+  <section class="card"><div class="kpis" id="kpis"></div></section>
+  <div class="grid2">
+    <section class="card"><h3 id="cumTtl"></h3><canvas id="cum"></canvas></section>
+    <section class="card"><h3 id="dayTtl"></h3><canvas id="day"></canvas></section>
+  </div>
+  <div class="grid2">
+    <section class="card"><h3 id="sideTtl"></h3><div class="tw" id="side"></div></section>
+    <section class="card"><h3 id="hourTtl"></h3><canvas id="hour" style="height:180px"></canvas></section>
+  </div>
+  <section class="card"><h3 id="tradeTtl"></h3><div class="tw" id="trades"></div></section>
+  <p class="note" id="foot"></p>
+</main>
+<div id="setBg" hidden><div id="setBox">
+  <b id="setTtl" style="font-size:14px"></b>
+  <label><span id="urlLbl"></span><input id="urlIn" placeholder="https://myname.duckdns.org" autocomplete="off" spellcheck="false"></label>
+  <label><span id="tokLbl"></span><input id="tokIn" type="password" autocomplete="off"></label>
+  <p id="setHelp"></p>
+  <span id="err"></span>
+  <div class="row"><button id="demoBtn"></button><span style="flex:1"></span><button id="cancelBtn"></button><button id="saveBtn" aria-pressed="true"></button></div>
+</div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
+                set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+let CFG = store.get('btcJournal', {});        // { url, token }
+let RANGE = store.get('btcJournalRange', '30');
+let INST = store.get('btcJournalInst', 'all');
+let DATA = null, DEMO = /[?&]demo\b/.test(location.search), SHOWN = 50, timer = null, lastOk = 0;
+
+// ---------- 문구 ----------
+$('ttl').textContent = LL('매매일지', 'Trade Journal');
+$('back').textContent = LL('← 차트', '← Chart');
+$('openTtl').textContent = LL('열린 포지션', 'Open positions');
+$('cumTtl').textContent = LL('누적 실현손익', 'Cumulative realized PnL');
+$('dayTtl').textContent = LL('일별 실현손익 (한국 시각 기준)', 'Daily realized PnL (KST days)');
+$('sideTtl').textContent = LL('롱·숏 / 종목별', 'Long · Short / by instrument');
+$('hourTtl').textContent = LL('진입 시각별 손익 (한국 시각)', 'PnL by entry hour (KST)');
+$('tradeTtl').textContent = LL('거래 기록', 'Trades');
+$('setBtn').textContent = LL('연결', 'Connect');
+$('setTtl').textContent = LL('수집기 연결', 'Connect collector');
+$('urlLbl').textContent = LL('서버 주소', 'Server URL');
+$('tokLbl').textContent = LL('보기 비밀번호 (VIEW_TOKEN)', 'View password (VIEW_TOKEN)');
+$('setHelp').textContent = LL('오라클 서버의 journal.env에 넣은 VIEW_TOKEN이에요. 이 기기 브라우저에만 저장돼요. OKX API 키는 여기 넣지 마세요.',
+  'The VIEW_TOKEN from journal.env on your server. Saved in this browser only. Never put your OKX API key here.');
+$('demoBtn').textContent = LL('예시 데이터 보기', 'Try demo data');
+$('cancelBtn').textContent = LL('닫기', 'Close');
+$('saveBtn').textContent = LL('연결', 'Connect');
+$('langBtn').textContent = LANG === 'ko' ? 'EN' : '한국어';
+$('foot').textContent = LL('실현손익 = 가격 손익 + 수수료 + 펀딩비 + 강제청산 수수료 (OKX 포지션 기록 값 그대로). OKX는 최근 3개월치만 주므로 그 이전은 수집기를 켠 뒤부터 쌓여요. 손익비 = 평균 이익 ÷ 평균 손실, PF = 총이익 ÷ 총손실, 최대 낙폭은 누적 실현손익 곡선 기준이에요.',
+  'Realized PnL = price PnL + fees + funding + liquidation penalty (straight from OKX position history). OKX only returns the last 3 months; older history builds up from when the collector started. Payoff = avg win ÷ avg loss, PF = gross profit ÷ gross loss, max drawdown is on the cumulative realized curve.');
+function themeLbl(){ $('themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? LL('라이트', 'Light') : LL('다크', 'Dark'); }
+themeLbl();
+$('langBtn').onclick = () => { try { localStorage.setItem('btcLang', LANG === 'ko' ? 'en' : 'ko'); } catch (e){} location.reload(); };
+$('themeBtn').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('btcTheme', d); } catch (e){} themeLbl(); draw(); };
+
+const RANGES = [['1', LL('오늘', 'Today')], ['7', LL('7일', '7D')], ['30', LL('30일', '30D')], ['90', LL('90일', '90D')], ['all', LL('전체', 'All')]];
+for (const [k, n] of RANGES) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => { RANGE = k; store.set('btcJournalRange', k); SHOWN = 50; draw(); }; $('range').append(b); }
+
+// ---------- 숫자 모양 ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn = (v, d = 2) => (v > 0 ? '+' : '') + fmt(v, d);
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const px = v => v >= 1000 ? fmt(v, 1) : v >= 1 ? fmt(v, 2) : fmt(v, 5);
+const KST = 9 * 3600e3;
+const kday = t => Math.floor((t + KST) / 864e5);                 // 한국 시각 날짜 번호
+const dstr = t => { const d = new Date(t + KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+function dur(ms){ const m = Math.round(ms / 60e3); if (m < 60) return m + LL('분', 'm'); const h = m / 60; if (h < 48) return (h < 10 ? h.toFixed(1) : Math.round(h)) + LL('시간', 'h'); return (h / 24).toFixed(1) + LL('일', 'd'); }
+
+// ---------- 데이터 받기 ----------
+async function load(){
+  if (DEMO) { DATA = DATA || demo(); DATA.open.forEach(o => { o.mark *= 1 + (Math.random() - .5) * 4e-4; o.upl = (o.mark - o.avg) * o.base * (o.dir === 'long' ? 1 : -1); }); status('live', LL('예시 데이터', 'Demo data')); draw(); return; }
+  if (!CFG.url || !CFG.token) { status('', LL('연결 안 됨', 'Not connected')); draw(); return; }
+  try {
+    const r = await fetch(CFG.url.replace(/\/+$/, '') + '/journal', { headers: { Authorization: 'Bearer ' + CFG.token }, cache: 'no-store' });
+    if (r.status === 401) throw new Error(LL('비밀번호가 맞지 않아요', 'Wrong password'));
+    if (r.status === 429) throw new Error(LL('비밀번호를 여러 번 틀려 15분 동안 막혔어요', 'Too many wrong attempts, locked for 15 min'));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    DATA = await r.json(); lastOk = Date.now();
+    const c = DATA.connected || {};
+    status(c.ws ? 'live' : 'bad', c.ws ? LL('실시간', 'Live') : LL('수집기가 OKX와 끊김', 'Collector offline from OKX'));
+    draw();
+    return true;
+  } catch (e) {
+    status('bad', e.message.includes('Failed to fetch') || e.name === 'TypeError' ? LL('서버에 연결할 수 없어요', 'Cannot reach server') : e.message);
+    if (!DATA) draw();
+    return e.message;
+  }
+}
+function status(kind, txt){ const s = $('st'); s.className = 'st ' + kind; s.lastChild.textContent = txt; }
+function loop(){ clearTimeout(timer); load().finally(() => { timer = setTimeout(loop, document.hidden ? 30e3 : 5e3); }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
+
+// ---------- 계산 ----------
+function stats(rows){
+  const n = rows.length, wins = rows.filter(r => r.real > 0), loss = rows.filter(r => r.real < 0);
+  const sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
+  const gp = sum(wins, r => r.real), gl = -sum(loss, r => r.real);
+  let cum = 0, peak = 0, mdd = 0;
+  for (const r of rows) { cum += r.real; peak = Math.max(peak, cum); mdd = Math.max(mdd, peak - cum); }
+  let streak = 0, maxL = 0;
+  for (const r of rows) { streak = r.real < 0 ? streak + 1 : 0; maxL = Math.max(maxL, streak); }
+  return { n, w: wins.length, l: loss.length, net: sum(rows, r => r.real), gross: sum(rows, r => r.pnl), fee: sum(rows, r => r.fee), fund: sum(rows, r => r.funding), liq: sum(rows, r => r.liq),
+    gp, gl, pf: gl ? gp / gl : (gp ? Infinity : 0), aw: wins.length ? gp / wins.length : 0, al: loss.length ? gl / loss.length : 0,
+    best: n ? Math.max(...rows.map(r => r.real)) : 0, worst: n ? Math.min(...rows.map(r => r.real)) : 0,
+    hold: n ? sum(rows, r => r.t1 - r.t0) / n : 0, mdd, maxL, liqN: rows.filter(r => r.type === 3 || r.type === 4 || r.type === 5).length,
+    vol: sum(rows, r => r.base * (r.open + r.close) / 2) };
+}
+function filtered(){
+  if (!DATA) return [];
+  const since = RANGE === 'all' ? 0 : RANGE === '1' ? (kday(Date.now()) * 864e5 - KST) : Date.now() - +RANGE * 864e5;
+  return DATA.closed.filter(r => r.t1 >= since && (INST === 'all' || r.inst === INST) && (!r.ccy || r.ccy === 'USDT' || r.ccy === 'USDC' || r.ccy === 'USD'));
+}
+
+// ---------- 그리기 ----------
+function draw(){
+  for (const b of $('range').children) b.setAttribute('aria-pressed', b.dataset.k === RANGE);
+  const insts = DATA ? [...new Set(DATA.closed.map(r => r.inst))].sort() : [];
+  if (INST !== 'all' && DATA && !insts.includes(INST)) INST = 'all';
+  $('inst').innerHTML = `<option value="all">${LL('모든 종목', 'All instruments')}</option>` + insts.map(i => `<option${i === INST ? ' selected' : ''}>${i}</option>`).join('');
+  $('inst').onchange = e => { INST = e.target.value; store.set('btcJournalInst', INST); SHOWN = 50; draw(); };
+  drawOpen();
+  const rows = filtered(), s = stats(rows);
+  if (!DATA) { $('kpis').innerHTML = `<div class="empty" style="grid-column:1/-1">${LL('오른쪽 위 \'연결\'에서 수집기 주소와 비밀번호를 넣어 주세요.', 'Press “Connect” (top right) and enter your collector URL and password.')}</div>`; }
+  else drawKpis(s);
+  drawCum(rows); drawDay(rows); drawSide(rows); drawHour(rows); drawTrades(rows);
+}
+function drawOpen(){
+  const o = DATA ? DATA.open : [];
+  $('openCard').hidden = !o.length;
+  if (!o.length) return;
+  const tot = o.reduce((s, p) => s + p.upl, 0);
+  $('openTtl').innerHTML = `${LL('열린 포지션', 'Open positions')} <small class="${cls(tot)}">${LL('미실현', 'Unrealized')} ${sgn(tot)} USDT</small>`;
+  $('openBody').innerHTML = `<div class="tw"><table><tr><th>${LL('종목', 'Instrument')}</th><th class="l">${LL('방향', 'Side')}</th><th>${LL('수량', 'Size')}</th><th>${LL('평균가', 'Entry')}</th><th>${LL('현재가', 'Mark')}</th><th>${LL('청산가', 'Liq.')}</th><th>${LL('미실현손익', 'uPnL')}</th><th>ROE</th><th>${LL('보유', 'Held')}</th></tr>` +
+    o.map(p => `<tr><td>${p.inst}</td><td class="l"><span class="tag ${p.dir}">${p.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${p.lev}x</span></td><td>${fmt(p.base, 4)}</td><td>${px(p.avg)}</td><td>${px(p.mark)}</td><td>${p.liqPx ? px(p.liqPx) : '—'}</td><td class="${cls(p.upl)}">${sgn(p.upl)}</td><td class="${cls(p.uplRatio)}">${sgn(p.uplRatio * 100, 1)}%</td><td>${p.t0 ? dur(Date.now() - p.t0) : '—'}</td></tr>`).join('') + '</table></div>';
+}
+function kpi(k, v, s, c){ return `<div class="kpi"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
+function drawKpis(s){
+  const wr = s.w + s.l ? s.w / (s.w + s.l) * 100 : 0, exp = s.n ? s.net / s.n : 0;
+  $('kpis').innerHTML =
+    kpi(LL('순 실현손익', 'Net realized PnL'), sgn(s.net), `${LL('가격 손익', 'Price PnL')} ${sgn(s.gross)}`, cls(s.net)) +
+    kpi(LL('승률', 'Win rate'), s.n ? wr.toFixed(1) + '%' : '—', `${s.w}${LL('승', 'W')} ${s.l}${LL('패', 'L')} · ${s.n}${LL('건', ' trades')}`) +
+    kpi(LL('손익비', 'Payoff ratio'), s.al ? (s.aw / s.al).toFixed(2) : '—', `${LL('평균', 'Avg')} +${fmt(s.aw)} / −${fmt(s.al)}`) +
+    kpi('Profit factor', s.pf === Infinity ? '∞' : s.n ? s.pf.toFixed(2) : '—', `${LL('총이익', 'Gross')} +${fmt(s.gp)} / −${fmt(s.gl)}`) +
+    kpi(LL('거래당 기대값', 'Expectancy / trade'), s.n ? sgn(exp) : '—', `${LL('최고', 'Best')} ${sgn(s.best)} · ${LL('최악', 'Worst')} ${sgn(s.worst)}`, cls(exp)) +
+    kpi(LL('최대 낙폭', 'Max drawdown'), s.mdd ? '−' + fmt(s.mdd) : '0.00', `${LL('최대 연속 손실', 'Max losing streak')} ${s.maxL}`, s.mdd ? 'neg' : '') +
+    kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)}`, cls(s.fee)) +
+    kpi(LL('펀딩비', 'Funding'), sgn(s.fund), s.liq ? `${LL('강제청산 수수료', 'Liq. penalty')} ${sgn(s.liq)}` : '', cls(s.fund)) +
+    kpi(LL('평균 보유', 'Avg hold'), s.n ? dur(s.hold) : '—', s.liqN ? `<span class="neg">${LL('강제청산·ADL', 'Liquidations/ADL')} ${s.liqN}</span>` : '');
+}
+function canvasCtx(cv){
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = `600 10.5px Satoshi, NanumSquareNeo, sans-serif`; g.textBaseline = 'middle';
+  return [g, r.width, r.height];
+}
+function niceTicks(lo, hi, n){
+  const span = hi - lo || 1, st = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / st;
+  const step = st * (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1), out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function axes(g, W, H, lo, hi, L, R, T, B){
+  const y = v => T + (hi - v) / (hi - lo || 1) * (H - T - B);
+  g.strokeStyle = css('--line'); g.fillStyle = css('--dim'); g.lineWidth = 1; g.textAlign = 'right';
+  for (const v of niceTicks(lo, hi, 4)) { const yy = Math.round(y(v)) + .5; g.globalAlpha = v === 0 ? 1 : .45; g.beginPath(); g.moveTo(L, yy); g.lineTo(W - R, yy); g.stroke(); g.globalAlpha = 1; g.fillText(Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 1e4 ? 0 : 1) + 'k' : String(v), L - 6, yy); }
+  return y;
+}
+function emptyChart(cv){ const [g, W, H] = canvasCtx(cv); g.fillStyle = css('--dim'); g.textAlign = 'center'; g.fillText(LL('기록 없음', 'No trades'), W / 2, H / 2); }
+function drawCum(rows){
+  const cv = $('cum'); if (!rows.length) return emptyChart(cv);
+  const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
+  const pts = [[rows[0].t0 || rows[0].t1, 0]]; let c = 0;
+  for (const r of rows) { c += r.real; pts.push([r.t1, c]); }
+  const lo = Math.min(0, ...pts.map(p => p[1])), hi = Math.max(0, ...pts.map(p => p[1]));
+  const pad = (hi - lo) * .08 || 1, y = axes(g, W, H, lo - pad, hi + pad, L, R, T, B);
+  const x = i => L + i / (pts.length - 1) * (W - L - R);   // 거래 순서대로 같은 간격 (시간 간격 무시)
+  const up = css('--up'), dn = css('--dn'), z = y(0);
+  const grad = g.createLinearGradient(0, T, 0, H - B), f = Math.min(1, Math.max(0, (z - T) / (H - T - B)));
+  grad.addColorStop(0, up); grad.addColorStop(f, up); grad.addColorStop(f, dn); grad.addColorStop(1, dn);
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x(i), y(p[1])) : g.moveTo(x(i), y(p[1])));
+  g.lineTo(x(pts.length - 1), z); g.lineTo(x(0), z); g.closePath(); g.globalAlpha = .14; g.fillStyle = grad; g.fill(); g.globalAlpha = 1;
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(x(i), y(p[1])) : g.moveTo(x(i), y(p[1])));
+  g.strokeStyle = grad; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
+  g.fillStyle = css('--dim'); g.textAlign = 'left'; g.fillText(dstr(pts[0][0]).split(' ')[0], L, H - 8);
+  g.textAlign = 'right'; g.fillText(dstr(pts[pts.length - 1][0]).split(' ')[0] + ` · ${rows.length}${LL('건', ' trades')}`, W - R, H - 8);
+}
+function drawDay(rows){
+  const cv = $('day'); if (!rows.length) return emptyChart(cv);
+  const m = new Map(); for (const r of rows) { const d = kday(r.t1); m.set(d, (m.get(d) || 0) + r.real); }
+  const d0 = Math.min(...m.keys()), d1 = Math.max(kday(Date.now()), ...m.keys()), days = [];
+  for (let d = Math.max(d0, d1 - 119); d <= d1; d++) days.push([d, m.get(d) || 0]);
+  const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
+  const lo = Math.min(0, ...days.map(v => v[1])), hi = Math.max(0, ...days.map(v => v[1])), pad = (hi - lo) * .08 || 1;
+  const y = axes(g, W, H, lo - pad, hi + pad, L, R, T, B), slot = (W - L - R) / days.length, bw = Math.max(1, Math.min(18, slot * .7));
+  days.forEach(([d, v], i) => { if (!v) return; const xx = L + slot * (i + .5), a = y(Math.max(v, 0)), b = y(Math.min(v, 0)); g.fillStyle = css(v > 0 ? '--up' : '--dn'); g.fillRect(xx - bw / 2, a, bw, Math.max(1, b - a)); });
+  const lbl = d => { const t = new Date(d * 864e5); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`; };
+  g.fillStyle = css('--dim'); g.textAlign = 'left'; g.fillText(lbl(days[0][0]), L, H - 8); g.textAlign = 'right'; g.fillText(lbl(days[days.length - 1][0]), W - R, H - 8);
+  const pd = days.filter(v => v[1]).length, pw = days.filter(v => v[1] > 0).length;
+  g.textAlign = 'center'; g.fillText(`${LL('수익일', 'Green days')} ${pw}/${pd}`, (L + W - R) / 2, H - 8);
+}
+function drawSide(rows){
+  if (!rows.length) { $('side').innerHTML = `<div class="empty">${LL('기록 없음', 'No trades')}</div>`; return; }
+  const groups = [[LL('롱', 'Long'), rows.filter(r => r.dir === 'long'), 'long'], [LL('숏', 'Short'), rows.filter(r => r.dir === 'short'), 'short']];
+  const insts = [...new Set(rows.map(r => r.inst))];
+  if (insts.length > 1) for (const i of insts) groups.push([i, rows.filter(r => r.inst === i), '']);
+  $('side').innerHTML = `<table><tr><th class="l"></th><th>${LL('건수', 'Trades')}</th><th>${LL('승률', 'Win')}</th><th>${LL('손익비', 'Payoff')}</th><th>PF</th><th>${LL('순손익', 'Net')}</th></tr>` +
+    groups.filter(g => g[1].length).map(([n, a, t]) => { const s = stats(a); return `<tr><td class="l">${t ? `<span class="tag ${t}">${n}</span>` : n}</td><td>${s.n}</td><td>${(s.w / Math.max(1, s.w + s.l) * 100).toFixed(0)}%</td><td>${s.al ? (s.aw / s.al).toFixed(2) : '—'}</td><td>${s.pf === Infinity ? '∞' : s.pf.toFixed(2)}</td><td class="${cls(s.net)}">${sgn(s.net)}</td></tr>`; }).join('') + '</table>';
+}
+function drawHour(rows){
+  const cv = $('hour'); if (!rows.length) return emptyChart(cv);
+  const h = new Array(24).fill(0), c = new Array(24).fill(0);
+  for (const r of rows) { const k = new Date((r.t0 || r.t1) + KST).getUTCHours(); h[k] += r.real; c[k]++; }
+  const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
+  const lo = Math.min(0, ...h), hi = Math.max(0, ...h), pad = (hi - lo) * .08 || 1;
+  const y = axes(g, W, H, lo - pad, hi + pad, L, R, T, B), slot = (W - L - R) / 24, bw = slot * .66;
+  g.textAlign = 'center';
+  h.forEach((v, i) => { const xx = L + slot * (i + .5); if (v) { const a = y(Math.max(v, 0)), b = y(Math.min(v, 0)); g.fillStyle = css(v > 0 ? '--up' : '--dn'); g.globalAlpha = c[i] < 3 ? .45 : 1; g.fillRect(xx - bw / 2, a, bw, Math.max(1, b - a)); g.globalAlpha = 1; }
+    if (i % 3 === 0) { g.fillStyle = css('--dim'); g.fillText(i, xx, H - 8); } });
+}
+function drawTrades(rows){
+  if (!rows.length) { $('trades').innerHTML = `<div class="empty">${DATA ? LL('이 기간에는 거래가 없어요', 'No trades in this period') : '—'}</div>`; return; }
+  const list = rows.slice().reverse(), shown = list.slice(0, SHOWN);
+  const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
+  $('trades').innerHTML = `<table><tr><th>${LL('청산 시각', 'Closed')}</th><th class="l">${LL('종목', 'Instrument')}</th><th class="l">${LL('방향', 'Side')}</th><th>${LL('수량', 'Size')}</th><th>${LL('진입', 'Entry')}</th><th>${LL('청산', 'Exit')}</th><th>${LL('가격 손익', 'Price PnL')}</th><th>${LL('수수료', 'Fee')}</th><th>${LL('펀딩', 'Funding')}</th><th>${LL('실현손익', 'Realized')}</th><th>${LL('수익률', 'ROE')}</th><th>${LL('보유', 'Held')}</th></tr>` +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}">${TYPE[r.type]}</span>` : ''}</td><td>${fmt(r.base, 4)}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
+    (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
+  if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(draw, 120); });
+
+// ---------- 연결 창 ----------
+function openSet(){ $('urlIn').value = CFG.url || ''; $('tokIn').value = CFG.token || ''; $('err').textContent = ''; $('setBg').hidden = false; $('urlIn').focus(); }
+$('setBtn').onclick = openSet;
+$('cancelBtn').onclick = () => { $('setBg').hidden = true; };
+$('setBg').onclick = e => { if (e.target === $('setBg')) $('setBg').hidden = true; };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('setBg').hidden = true; });
+$('demoBtn').onclick = () => { DEMO = true; DATA = null; $('setBg').hidden = true; loop(); };
+$('saveBtn').onclick = async () => {
+  let url = $('urlIn').value.trim(); const token = $('tokIn').value.trim();
+  if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+  if (!url || !token) { $('err').textContent = LL('주소와 비밀번호를 모두 넣어 주세요', 'Enter both URL and password'); return; }
+  const prev = CFG; CFG = { url, token }; DEMO = false; DATA = null;
+  $('err').textContent = LL('확인 중…', 'Checking…');
+  const ok = await load();
+  if (ok === true) { store.set('btcJournal', CFG); $('setBg').hidden = true; loop(); }
+  else { $('err').textContent = ok; CFG = prev; }
+};
+
+// ---------- 예시 데이터 (?demo) ----------
+function demo(){
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const closed = [], now = Date.now(); let p = 88000, t = now - 80 * 864e5;
+  while (t < now - 3600e3) {
+    t += (2 + rnd() * 30) * 3600e3; if (t > now - 3600e3) break;
+    const dir = rnd() < .6 ? 'long' : 'short', lev = 10, base = +(0.02 + rnd() * 0.15).toFixed(2), hold = (0.3 + rnd() * 20) * 3600e3;
+    const move = (rnd() - .45) * 0.02 * (dir === 'long' ? 1 : -1), open = p, close = p * (1 + move);
+    p = close * (1 + (rnd() - .5) * 0.01);
+    const pnl = (close - open) * base * (dir === 'long' ? 1 : -1), fee = -(open + close) * base * 0.0005, funding = -base * open * 0.0001 * Math.floor(hold / 288e5);
+    const type = rnd() < .03 ? 3 : 2;
+    closed.push({ id: 'd' + t, inst: rnd() < .85 ? 'BTC-USDT-SWAP' : 'ETH-USDT-SWAP', dir, lev, type, open, close, base, qty: base * 100, pnl, fee, funding, liq: type === 3 ? -base * open * 0.003 : 0,
+      real: pnl + fee + funding + (type === 3 ? -base * open * 0.003 : 0), ratio: pnl / (open * base / lev), ccy: 'USDT', t0: t - hold, t1: t });
+  }
+  return { closed, open: [{ inst: 'BTC-USDT-SWAP', dir: 'long', lev: 10, base: 0.08, avg: p * 0.996, mark: p, liqPx: p * 0.9, upl: p * 0.004 * 0.08, uplRatio: 0.04, t0: now - 5 * 3600e3 }], equity: [], connected: { ws: true } };
+}
+
+if (!DEMO && (!CFG.url || !CFG.token)) openSet();
+loop();
+</script>
+</body>
+</html>
