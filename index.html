@@ -74,7 +74,8 @@ html{overflow-x:hidden}
 #ctxIcons button{display:flex;align-items:center;justify-content:center;width:auto;flex:1;padding:6px 10px}
 #ctxIcons button svg{display:block}
 #ctxIcons button[hidden]{display:none}
-#ctxDelSel{color:#d04040}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
+#ctxDelSel{color:#d04040}
+#ctxAlert svg{vertical-align:-3px;margin-right:7px}   /* 위의 display:block이 hidden 속성을 덮어쓰지 않게 */
 header .ref{padding:2px 9px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
 header .ref:hover{background:var(--btn2)}
 /* 레퍼럴 링크 두 개를 같은 자리에 겹쳐 두고 5초마다 짧게 페이드로 교체 */
@@ -333,7 +334,7 @@ html.cellf .prof{display:none}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -1342,7 +1343,7 @@ function render(){
   if (alerts && alerts.length && aFs){
     ctx.font = aFont; const yp0 = y(P), pb0 = yp0 - 9, pb1 = yp0 + (ST.timer ? 25 : 9);
     const arr = alerts.map(a => ({ p:a.p, y:y(a.p) })).filter(q => q.y > top - 9 && q.y < bot + 9);
-    for (const q of arr){ q.txt = '\u{1F514} ' + q.p.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }); q.tw = tabW(q.txt); if (q.y + 9 > pb0 && q.y - 9 < pb1) q.y = q.p >= P ? pb0 - 10 : pb1 + 10; }
+    for (const q of arr){ q.txt = q.p.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }); q.iw = Math.round(aFs * 1.15); q.nw = tabW(q.txt); q.tw = q.nw + 3 + q.iw;   /* 종은 이모지 대신 메뉴 아이콘과 같은 선 모양 */ if (q.y + 9 > pb0 && q.y - 9 < pb1) q.y = q.p >= P ? pb0 - 10 : pb1 + 10; }
     const up = arr.filter(q => q.p >= P).sort((a, b) => b.y - a.y), dn = arr.filter(q => q.p < P).sort((a, b) => a.y - b.y);   // 현재가에서 먼 쪽으로 밀어 냄
     for (let i = 1; i < up.length; i++) if (up[i - 1].y - up[i].y < 19) up[i].y = up[i - 1].y - 19;
     for (let i = 1; i < dn.length; i++) if (dn[i].y - dn[i - 1].y < 19) dn[i].y = dn[i - 1].y + 19;
@@ -1883,7 +1884,8 @@ function render(){
           const tg = alertTags.find(q => q.p === h.p), xe = tg ? cw - 4 - tg.tw - 4 : cw;   /* 점선은 종 아이콘 바로 앞까지 (가격표를 숨긴 줌아웃 상태면 끝까지) */
           ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xe, yy); ctx.stroke(); ctx.setLineDash([]);
           if (!tg) continue;
-          L.push(() => { ctx.font = aFont; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y); });   /* 배경 없이 주황 글씨만 */
+          L.push(() => { ctx.font = aFont; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y);
+            const k = tg.iw / 16; ctx.save(); ctx.translate(cw - 4 - tg.nw - 3 - tg.iw, tg.y - tg.iw / 2); ctx.scale(k, k); ctx.strokeStyle = `rgb(${h.col})`; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round'; if (BELL_P) ctx.stroke(BELL_P); ctx.restore(); });   /* 배경 없이 주황 글씨 + 종 */
           continue;
         }
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
@@ -3704,6 +3706,9 @@ const ICON_NOW = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="t
 const ICON_RESET = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M1.6 2.6l1.9 3.9 3.8-1.9z" fill="currentColor"/></svg>';
 const ICON_EYE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
 const ICON_EYEOFF = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg>';
+const BELL_D = 'M4 11.2V7.3a4 4 0 0 1 8 0v3.9l1.3 1.5H2.7z M6.4 14.2a1.7 1.7 0 0 0 3.2 0';   // 종 모양 (선 아이콘, 다른 아이콘과 같은 16px·1.5 굵기). 차트 가격표도 같은 모양을 Path2D로 그림
+const ICON_BELL = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + BELL_D + '"/></svg>';
+const ICON_BELLOFF = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + BELL_D + ' M2.5 2.5l11 11"/></svg>';
 const ICON_TRASH = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9M6.7 7v4.5M9.3 7v4.5"/></svg>';
 const ICON_LOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 const ICON_UNLOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
@@ -3711,7 +3716,8 @@ const ICON_UNLOCK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden
 const menu = $('ctx'), hideMenu = () => { menu.hidden = true; };
 // ---------- 가격 알림 ----------
 // 우클릭한 가격에 알림. 만들 때 현재가보다 위면 그 가격 이상, 아래면 이하가 되는 순간 초인종 소리 + 알림 후 지움. 분할 칸 모두 같은 목록(btcAlerts, 공통 키)
-var alerts = [], alertVol = 60, audioCtx = null;
+var alerts = [], alertVol = 60, audioCtx = null, BELL_P = null;
+try { BELL_P = new Path2D(BELL_D); } catch (e){}
 try { const a = JSON.parse(localStorage.getItem('btcAlerts') || '[]'); if (Array.isArray(a)) alerts = a.filter(q => q && isFinite(q.p)); } catch (e){}
 { const v = parseInt(store.get('btcAlertVol'), 10); if (v >= 0 && v <= 100) alertVol = v; }
 const saveAlerts = () => { try { localStorage.setItem('btcAlerts', JSON.stringify(alerts)); } catch (e){} };
@@ -3739,11 +3745,11 @@ function checkAlerts(p){
   const mine = hit.filter(a => cur.some(q => q.id === a.id)), ids = new Set(hit.map(a => a.id));
   alerts = cur.filter(q => !ids.has(q.id)); saveAlerts(); dirty = true;
   if (!mine.length) return;
-  dingDong(); toast('\u{1F514} ' + LL(`${mine.map(a => fmtA(a.p)).join(', ')} 도달`, `Price hit ${mine.map(a => fmtA(a.p)).join(', ')}`));
+  dingDong(); toast(LL(`가격 알림: ${mine.map(a => fmtA(a.p)).join(', ')} 도달`, `Price alert: ${mine.map(a => fmtA(a.p)).join(', ')} hit`));
 }
 window.addEventListener('storage', e => { if (e.key && /(^|:)btcAlerts$/.test(e.key)){ try { const a = JSON.parse(e.newValue || '[]'); alerts = Array.isArray(a) ? a : []; } catch (er){ alerts = []; } dirty = true; } });   // 다른 칸·탭에서 바꾸면 따라감
 let ctxAlertAct = null;
-$('ctxAlert').addEventListener('click', () => { hideMenu(); if (ctxAlertAct) ctxAlertAct(); ctxAlertAct = null; dirty = true; });
+for (const id of ['ctxAlert', 'ctxBell']) $(id).addEventListener('click', () => { hideMenu(); if (ctxAlertAct) ctxAlertAct(); ctxAlertAct = null; dirty = true; });
 $('indBody').addEventListener('input', e => { if (e.target.id !== 'alertVol') return; alertVol = +e.target.value; store.set('btcAlertVol', String(alertVol)); const n = $('alertVolN'); if (n) n.textContent = alertVol; });
 $('indBody').addEventListener('click', e => { if (e.target.closest('#alertTest')) dingDong(); });
 cv.addEventListener('contextmenu', e => {
@@ -3752,11 +3758,14 @@ cv.addEventListener('contextmenu', e => {
   { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, h = inMain ? drawHit(q.x, q.y, true, true) : null; drawSel = h || null; redraw(); }   // 작도 위에서 우클릭하면 그것을 선택(잠긴 것도), 빈 곳이면 선택 해제 → 잠금·선택 지우기 메뉴 숨김
   $('ctxLock').hidden = !drawSel; $('ctxNow').hidden = $('ctxAuto').hidden = !!drawSel;   // 작도 위 우클릭: 잠금 아이콘을 맨 위에, 현재로·기본값 메뉴는 숨김
   if (drawSel){ const lk = !!drawSel.lock, lb = lk ? tr('작도 잠금 해제') : tr('작도 잠금'); $('ctxLock').innerHTML = lk ? ICON_UNLOCK : ICON_LOCK; $('ctxLock').title = lb; $('ctxLock').setAttribute('aria-label', lb); }
-  { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, b = $('ctxAlert'); ctxAlertAct = null; b.hidden = !inMain || !!drawSel;   /* 가격 알림: 알림선 근처(6px)면 지우기, 아니면 그 가격에 설정 */
-    if (!b.hidden){ const pp = viewHi - (q.y - viewTop) / viewPh * (viewHi - viewLo), Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, near = alerts.find(a => Math.abs(Yv(a.p) - q.y) <= 6);
-      if (near){ b.textContent = '\u{1F515} ' + LL(`${fmtA(near.p)} 알림 지우기`, `Remove alert at ${fmtA(near.p)}`); ctxAlertAct = () => { alerts = alerts.filter(a => a.id !== near.id); saveAlerts(); }; }
-      else { const ap = Math.round(pp * 10) / 10; b.textContent = '\u{1F514} ' + LL(`${fmtA(ap)} 알림 설정`, `Alert at ${fmtA(ap)}`);
-        ctxAlertAct = () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd' }); saveAlerts(); unlockAudio(); toast('\u{1F514} ' + LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } } }
+  { const q = posOf(e), inMain = q.x >= 0 && q.x <= viewCW && q.y >= viewTop && q.y <= viewTop + viewPh, b = $('ctxAlert'), bb = $('ctxBell'); ctxAlertAct = null;   /* 가격 알림: 빈 곳은 글자 메뉴, 작도 위는 휴지통 옆 종 아이콘. 알림선 근처(6px)면 지우기 */
+    b.hidden = !inMain || !!drawSel; bb.hidden = !inMain || !drawSel;
+    if (inMain){ const Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh, pp = drawSel && drawSel.k === 'hline' ? drawSel.pts[0].p : viewHi - (q.y - viewTop) / viewPh * (viewHi - viewLo), yq = Yv(pp), near = alerts.find(a => Math.abs(Yv(a.p) - yq) <= 6);   /* 수평선 작도면 그 선 가격, 아니면 우클릭한 가격 */
+      const ap = Math.round(pp * 10) / 10, lb = near ? LL(`${fmtA(near.p)} 알림 지우기`, `Remove alert at ${fmtA(near.p)}`) : LL(`${fmtA(ap)} 알림 설정`, `Alert at ${fmtA(ap)}`);
+      b.innerHTML = (near ? ICON_BELLOFF : ICON_BELL) + '<span></span>'; b.lastChild.textContent = lb;
+      bb.innerHTML = near ? ICON_BELLOFF : ICON_BELL; bb.title = lb; bb.setAttribute('aria-label', lb);
+      ctxAlertAct = near ? () => { alerts = alerts.filter(a => a.id !== near.id); saveAlerts(); }
+        : () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd' }); saveAlerts(); unlockAudio(); toast(LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } }
   $('ctxDelSel').hidden = !drawSel;   /* 잠긴 작도도 지우기 아이콘으로 바로 지울 수 있음 (모두 지우기는 없앰) */
   $('ctxHide').hidden = !(drawSel || (ST.drawHide && draws.length));   // 작도 숨기기는 작도 위에서 우클릭할 때만. 숨겨 둔 상태면 어디서든 '작도 보이기'
   { const ic = (id, svg, lb) => { const b = $(id); b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); };   // 숨기기·지우기도 글자 대신 아이콘 (이름은 마우스를 올리면)
