@@ -3067,9 +3067,8 @@ function zoomAt(ft, fp, cx, cy, sync){
   if (ft !== 1){
     const n0 = ST.nf || ST.n; setN(n0 * ft); const n1 = ST.nf;
     if (sync) fp = n1 / n0;   // 봉 개수가 한계(4~1500)에 걸리면 가격축도 같이 멈춰서 납작해지지 않게
-    const pw = viewPlotW, xr = Math.max(0, Math.min(pw, cx));
-    if (cx > pw || ST.xOff < 0) ST.xOff = ST.xOff + (pw - Math.min(cx, viewCW)) * (n0 - n1) / pw;   /* 최신 캔들 오른쪽 빈 공간에서 돌리거나, 이미 미래 쪽으로 옮겨 둔 상태면 어디서 돌려도 커서 아래 시각을 고정점으로 */
-    else ST.xOff = Math.max(0, ST.xOff + (pw - xr) * (n0 - n1) / pw);   /* 최신 캔들에 붙어 있거나 과거를 보는 중: 커서 기준, 단 축소해도 최신 캔들 오른쪽에 빈 공간을 만들지 않음 */   // 커서 아래 캔들이 제자리에 남도록 (오른쪽 빈 공간을 만든 상태면 그 비율 유지)
+    const pw = viewPlotW, xr = Math.max(0, Math.min(viewCW, cx));
+    ST.xOff = ST.xOff + (pw - xr) * (n0 - n1) / pw;   /* 언제나 커서 아래 시각이 제자리에 남게 (커서를 안 움직이고 확대했다 축소하면 정확히 같은 화면으로 돌아옴). 한계는 그릴 때: 양쪽 끝에 봉 4개 */   // 커서 아래 캔들이 제자리에 남도록 (오른쪽 빈 공간을 만든 상태면 그 비율 유지)
   }
   if (fp !== 1){
     ST.scaled = true;
