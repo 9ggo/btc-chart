@@ -208,7 +208,7 @@ footer{position:relative}
 @media (max-width:600px){.sheet{align-items:flex-end;padding:0}.sheet-box{width:100%;max-height:90vh;border-radius:14px 14px 0 0}}
 #toast{position:absolute;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 7px 7px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast[hidden]{display:none}
-#txtEd{position:absolute;z-index:6;box-sizing:border-box;min-height:22px;padding:3.5px 4.5px;font-weight:600;font-family:"Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.025em;color:var(--ink);background:var(--lbg,var(--bg));border:1.5px solid #2962ff;border-radius:4px;outline:none;resize:none;overflow:hidden;white-space:pre}
+#txtEd{position:absolute;z-index:6;box-sizing:border-box;min-height:22px;padding:3.5px 4.5px;font-weight:600;font-family:"Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.025em;color:var(--ink);background:transparent;border:1px dashed #2962ff;border-radius:0;outline:none;resize:none;overflow:hidden;white-space:pre}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 기본 위아래 화살표(흰 바탕)는 숨기고 바탕 없는 화살표를 따로 붙임 */
 .num{position:relative;display:inline-flex;align-items:center}
 .num input{padding-right:17px!important}
@@ -2068,8 +2068,7 @@ function render(){
         const F = Math.max(fs, 7) / 12, lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = `600 ${(12 * F).toFixed(1)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + 12 * F, bh = (lines.length * 16 + 8) * F;
         textRects.set(d, [a[0], a[1], bw, bh, F]);
-        ctx.globalAlpha = d.txt ? .92 : .6; ctx.fillStyle = T.lbg; ctx.fillRect(a[0], a[1], bw, bh); ctx.globalAlpha = 1;
-        ctx.strokeStyle = sel ? DC : T.line; ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(Math.round(a[0]) + .5, Math.round(a[1]) + .5, Math.round(bw), Math.round(bh));
+        if (sel){ ctx.strokeStyle = DC; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(Math.round(a[0]) + .5, Math.round(a[1]) + .5, Math.round(bw), Math.round(bh)); ctx.setLineDash([]); }   /* 배경·테두리 없이 글씨만. 선택했을 때만 점선 테두리로 표시 */
         ctx.fillStyle = d.txt ? T.ink : T.mute; lines.forEach((l, i) => ctx.fillText(l, a[0] + 6 * F, a[1] + (5 + i * 16) * F)); ctx.textBaseline = 'middle';
       }
       else if (d.k === 'trend') seg(a[0], a[1], b[0], b[1], DC, w);
