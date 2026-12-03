@@ -1725,6 +1725,7 @@ function render(){
       for (const g of groups){
         g.su = 0; for (let k = g.a; k <= g.b; k++) g.su += vuOf(g.side, k);
         // 묶음이 라벨보다 낮으면(짧은 띠) 가운데 기준으로 위아래를 넓혀 범위를 보여 줌
+        g.ta = g.a; g.tb = g.b;   /* 라벨 글자에는 실제로 물량이 있는 가격대만 (자리 넓힌 빈 칸은 빼고) */
         const need = Math.max(0, minN - (g.b - g.a + 1)); g.a -= Math.floor(need / 2); g.b += Math.ceil(need / 2);
       }
       const gMax = Math.max(0, ...groups.map(g => g.su));
@@ -1739,7 +1740,7 @@ function render(){
         const r = g.su / gMax, gh = yB - yA;
         const fs = Math.max(10, Math.min(Math.round(10 + 6 * r), Math.floor(gh - 4), 16));   // 작은 라벨도 10px 이상
         const ym = Math.max(top + fs / 2 + 3, Math.min(bot - fs / 2 - 3, (Math.max(yA, top) + Math.min(yB, bot)) / 2));
-        const t = TT`청산 ${g.side === 'L' ? tr('롱') : tr('숏')} ${fp(g.a * B)}-${fp((g.b + 1) * B)}  ${fu(g.su)}`;
+        const t = TT`청산 ${g.side === 'L' ? tr('롱') : tr('숏')} ${fp(g.ta * B)}-${fp((g.tb + 1) * B)}  ${fu(g.su)}`;
         const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
         const tw = ctx.measureText(t).width, b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
