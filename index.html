@@ -1616,7 +1616,7 @@ function render(){
     const spanNow = hi - lo, P0 = lastPrice || (hi + lo) / 2, lc = render.liqLBc;   /* 칸 크기는 화면 위치가 아니라 현재가 ±화면 높이 범위와 화면 높이로만 정하고, 높이가 20% 넘게 바뀌거나 30초가 지날 때만 다시 고름 → 위아래로 끌어도 칸이 바뀌지 않음 */
     if (lc && lc.B === LB && spanNow > lc.sp * 0.8 && spanNow < lc.sp * 1.25 && performance.now() - lc.t < 30000) LB = lc.LB; else {
     const B0 = LB, spr = 0, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 '점' 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= P0 - spanNow && e.p <= P0 + spanNow && ps[e.side]) ps[e.side].push(e.p);
-    for (const st of [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]){
+    for (const st of [10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 1000, 2000, 2500, 5000]){
       if (st < LB) continue; if (st > Math.max(LB, (hi - lo) / 50)) break;   /* 화면 가격 폭의 1/50까지만 (화면 $5,500이면 $100 칸) → 줌인할 때 더 빨리 잘게 나뉨 */
       let emp = 0, tot = 0;
       for (const sd of ['L', 'S']){ const set = new Set(); for (const p of ps[sd]){ const w = p * spr; for (let k = Math.floor((p - w) / st); k <= Math.floor((p + w) / st); k++) set.add(k); } const ks = [...set].sort((x, z) => x - z); if (ks.length < 2) continue; const sp = ks[ks.length - 1] - ks[0] + 1; tot += sp; emp += sp - ks.length; }
