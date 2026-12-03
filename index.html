@@ -1682,7 +1682,10 @@ function render(){
       const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), RH = rows * SUB, OW = Math.max(1, Math.ceil(cw));
       if (!render.liqOff) render.liqOff = document.createElement('canvas');
       const LO = render.liqOff; if (LO.width !== OW || LO.height !== RH){ LO.width = OW; LO.height = RH; }
-      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH); const rowSide = new Array(rows).fill(null), rowX0 = new Array(rows).fill(OW);
+      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH);
+      if (!render.liqMk) render.liqMk = document.createElement('canvas');   /* 실제로 물량이 있는 자리(시각×가격 칸) 모양: 흐림이 이 밖으로 번지지 않게 잘라 냄 */
+      const MK = render.liqMk; if (MK.width !== OW || MK.height !== RH){ MK.width = OW; MK.height = RH; } const mc = MK.getContext('2d'); mc.clearRect(0, 0, OW, RH); mc.fillStyle = '#000';
+      const rowSide = new Array(rows).fill(null), rowX0 = new Array(rows).fill(OW);
       for (const o of arr){
         o.es.sort((a, b) => a.t - b.t);
         const r0 = kHi - o.k;
@@ -1691,7 +1694,7 @@ function render(){
           cum += e.usd;
           const x0 = Math.round(xT(e.t)), x1 = i + 1 < o.es.length ? Math.round(xT(o.es[i + 1].t)) : OW;   /* 정수 픽셀로 맞춰 이어 붙임: 소수점 끝이 반투명으로 겹치거나 아주 좁은 구간을 건너뛰면 세로 흰 줄이 생김 */
           if (x1 <= x0 || r0 < 0 || r0 >= rows) return;
-          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0 * SUB, x1 - x0, SUB); rowSide[r0] = o.side; if (x0 < rowX0[r0]) rowX0[r0] = x0;
+          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0 * SUB, x1 - x0, SUB); mc.fillRect(x0, r0 * SUB, x1 - x0, SUB); rowSide[r0] = o.side; if (x0 < rowX0[r0]) rowX0[r0] = x0;
         });
         o.x0 = xT(o.es[0].t);
       }
@@ -1702,7 +1705,7 @@ function render(){
             const gap = r - prev - 1;
             if (prev >= 0 && gap > 0 && gap <= maxGap && rowSide[prev] === rowSide[r]){
               const ya = prev * SUB + SUB - 1, yb = r * SUB, xs = Math.max(rowX0[prev], rowX0[r]), ww = OW - xs;   /* 위·아래 띠가 둘 다 있는 시각부터만 채움: 한쪽만 먼저 생긴 구간에 번진 얼룩이 생기지 않게 */
-              if (ww > 0) for (let yy = ya + 1; yy < yb; yy++){ const w = (yy - ya) / (yb - ya); oc.globalAlpha = 1 - w; oc.drawImage(LO, xs, ya, ww, 1, xs, yy, ww, 1); oc.globalAlpha = w; oc.drawImage(LO, xs, yb, ww, 1, xs, yy, ww, 1); }
+              if (ww > 0) mc.fillRect(xs, ya + 1, ww, yb - ya - 1); if (ww > 0) for (let yy = ya + 1; yy < yb; yy++){ const w = (yy - ya) / (yb - ya); oc.globalAlpha = 1 - w; oc.drawImage(LO, xs, ya, ww, 1, xs, yy, ww, 1); oc.globalAlpha = w; oc.drawImage(LO, xs, yb, ww, 1, xs, yy, ww, 1); }
             }
             prev = r; }
           oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; }
@@ -1719,6 +1722,7 @@ function render(){
           c2.globalAlpha = .5; c2.drawImage(src, 0, 0); c2.globalAlpha = .25; c2.drawImage(src, 0, -d); c2.drawImage(src, 0, d); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
           src = dst; dst = dst === L2 ? L3 : L2; }
         const FIN = src;
+        if (FIN !== LO){ const fc = FIN.getContext('2d'); fc.globalCompositeOperation = 'destination-in'; fc.drawImage(MK, 0, 0); fc.globalCompositeOperation = 'source-over'; }   /* 흐림은 띠 안에서 칸끼리 색이 이어지게만, 바깥 모양은 실제 물량이 있는 시각·가격 그대로 (아래 칸이 아직 안 생긴 구간으로 번지지 않음) */
         const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(FIN, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
