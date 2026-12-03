@@ -2626,13 +2626,22 @@ function render(){
     } else if (pn.id === 'wcvd'){
       // 고래 CVD: 기준 금액 이상 체결만, 매수 − 매도. 막대 = 봉별 순매수, 선 = 기록이 이어진 구간의 누적 (끊긴 곳에서 다시 0부터)
       const thr = indP('wcvd')[0] * 1000; let ti = 0; for (let i = 0; i < WH_T.length; i++) if (WH_T[i] <= thr) ti = i;
-      const N = WH_T.length, net = [], cum = [], cumS = []; let c = 0, cS = 0, any = false, prev = false, prevS = false;   // 선물(바이낸스·OKX·바이비트)·현물(코인베이스) 누적을 따로, 막대는 둘을 합친 봉별 순매수
+      // 누적은 CVD 패널과 같은 기준 시점부터 (1h 미만=매일 09시, 1h~4h=매주 월요일 09시, 12h·1d=매월 1일, 그 이상=매년). 기록은 최근 3일까지라 기준 시점이 더 앞이면 기록이 있는 때부터
+      const wIvm = IV_MIN[ST.interval];
+      const wAnch = t => { const d = Math.floor(t / 864e5); if (MAGG[ST.interval]) return 0; if (wIvm < 60) return d * 864e5; if (wIvm <= 240) return (d - (d + 3) % 7) * 864e5;
+        const D = new Date(t); return wIvm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
+      const wName = wIvm < 60 ? tr('오늘 09시부터') : wIvm <= 240 ? tr('이번 주') : wIvm <= 1440 ? tr('이번 달') : MAGG[ST.interval] ? tr('전체') : tr('올해');
+      const N = WH_T.length, net = [], cum = [], cumS = [], wMin = whale.m.size ? Math.min(...whale.m.keys()) : Infinity;
+      const sumMin = (ta, tb) => { let b = 0, s2 = 0, bS = 0, sS = 0, has = false, hasS = false;
+        for (let t = Math.max(Math.floor(ta / 60000) * 60000, wMin); t < tb; t += 60000){ const v = whale.m.get(t); if (v){ has = true; b += v[ti]; s2 += v[N + ti]; if (v.length >= N * 4){ hasS = true; bS += v[N * 2 + ti]; sS += v[N * 3 + ti]; } } }
+        return { f:b - s2, s:bS - sS, has, hasS }; };
+      let c = 0, cS = 0, any = false, curA = null;
       for (let i = 0; i < vis.length; i++){
-        const t0 = vis[i].t, t1 = t0 + tStep; let b = 0, s2 = 0, bS = 0, sS = 0, has = false, hasS = false;
-        for (let t = Math.floor(t0 / 60000) * 60000; t < t1; t += 60000){ const v = whale.m.get(t); if (v){ has = true; b += v[ti]; s2 += v[N + ti]; if (v.length >= N * 4){ hasS = true; bS += v[N * 2 + ti]; sS += v[N * 3 + ti]; } } }
-        if (has){ if (!prev) c = 0; c += b - s2; net[i] = b - s2 + bS - sS; cum[i] = c; any = true; } else { net[i] = null; cum[i] = null; }
-        if (hasS){ if (!prevS) cS = 0; cS += bS - sS; cumS[i] = cS; } else cumS[i] = null;
-        prev = has; prevS = hasS;
+        const t0 = vis[i].t, t1 = t0 + tStep, a = wAnch(t0);
+        if (a !== curA){ const pre = sumMin(a, t0); c = pre.f; cS = pre.s; curA = a; }   // 기준 시점이 바뀌면 0부터 (첫 봉은 기준 시점~화면 왼쪽 끝까지 미리 더함)
+        const r = sumMin(t0, t1);
+        c += r.f; cS += r.s;
+        if (r.has){ net[i] = r.f + r.s; cum[i] = c; cumS[i] = r.hasS ? cS : null; any = true; } else { net[i] = null; cum[i] = null; cumS[i] = null; }
       }
       if (any){
         const cv2 = cum.filter(v => v != null), cs2 = cumS.filter(v => v != null), nv = net.filter(v => v != null);
@@ -2642,7 +2651,7 @@ function render(){
         { const yy = Math.round(y0) + .5; ctx.strokeStyle = T.mute; ctx.globalAlpha = .5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.globalAlpha = 1; }
         line(cumS.map((v, i) => [xOf(i), v]), '#d81b60'); line(cum.map((v, i) => [xOf(i), v]), '#1f77d0');   // 색은 CVD 패널과 같게: 선물 파랑, 현물 분홍
         const sg = v => v == null ? '—' : (v >= 0 ? '+' : '') + fmt(v);
-        const segs = (f, sp) => [[`$${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, T.mute], [tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
+        const segs = (f, sp) => [[`${wName} $${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, T.mute], [tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
         iSegs = segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null); info = iSegs.map(q => q[0]).join('');
         if (hIdx >= 0){ if (cum[hIdx] != null){ hv = cum[hIdx]; hSegs = segs(cum[hIdx], cumS[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
       } else { info = whale.open ? tr('모으는 중… (페이지를 열어 둔 동안 쌓여요)') : tr('연결 중…'); noAxis = true; }
