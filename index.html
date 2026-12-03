@@ -1722,7 +1722,7 @@ function render(){
           c2.globalAlpha = .5; c2.drawImage(src, 0, 0); c2.globalAlpha = .25; c2.drawImage(src, 0, -d); c2.drawImage(src, 0, d); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
           src = dst; dst = dst === L2 ? L3 : L2; }
         const FIN = src;
-        if (FIN !== LO){ const fc = FIN.getContext('2d'); fc.globalCompositeOperation = 'destination-in'; fc.drawImage(MK, 0, 0); fc.globalCompositeOperation = 'source-over'; }   /* 흐림은 띠 안에서 칸끼리 색이 이어지게만, 바깥 모양은 실제 물량이 있는 시각·가격 그대로 (아래 칸이 아직 안 생긴 구간으로 번지지 않음) */
+        if (FIN !== LO){ const fc = FIN.getContext('2d'); fc.globalCompositeOperation = 'destination-in'; fc.drawImage(MK, 0, 0); fc.globalCompositeOperation = 'destination-over'; fc.drawImage(LO, 0, 0); fc.globalCompositeOperation = 'source-over'; }   /* 잘라 낸 뒤 원래 색을 밑에 깔아, 띠 가장자리가 흐림 때문에 옅어지지 않게(따로 떨어진 짧은 띠가 뿌연 얼룩처럼 보이던 문제) */   /* 흐림은 띠 안에서 칸끼리 색이 이어지게만, 바깥 모양은 실제 물량이 있는 시각·가격 그대로 (아래 칸이 아직 안 생긴 구간으로 번지지 않음) */
         const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(FIN, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
