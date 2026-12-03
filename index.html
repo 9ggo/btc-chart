@@ -3445,8 +3445,11 @@ function editText(d, isNew){
 }
 // 테마 / 히트맵 팔레트 (이 브라우저에 기억)
 const store = { get(k){ try { return localStorage.getItem(k); } catch (e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e){} }, del(k){ try { localStorage.removeItem(k); } catch (e){} } };
-ST.pal = store.get('btcLiqPal') === 'viridis' ? 'viridis' : 'bluered';   // 청산 매물대 색: 파랑·빨강(기본) / Viridis
+// 청산 매물대 색: 라이트·다크 모드마다 따로 기억 (기본: 라이트 파랑·빨강, 다크 Viridis)
+const palKey = () => ST.theme === 'dark' ? 'btcLiqPalD' : 'btcLiqPalL';
+const loadPal = () => { const v = store.get(palKey()); ST.pal = v === 'viridis' || v === 'bluered' ? v : ST.theme === 'dark' ? 'viridis' : 'bluered'; };
 function applyLook(){
+  loadPal();
   document.documentElement.dataset.theme = ST.theme;
   $('theme').checked = ST.theme === 'light';
 
@@ -3550,7 +3553,7 @@ $('indDone').addEventListener('click', closeInd);
 dlg.addEventListener('click', e => { if (e.target === dlg) closeInd(); });
 $('indBody').addEventListener('click', e => {   // 청산 매물대 색 고르기
   const b = e.target.closest('.palbtn'); if (!b) return;
-  ST.pal = b.dataset.pal; store.set('btcLiqPal', ST.pal); applyLook(); buildMenu();
+  ST.pal = b.dataset.pal; store.set(palKey(), ST.pal); applyLook(); buildMenu();
 });
 $('indBody').addEventListener('click', e => {   // EMA·MA 선별 켜기·끄기
   const b = e.target.closest('.lnsw'); if (!b) return; e.preventDefault();
