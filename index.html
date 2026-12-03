@@ -1868,9 +1868,10 @@ function render(){
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         if (h.mid){   // 가격 알림: 라벨을 선 한가운데(세로) 끼워 넣고, 라벨 자리만큼 선을 끊음
-          const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`; ctx.font = '700 11px sans-serif'; const tw = tabW(t), xr = cw * 0.86, xl = xr - tw;
-          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xl - 5, yy); ctx.moveTo(xr + 5, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
-          L.push(() => { ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, xr, yy + 1); });
+          const fs = slot >= 6 ? 11 : slot < 1.5 ? 0 : Math.round((8 + 3 * (slot - 1.5) / 4.5) * 2) / 2;   /* 줌아웃: 봉 폭 6px부터 11→8px로 작아지고 1.5px 미만이면 글씨는 숨기고 선만 */
+          const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`, F = `700 ${fs}px sans-serif`; ctx.font = F; const tw = fs ? tabW(t) : 0, xr = cw * 0.86, xl = xr - tw;
+          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); if (fs){ ctx.moveTo(0, yy); ctx.lineTo(xl - 5, yy); ctx.moveTo(xr + 5, yy); ctx.lineTo(cw, yy); } else { ctx.moveTo(0, yy); ctx.lineTo(cw, yy); } ctx.stroke(); ctx.setLineDash([]);
+          if (fs) L.push(() => { ctx.font = F; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, xr, yy + 1); });
           continue;
         }
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
