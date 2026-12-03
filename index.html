@@ -3736,7 +3736,7 @@ cv.addEventListener('contextmenu', e => {
       else { const ap = Math.round(pp * 10) / 10; b.textContent = '\u{1F514} ' + LL(`${fmtA(ap)} 알림 설정`, `Alert at ${fmtA(ap)}`);
         ctxAlertAct = () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd' }); saveAlerts(); unlockAudio(); toast('\u{1F514} ' + LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } } }
   $('ctxDelSel').hidden = !drawSel;   /* 잠긴 작도도 지우기 아이콘으로 바로 지울 수 있음 (모두 지우기는 없앰) */
-  $('ctxHide').hidden = !draws.length;
+  $('ctxHide').hidden = !(drawSel || (ST.drawHide && draws.length));   // 작도 숨기기는 작도 위에서 우클릭할 때만. 숨겨 둔 상태면 어디서든 '작도 보이기'
   { const ic = (id, svg, lb) => { const b = $(id); b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); };   // 숨기기·지우기도 글자 대신 아이콘 (이름은 마우스를 올리면)
     ic('ctxHide', ST.drawHide ? ICON_EYE : ICON_EYEOFF, ST.drawHide ? tr('작도 보이기') : tr('작도 숨기기')); ic('ctxDelSel', ICON_TRASH, tr('선택한 작도 지우기')); }
   menu.hidden = false;
