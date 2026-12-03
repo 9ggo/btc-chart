@@ -1667,6 +1667,7 @@ function render(){
       // 살아있는 매물: 시간순으로 누적되며 진해짐. 위아래 칸이 계단처럼 끊겨 보이지 않게, 칸 하나를 1px 줄로 작은 캔버스에 그린 뒤 세로로 늘려(부드럽게 보간) 붙임 → 칸 사이 색이 자연스럽게 이어짐
       // 번짐 정도는 확대 정도에 따라: 화면 가격 폭이 현재가의 1% 이하(크게 확대)면 끝까지 부드럽게, 6% 이상(줌아웃)이면 번짐 없이 또렷하게, 그 사이는 로그 비율로 서서히
       const spanPct = (hi - lo) / Math.max(1, P), smooth = Math.max(0, Math.min(1, 1 - Math.log(spanPct / 0.01) / Math.log(6)));
+      render.liqRef = (hi - lo) / 60 / B;   /* 기준 칸 높이(화면 폭/60, 연속) ÷ 실제 칸 크기: 흐림·빈칸 채우기를 이 비율로 늘려 칸 크기가 $20→$10처럼 바뀌어도 화면에서 퍼지는 정도가 이어지게 */
       const SUB = smooth > 0.02 ? 8 : 10;   /* 칸 하나를 8줄로 나눠 그린 뒤 세로로만 가우스처럼 흐리게 → 크게 확대해도 3조각 계단 없이 매끈한 그라데이션. 줌아웃(smooth 0)이면 흐림 없이 또렷 */
       const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), RH = rows * SUB, OW = Math.max(1, Math.ceil(cw));
       if (!render.liqOff) render.liqOff = document.createElement('canvas');
@@ -1688,7 +1689,7 @@ function render(){
         o.x0 = xT(o.es[0].t);
       }
       { // 같은 쪽(롱·숏) 띠 사이에 빈 칸이 조금(줌인할수록 최대 3칸) 끼어 있으면, 위·아래 띠 색을 거리에 따라 섞어 채움 → 이어진 가격대가 하얗게 끊겨 보이지 않음. 줌아웃해서 또렷하게 볼 땐 채우지 않음
-        const maxGap = Math.round(3 * smooth);
+        const maxGap = Math.round(3 * smooth * render.liqRef);   /* 칸 수가 아니라 화면 기준 길이로: 칸 크기가 한 단계 바뀌어도 이어 붙는 범위가 갑자기 달라지지 않게 */
         if (maxGap > 0){ oc.globalCompositeOperation = 'lighter';
           let prev = -1; for (let r = 0; r < rows; r++){ if (!rowSide[r]) continue;
             const gap = r - prev - 1;
@@ -1705,7 +1706,7 @@ function render(){
         if (!render.liqOff3) render.liqOff3 = document.createElement('canvas');
         const L3 = render.liqOff3; if (L3.width !== OW || L3.height !== RH){ L3.width = OW; L3.height = RH; }
         /* 세로 흐림: [1,2,1] 패스를 이동 거리 1·2·4…로 여러 번 → 가우스에 가까움 (시그마 = 칸 높이의 0.6×smooth) */
-        let V = Math.pow(0.6 * smooth * SUB, 2); const shifts = []; for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }
+        let V = Math.pow(0.6 * smooth * SUB * render.liqRef, 2); const shifts = []; for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }
         let src = LO, dst = L2;
         for (const d of shifts){ const c2 = dst.getContext('2d'); c2.globalCompositeOperation = 'copy'; c2.globalAlpha = 1; c2.clearRect(0, 0, OW, RH); c2.globalCompositeOperation = 'lighter';
           c2.globalAlpha = .5; c2.drawImage(src, 0, 0); c2.globalAlpha = .25; c2.drawImage(src, 0, -d); c2.drawImage(src, 0, d); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
