@@ -242,6 +242,7 @@ header .liqgrp:has(#liqOn:checked) .spdrop{background:var(--ink);border-color:va
 #durBox{margin-left:6px;cursor:default}   /* 봉 선택칸과 다른 라벨 사이만큼 떨어진 '기간 15시간' (라벨 flex 간격 4px + 6px) */
 #durLbl::before{content:'\00a0'}   /* 라벨의 flex 간격(4px)을 지우고 같은 글꼴의 띄어쓰기 한 칸 → 선택칸~≈ 간격 = ≈~숫자 간격 */
 #durLbl{display:inline-block;font-weight:600;font-size:12px;min-width:0!important}   /* 봉 라벨 안이라 글씨 기준선이 'Interval'과 같음 */
+.ind-on:not(.nt){pointer-events:none;cursor:default}.ind-on:not(.nt) b{pointer-events:auto;cursor:pointer}   /* 이름 칩(버튼)을 눌렀을 때만 켜고 끔 — 설명 글자·빈 곳은 눌러도 그대로 */
 .ind-on.nt{cursor:default}
 .ind-on.nt b{border-color:transparent;background:none;padding-left:0}
 #toast button{background:transparent;color:inherit;border:1px solid currentColor;padding:3px 10px}
