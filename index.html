@@ -1613,13 +1613,16 @@ function render(){
   // 청산 추정 띠: 생긴 시점부터 오른쪽으로 뻗고, 가격이 닿은 부분은 그 시점에서 끊기고 옅어짐
   let LB = Math.max(B, 10);   // 청산 추정치는 $10 단위로 쌓이므로 그보다 잘게 나누면 한 칸씩 비어 보임
   if (ST.liq && liqReady){   // 퍼짐(점·±0.15%·±0.3%) 상관없이 같은 규칙: 크게 확대하면 추정치 사이가 비어 흰 줄이 생김 → 퍼짐까지 반영해 빈 칸이 8% 이하가 되는 가장 작은 구간으로 자동 (화면에 띠가 20줄은 남게)
-    const spr = 0, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 '점' 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= lo - e.p * spr && e.p <= hi + e.p * spr && ps[e.side]) ps[e.side].push(e.p);
+    const spanNow = hi - lo, P0 = lastPrice || (hi + lo) / 2, lc = render.liqLBc;   /* 칸 크기는 화면 위치가 아니라 현재가 ±화면 높이 범위와 화면 높이로만 정하고, 높이가 20% 넘게 바뀌거나 30초가 지날 때만 다시 고름 → 위아래로 끌어도 칸이 바뀌지 않음 */
+    if (lc && lc.B === LB && spanNow > lc.sp * 0.8 && spanNow < lc.sp * 1.25 && performance.now() - lc.t < 30000) LB = lc.LB; else {
+    const B0 = LB, spr = 0, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 '점' 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= P0 - spanNow && e.p <= P0 + spanNow && ps[e.side]) ps[e.side].push(e.p);
     for (const st of [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]){
       if (st < LB) continue; if (st > Math.max(LB, (hi - lo) / 20)) break;
       let emp = 0, tot = 0;
       for (const sd of ['L', 'S']){ const set = new Set(); for (const p of ps[sd]){ const w = p * spr; for (let k = Math.floor((p - w) / st); k <= Math.floor((p + w) / st); k++) set.add(k); } const ks = [...set].sort((x, z) => x - z); if (ks.length < 2) continue; const sp = ks[ks.length - 1] - ks[0] + 1; tot += sp; emp += sp - ks.length; }
       LB = st; if (!tot || emp / tot <= 0.08) break;
     }
+    render.liqLBc = { LB, B:B0, sp:spanNow, t:performance.now() }; }
   }
   if (ST.liq && liqReady){
     const B = LB;
