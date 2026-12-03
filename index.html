@@ -320,7 +320,7 @@ html.cellf .prof{display:none}
   <label class="nlab" hidden>봉 개수 <select id="n"></select></label>
   <label class="bklab" hidden>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label id="minQtyHome" hidden><input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
-  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label><span class="spdrop"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="spread" title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)"><option value="0">점</option><option value="0.05">±0.05%</option><option value="0.1">±0.1%</option></select></span></span>
+  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label><span class="spdrop"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="spread" title="추정 청산을 가격 앞뒤로 얼마나 퍼뜨려 그릴지 (실제 레버리지·진입가가 제각각이라서)"><option value="0">점</option><option value="0.15">±0.15%</option><option value="0.3">±0.3%</option></select></span></span>
   </span>
   <span class="indgrp ck"><button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button><span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span></span>
   <button id="reset" type="button">Reset</button>
@@ -1619,7 +1619,7 @@ function render(){
 
   // 청산 추정 띠: 생긴 시점부터 오른쪽으로 뻗고, 가격이 닿은 부분은 그 시점에서 끊기고 옅어짐
   let LB = Math.max(B, 10);   // 청산 추정치는 $10 단위로 쌓이므로 그보다 잘게 나누면 한 칸씩 비어 보임
-  if (ST.liq && liqReady){   // 퍼짐(점·±0.05%·±0.1%) 상관없이 같은 규칙: 크게 확대하면 추정치 사이가 비어 흰 줄이 생김 → 퍼짐까지 반영해 빈 칸이 8% 이하가 되는 가장 작은 구간으로 자동 (화면에 띠가 20줄은 남게)
+  if (ST.liq && liqReady){   // 퍼짐(점·±0.15%·±0.3%) 상관없이 같은 규칙: 크게 확대하면 추정치 사이가 비어 흰 줄이 생김 → 퍼짐까지 반영해 빈 칸이 8% 이하가 되는 가장 작은 구간으로 자동 (화면에 띠가 20줄은 남게)
     const spr = 0, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 '점' 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= lo - e.p * spr && e.p <= hi + e.p * spr && ps[e.side]) ps[e.side].push(e.p);
     for (const st of [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]){
       if (st < LB) continue; if (st > Math.max(LB, (hi - lo) / 20)) break;
@@ -1634,10 +1634,11 @@ function render(){
     const SPR = (ST.spread || 0) / 100;
     const spreadK = (p, f) => {
       const w = p * SPR;
-      if (w < B * 0.75){ f(Math.floor(p / B), 1); return; }
+      if (w < B * 0.05){ f(Math.floor(p / B), 1); return; }
       const k0 = Math.floor((p - w) / B), k1 = Math.floor((p + w) / B), ws = [];
+      const F = x => { const d = x - p; return d <= -w ? 0 : d >= w ? 1 : d < 0 ? (d + w) * (d + w) / (2 * w * w) : 1 - (w - d) * (w - d) / (2 * w * w); };   /* 삼각형 넓이 중 각 칸에 들어가는 몫을 정확히: 퍼짐 폭이 칸보다 좁아도 이웃 칸으로 조금씩 나뉨 */
       let sum = 0;
-      for (let k = k0; k <= k1; k++){ const c = (k + .5) * B, v = Math.max(0, 1 - Math.abs(c - p) / w); ws.push(v); sum += v; }
+      for (let k = k0; k <= k1; k++){ const v = F((k + 1) * B) - F(k * B); ws.push(v); sum += v; }
       if (!sum){ f(Math.floor(p / B), 1); return; }
       for (let k = k0; k <= k1; k++){ const v = ws[k - k0]; if (v > 0) f(k, v / sum); }
     };
@@ -3529,7 +3530,7 @@ function applyLook(){
 
   dirty = true;
 }
-ST.spread = ['0','0.05','0.1'].includes(store.get('btcSpread')) ? +store.get('btcSpread') : 0.05;   // 기본 ±0.05%
+{ const sv = ({ '0.05':'0.15', '0.1':'0.3' })[store.get('btcSpread')] || store.get('btcSpread'); ST.spread = ['0','0.15','0.3'].includes(sv) ? +sv : 0.15; }   /* 기본 ±0.15% (예전 ±0.05%·±0.1%는 칸보다 좁아 차이가 거의 없어서 넓힘, 저장값은 옮겨 줌) */
 $('spread').value = String(ST.spread);
 $('spread').addEventListener('change', e => { ST.spread = +e.target.value; store.set('btcSpread', e.target.value); dirty = true; });
 ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
@@ -3890,7 +3891,7 @@ $('reset').addEventListener('click', () => {
   setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
-  ST.spread = 0.05; $('spread').value = '0.05'; store.set('btcSpread', '0.05');
+  ST.spread = 0.15; $('spread').value = '0.15'; store.set('btcSpread', '0.15');
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
