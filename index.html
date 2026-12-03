@@ -1609,7 +1609,16 @@ function render(){
   }
 
   // 청산 추정 띠: 생긴 시점부터 오른쪽으로 뻗고, 가격이 닿은 부분은 그 시점에서 끊기고 옅어짐
-  const LB = Math.max(B, 10);   // 청산 추정치는 $10 단위로 쌓이므로 그보다 잘게 나누면 한 칸씩 비어 보임
+  let LB = Math.max(B, 10);   // 청산 추정치는 $10 단위로 쌓이므로 그보다 잘게 나누면 한 칸씩 비어 보임
+  if (ST.liq && liqReady && !ST.spread){   // 퍼짐 '점': 크게 확대하면 추정치 사이가 비어 흰 줄이 생김 → 빈 칸이 8% 이하가 되는 가장 작은 구간으로 자동 (화면에 띠가 20줄은 남게)
+    const ps = { L:[], S:[] }; for (const e of liqE.values()) if (!e.end && e.p >= lo && e.p <= hi && ps[e.side]) ps[e.side].push(e.p);
+    for (const st of [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]){
+      if (st < LB) continue; if (st > Math.max(LB, (hi - lo) / 20)) break;
+      let emp = 0, tot = 0;
+      for (const sd of ['L', 'S']){ const ks = [...new Set(ps[sd].map(p => Math.floor(p / st)))].sort((x, z) => x - z); if (ks.length < 2) continue; const sp = ks[ks.length - 1] - ks[0] + 1; tot += sp; emp += sp - ks.length; }
+      LB = st; if (!tot || emp / tot <= 0.08) break;
+    }
+  }
   if (ST.liq && liqReady){
     const B = LB;
     // 퍼짐: 추정 청산 하나를 가격의 ±SPR 범위에 삼각형 모양으로 나눠 담음 (실제 레버리지·진입가가 제각각인 걸 반영)
