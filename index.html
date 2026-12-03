@@ -47,8 +47,8 @@
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
 <title>BTC 선물 매물대 차트</title>
 <style>
-:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--ink:#c9d1d9;--dim:#8b949e;--btn:#21262d;--btn2:#30363d;--bid:#26a69a;--ask:#ef5350}
-:root[data-theme=light]{--bg:#c9cfd5;--panel:#bdc4cb;--line:#a3abb4;--ink:#161a1f;--dim:#2f363d;--btn:#d8dde2;--btn2:#c4cad0}
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--bid:#26a69a;--ask:#ef5350}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6}
 *{box-sizing:border-box}
 /* 영문·숫자는 Satoshi, 한글은 나눔스퀘어 네오 (Satoshi에 없는 글자는 다음 글꼴로 넘어감)
    나눔스퀘어 네오(네이버 공식 배포본의 Regular·Bold)는 글자가 기준선보다 낮게 앉아 있어서, 영문과 높이가 맞도록 글자를 위로 6% 올린 파일을 씀
@@ -772,10 +772,10 @@ let drawFreeze = null;   // 작도·측정 중 차트 고정: { lo, hi, lastT, a
 let measure = null, mDrag = null, viewX2T = x => 0, viewT2X = t => 0, viewCIdx = t => 0, viewStepMs = 60000;   // 변화량 측정(M): { t0,p0,t1,p1, st:'arm'(등장)|'live'(끝점 따라옴)|undefined(확정) } 시각·가격으로 기억
 let viewGrp = { gBase:0, grpK:1, slot:1, x0:0 }, viewSpan = 1, viewPh = 1, viewSlot = 1, viewTop = 8, viewCW = 0, viewPlotW = 1, viewLo = 0, viewHi = 1;
 const THEMES = {
-  dark:  { bg:'#0d1117', grid:'#1c2128', mute:'#a3adb8', line:'#30363d', lbg:'rgba(13,17,23,.85)', ink:'#9da7b3', inkS:'#e6edf3',
+  dark:  { bg:'#161b22', grid:'#252b33', mute:'#a3adb8', line:'#3a414a', lbg:'rgba(22,27,34,.85)', ink:'#9da7b3', inkS:'#e6edf3',
            bidS:'#5df2c6', askS:'#ff8a80', bidLn:'93,242,198', askLn:'255,138,128', mark:'#ffffff', sumTxt:'#ffd27a', sumLn:'#ffb000',
-           ghost:'#a5adb8', ghostF:'#e3b341', hint:'#58a6ff', price:'#e3b341', priceTxt:'#0d1117', spotB:'rgba(38,166,154,.4)', spotA:'rgba(239,83,80,.4)' },
-  light: { bg:'#c9cfd5', grid:'#b9c0c7', mute:'#2f363d', line:'#a3abb4', lbg:'rgba(214,219,224,.92)', ink:'#3a4148', inkS:'#111418',
+           ghost:'#a5adb8', ghostF:'#e3b341', hint:'#58a6ff', price:'#e3b341', priceTxt:'#161b22', spotB:'rgba(38,166,154,.4)', spotA:'rgba(239,83,80,.4)' },
+  light: { bg:'#bec4cb', grid:'#aeb5bd', mute:'#2f363d', line:'#99a1aa', lbg:'rgba(203,208,214,.92)', ink:'#3a4148', inkS:'#111418',
            bidS:'#0a8f6c', askS:'#cf222e', bidLn:'10,143,108', askLn:'207,34,46', mark:'#1f2328', sumTxt:'#7d5600', sumLn:'#bf8700',
            ghost:'#6e7781', ghostF:'#9a6700', hint:'#0969da', price:'#8a5a00', priceTxt:'#ffffff', spotB:'rgba(38,166,154,.55)', spotA:'rgba(239,83,80,.55)' }
 };
