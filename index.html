@@ -2348,7 +2348,7 @@ function render(){
     ctx.fillStyle = T.hint; ctx.fillText(t, cw / 2, 16);
   });
   for (const f of L) f();
-  ctx.font = NUM_FONT; ctx.textAlign = 'right';
+  ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';   /* 앞 라벨(PDH 등 bottom·top)이 바꿔 둔 기준선 때문에 현재가 숫자가 라벨 위로 삐져나가던 문제 */
   const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = tabW(pt);   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
   // 현재가 라벨: 커서 시각 라벨(시간축 위)과 같은 모양 — 진한 바탕 + 배경색 글씨
