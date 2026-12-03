@@ -1651,14 +1651,13 @@ function render(){
         // 규모가 클수록 오래 남음: 작으면 기본의 0.5배, 가장 크면 2.5배
         const life = FADE * (0.5 + 2 * Math.sqrt(Math.min(1, g.u / mx)));
         const fade = 1 - (now0 - g.end) / life; if (fade <= 0) continue;
-        const x0 = xT(g.t), x1 = xT(g.end); if (x1 - x0 < 1) continue;
+        const x0 = xT(g.t), x1 = Math.max(0, Math.min(cw, (off + Math.floor((g.end - t0) / tStep) + .5) * slot)); if (x1 - x0 < 1) continue;   /* 닿은 봉의 심지(봉 가운데)까지 채움 */
         ctx.globalAlpha = fade;
         const y0 = y((g.k + 1) * B), h = Math.max(1, y(g.k * B) - y0), r = Math.min(1, g.u / mx);
         // 회색빛으로 흐리게: 살아있는 매물과 확실히 구분
         const lt = ST.theme === 'light', da = (lt ? 0.10 + 0.22 * r : 0.06 + 0.16 * r).toFixed(3);
         ctx.fillStyle = g.side === 'L' ? `rgba(${lt ? '78,82,90' : '128,128,134'},${da})` : `rgba(${lt ? '90,80,80' : '134,128,128'},${da})`;   // 색조를 거의 뺀 회색
         ctx.fillRect(x0, y0, x1 - x0, h);
-        ctx.fillStyle = lt ? 'rgba(70,74,80,.5)' : 'rgba(170,170,176,.5)'; ctx.fillRect(x1 - 1, y0, 1.5, h);   // 닿은 지점
         ctx.globalAlpha = 1;
       }
       // 살아있는 매물: 시간순으로 누적되며 진해짐
