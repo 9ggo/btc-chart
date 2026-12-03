@@ -478,7 +478,7 @@ try {
 try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
 try { ST.book = localStorage.getItem('btcBook') === '1'; } catch (e){ ST.book = false; }   // 오른쪽 호가창 (기본 꺼짐, 지표 메뉴 '화면'에서 켬)
 const indP = k => IND.p[k] || [];
-const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };
+const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm && id !== 'wcvd' ? ' ' + p.join(' ') : ''); };   /* 고래 CVD는 기준 금액 숫자(100 = $100K)를 이름에 붙이지 않음 */
 // 메인 차트 지표가 안정된 값을 내려면 보이는 구간 앞쪽에 필요한 봉 수 (과거 캔들을 그만큼 더 받아 둠)
 const indWarm = () => Math.min(3000, Math.max(500,
   IND.on.ema ? Math.max(0, ...indP('ema')) * 5 : 0, IND.on.sma ? Math.max(0, ...indP('sma')) : 0,
