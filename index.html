@@ -1293,7 +1293,7 @@ function render(){
   { const b = $('toNow');
     { const t = durTxt(); const el = $('durLbl'); if (el.textContent !== t) el.textContent = t; }
     const isDefault = !ST.view && !ST.span && !autoCenter && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
-    const mode = Math.abs(ST.xOff) >= 0.5 ? 'now' : isDefault ? '' : 'reset';
+    const mode = Math.abs(ST.xOff) >= 0.5 || isDefault ? 'now' : 'reset';   /* 기본값(고점·저점 꽉 채움)에서도 ▶| → 누르면 현재가 가운데로 */
     const show = !!mode;
     if (b.dataset.mode !== mode){
       b.dataset.mode = mode;
@@ -2042,7 +2042,7 @@ function render(){
     // 크기는 캔들 폭에 비례: 캔들 폭 20px일 때 기본 크기, 확대하면 최대 2배까지 커지고 축소하면 일찍부터 작아짐
     const k = Math.max(0.25, Math.min(2, slot / 20));
     const list = grp.sort((a, b) => a.usd - b.usd);   // 큰 것이 위에 오도록 작은 것부터
-    const triS = g => Math.max(1, Math.min(bw / 2, Math.max(2.5, Math.min(18, Math.max(7, Math.sqrt(g.usd / 3e3))) * k)));   /* 반쪽 폭이 봉 몸통 폭의 절반을 넘지 않게: 봉 밖으로 옆이 튀어나오지 않음 */
+    const triS = g => Math.max(1, Math.min(bw * 0.45, Math.max(2.5, Math.min(18, Math.max(7, Math.sqrt(g.usd / 3e3))) * k)));   /* 반쪽 폭이 봉 몸통 폭의 절반을 넘지 않게: 봉 밖으로 옆이 튀어나오지 않음 */
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, H); ctx.clip();
     for (const g of (ST.tri ? list : [])){   // 삼각형 끄면 숫자만 남김
       const x = xOf(g.i), yy = y(g.pu / g.usd);
@@ -3127,7 +3127,7 @@ function redraw(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; depthC
 // 두 번 탭/더블클릭: 확대해 둔 세로 비율은 유지한 채 최신 캔들·현재가 가운데로.
 // 이미 그 상태에서 한 번 더 하면 차트 기본값으로 (봉 개수 포함).
 function resetView(){
-  if (!ST.view && Math.abs(ST.xOff) < 0.5){ chartDefaults(); return; }
+  if (!ST.view && Math.abs(ST.xOff) < 0.5 && (autoCenter || ST.span)){ chartDefaults(); return; }   /* 이미 현재가 가운데면 기본값으로. 기본값 화면이면 아래로 가서 현재가 가운데로 */
   // 세로 비율을 직접 바꾼 적이 있을 때만 그 비율을 유지 (드래그로 옮기기만 했다면 자동 맞춤으로)
   if (ST.view) ST.span = ST.scaled ? ST.view.hi - ST.view.lo : null;
   else if (Math.abs(ST.xOff) < 0.5) ST.span = null;
