@@ -585,7 +585,7 @@ const wallBoxes = [];   // 오른쪽 매물벽 라벨 자리 (취소·체결 표
 const cvdR = { iv:'', f:null, s:null };   // CVD 표시 범위(선물·현물) — 천천히 좁히려고 기억   // 전체 접기 직전에 펼쳐져 있던 지표
 let paneHits = [];
 let paneScroll = 0, paneView = { y0:0, y1:0, max:0 };   // 지표가 화면에 다 안 들어갈 때 지표 칸 위아래 스크롤 (오른쪽 칸에서 휠)
-let hover = null;
+let hover = null, curIn = false;   // curIn: 마우스가 캔버스 안(오른쪽 가격·호가 칸 포함)에 있는지
 // 분할 화면(칸 사이) 크로스헤어 동기화 채널: 같은 프로필의 칸끼리만
 const XH = window.CELL_FRAME && 'BroadcastChannel' in window ? new BroadcastChannel('btcxh-' + window.CELL.slice(0, 2)) : null;
 let xhExt = null, xhOwn = false, xhLast = '';
@@ -2754,7 +2754,7 @@ function render(){
     }
     ctx.restore();
     const headTxt = hNone ? tr('이 시점 기록 없음') : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
-    if (hover && iSegs && (pn.id === 'cvd' || pn.id === 'wcvd') && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
+    if ((hover || curIn) && iSegs && (pn.id === 'cvd' || pn.id === 'wcvd') && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
@@ -3409,7 +3409,7 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   if (e.pointerType === 'mouse'){
-    const p = posOf(e);
+    const p = posOf(e); if (!curIn){ curIn = true; redraw(); }
     const onBox = !ptrs.size && priceTag && p.x >= priceTag.x0 - 2 && p.x <= priceTag.x1 + 2 && p.y >= priceTag.y0 - 2 && p.y <= priceTag.y1 + 2;   // + 버튼 위에서만 고정 (숫자 위에서는 고정 안 함)
     if (onBox && !freezeY) freezeY = { lo:viewLo, hi:viewHi }; else if (!onBox) freezeY = null;
     const overTag = priceBox && p.x >= priceBox.x0 && p.x <= priceBox.x1 && p.y >= priceBox.y0 - 8 && p.y <= priceBox.y1 + 8;
@@ -3482,7 +3482,7 @@ function endPtr(e){
   }
   pendTap = null; drag = null;
 }
-cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; freezeY = null; xhOff(); redraw(); } });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ hover = null; curIn = false; freezeY = null; xhOff(); redraw(); } });
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && XH) xhOwn = true; });   // 이 칸에 마우스가 있음 → 내 위치를 다른 칸에 알림
 window.addEventListener('blur', () => { if (xhOwn) xhOff(); });
 cv.addEventListener('pointerup', endPtr);
