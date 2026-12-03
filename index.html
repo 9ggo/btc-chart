@@ -1302,7 +1302,7 @@ function render(){
     if (b.hidden === show) b.hidden = !show;
     if (show){ b.style.right = (panelW + 12) + 'px'; b.style.bottom = 'auto'; b.style.top = Math.round(bot - 10 - (b.offsetHeight || 36)) + 'px'; } }   /* 위에서부터 재서 메인 차트 아래 끝 10px 위에 (아이패드에서 아래 지표 줄 버튼과 겹치던 것) */
   { const need = ST.n + Math.ceil(ST.xOff) + 50 + indWarm(); if (need > candles.length) ensureHistory(need + 1500); }
-  ST.xOff = Math.max(-Math.floor(ST.n * 0.8), Math.min(ST.xOff, candles.length - 4));   // 음수 = 최신 캔들을 왼쪽으로 더 밀어 오른쪽(미래)에 빈 공간 (화면의 80%까지)
+  ST.xOff = Math.max(-(ST.n - 4), Math.min(ST.xOff, candles.length - 4));   // 음수 = 최신 캔들을 왼쪽으로 더 밀어 오른쪽(미래)에 빈 공간. 과거 끝(오른쪽에 봉 4개 남김)과 똑같이 미래도 왼쪽에 봉 4개만 남을 때까지 (봉 종류 상관없음)
   const whole = Math.floor(ST.xOff), frac = ST.xOff - whole;   // 소수 부분만큼 부드럽게 밀어서 그림
   const endIdx = candles.length - whole;
   // 과거로 옮겼을 때 오른쪽 여백(가격 눈금 자리)에 걸친 더 최신 봉도 그려서, 화면 끝에 닿을 때까지 사라지지 않게
