@@ -1339,11 +1339,11 @@ function render(){
   const hit = (x0, x1, y0, y1) => boxes.some(b => x0 < b[1] && x1 > b[0] && y0 < b[3] && y1 > b[2]);
   // 가격 알림 가격표 자리 (오른쪽 가격 칸): 현재가 라벨(+남은 시간)과 겹치면 위·아래로 비키고, 알림끼리 겹치면 차례로 밀어 둠. 눈금 숫자는 이 자리와 겹치면 숨김
   const alertTags = [];
-  const aSlot = plotW0 / ST.n, aFs = aSlot >= 10 ? 11 : aSlot < 4 ? 0 : Math.round((8 + 3 * (aSlot - 4) / 6) * 2) / 2, aFont = `700 ${aFs}px sans-serif`;   /* 줌아웃: 봉 폭 10px부터 11→8px, 4px 미만이면 가격표 숨김(선은 남김) */
-  if (alerts && alerts.length && aFs){
-    ctx.font = aFont; const yp0 = y(P), pb0 = yp0 - 9, pb1 = yp0 + (ST.timer ? 25 : 9);
-    const arr = alerts.map(a => ({ p:a.p, y:y(a.p) })).filter(q => q.y > top - 9 && q.y < bot + 9);
-    for (const q of arr){ q.txt = q.p.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }); q.iw = Math.round(aFs * 1.15); q.nw = tabW(q.txt); q.tw = q.nw + 3 + q.iw;   /* 종은 이모지 대신 메뉴 아이콘과 같은 선 모양 */ if (q.y + 9 > pb0 && q.y - 9 < pb1) q.y = q.p >= P ? pb0 - 10 : pb1 + 10; }
+  const aSpan = viewSpanMs(), aFont = fs => `700 ${fs}px sans-serif`;   /* 줌아웃: 텍스트 작도처럼 만들 때 화면 기간(a.zd) 대비 제곱근 비율로 11px까지, 7px보다 작으면 가격표 숨김(선은 남김) */
+  if (alerts && alerts.length){
+    const yp0 = y(P), pb0 = yp0 - 9, pb1 = yp0 + (ST.timer ? 25 : 9);
+    const arr = alerts.map(a => ({ p:a.p, y:y(a.p), fs:Math.round(Math.min(11, 11 * Math.sqrt((a.zd || 54e6) / aSpan)) * 2) / 2 })).filter(q => q.fs >= 7 && q.y > top - 9 && q.y < bot + 9);   /* zd 없는 예전 알림은 5분봉 180개(15시간) 기준 */
+    for (const q of arr){ ctx.font = aFont(q.fs); q.txt = q.p.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }); q.iw = Math.round(q.fs * 1.15); q.nw = tabW(q.txt); q.tw = q.nw + 3 + q.iw;   /* 종은 이모지 대신 메뉴 아이콘과 같은 선 모양 */ if (q.y + 9 > pb0 && q.y - 9 < pb1) q.y = q.p >= P ? pb0 - 10 : pb1 + 10; }
     const up = arr.filter(q => q.p >= P).sort((a, b) => b.y - a.y), dn = arr.filter(q => q.p < P).sort((a, b) => a.y - b.y);   // 현재가에서 먼 쪽으로 밀어 냄
     for (let i = 1; i < up.length; i++) if (up[i - 1].y - up[i].y < 19) up[i].y = up[i - 1].y - 19;
     for (let i = 1; i < dn.length; i++) if (dn[i].y - dn[i - 1].y < 19) dn[i].y = dn[i - 1].y + 19;
@@ -1884,7 +1884,7 @@ function render(){
           const tg = alertTags.find(q => q.p === h.p), xe = tg ? cw - 4 - tg.tw - 4 : cw;   /* 점선은 종 아이콘 바로 앞까지 (가격표를 숨긴 줌아웃 상태면 끝까지) */
           ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xe, yy); ctx.stroke(); ctx.setLineDash([]);
           if (!tg) continue;
-          L.push(() => { ctx.font = aFont; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y);
+          L.push(() => { ctx.font = aFont(tg.fs); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y);
             const k = tg.iw / 16; ctx.save(); ctx.translate(cw - 4 - tg.nw - 3 - tg.iw, tg.y - tg.iw / 2); ctx.scale(k, k); ctx.strokeStyle = `rgb(${h.col})`; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round'; if (BELL_P) ctx.stroke(BELL_P); ctx.restore(); });   /* 배경 없이 주황 글씨 + 종 */
           continue;
         }
@@ -3720,6 +3720,7 @@ var alerts = [], alertVol = 60, audioCtx = null, BELL_P = null;
 try { BELL_P = new Path2D(BELL_D); } catch (e){}
 try { const a = JSON.parse(localStorage.getItem('btcAlerts') || '[]'); if (Array.isArray(a)) alerts = a.filter(q => q && isFinite(q.p)); } catch (e){}
 { const v = parseInt(store.get('btcAlertVol'), 10); if (v >= 0 && v <= 100) alertVol = v; }
+function viewSpanMs(){ return (IV_MIN[ST.interval] || 5) * 60000 * (ST.nf || ST.n); }   // 지금 화면에 보이는 기간(ms): 봉 종류가 달라도 같은 기준
 const saveAlerts = () => { try { localStorage.setItem('btcAlerts', JSON.stringify(alerts)); } catch (e){} };
 const unlockAudio = () => {   // 브라우저는 사용자가 한 번 누른 뒤에만 소리를 허용 → 첫 클릭·키에서 준비
   try { if (!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); } if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e){}
@@ -3765,7 +3766,7 @@ cv.addEventListener('contextmenu', e => {
       b.innerHTML = (near ? ICON_BELLOFF : ICON_BELL) + '<span></span>'; b.lastChild.textContent = lb;
       bb.innerHTML = near ? ICON_BELLOFF : ICON_BELL; bb.title = lb; bb.setAttribute('aria-label', lb);
       ctxAlertAct = near ? () => { alerts = alerts.filter(a => a.id !== near.id); saveAlerts(); }
-        : () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd' }); saveAlerts(); unlockAudio(); toast(LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } }
+        : () => { if (!lastPrice) return; alerts.push({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), p:ap, d:ap >= lastPrice ? 'u' : 'd', zd:viewSpanMs() }); saveAlerts(); unlockAudio(); toast(LL(`${fmtA(ap)} 알림을 걸었어요`, `Alert set at ${fmtA(ap)}`)); }; } }
   $('ctxDelSel').hidden = !drawSel;   /* 잠긴 작도도 지우기 아이콘으로 바로 지울 수 있음 (모두 지우기는 없앰) */
   $('ctxHide').hidden = !(drawSel || (ST.drawHide && draws.length));   // 작도 숨기기는 작도 위에서 우클릭할 때만. 숨겨 둔 상태면 어디서든 '작도 보이기'
   { const ic = (id, svg, lb) => { const b = $(id); b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); };   // 숨기기·지우기도 글자 대신 아이콘 (이름은 마우스를 올리면)
