@@ -416,9 +416,9 @@ const fillTab = (t, x, y) => {
 const NUM_FONT = '700 11px sans-serif';   // 오른쪽 가격 칸 라벨(현재가·남은 시간·지지저항·십자선 가격) 공통
 
 const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, bb:false, liqNum:true, bookLbl:true, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
-function durTxt(){ const m = ST.n * IV_MIN[ST.interval], f = (v, u) => (v < 10 ? +v.toFixed(1) : Math.round(v)) + u;   // 보이는 봉 수 × 봉 길이
+function durTxt(){ const m = ST.n * IV_MIN[ST.interval], big = IV_MIN[ST.interval] >= 1440, f = (v, u) => ((big ? v < 1.95 : v < 10) ? +v.toFixed(1) : Math.round(v)) + u;   /* 1일봉 이상은 2 이상이면 정수(5.9개월 → 6개월) */   // 보이는 봉 수 × 봉 길이
       const t = (m < 60 ? f(m, tr('분')) : m < 2880 ? f(m / 60, tr('시간')) : m < 60 * 24 * 60 ? f(m / 1440, tr('일')) : m < 43830 * 11.5 ? f(m / 43830, tr('개월')) : f(m / 525960, tr('년'))); return t; }   // 상단바 '기간' 값: 보이는 봉 수 × 봉 길이
-let autoHalf = 0, autoBucket = 0;
+let autoHalf = 0, autoBucket = 0, autoCenter = false;   // autoCenter: '현재로 이동' 뒤 자동 맞춤을 현재가 가운데로
 // ---------- 지표 정의: 메인 차트(오버레이) · 아래 패널(보조 지표) ----------
 // prm: [이름, 기본값, 최소, 최대, 간격(없으면 1)]   cols: 선마다 색   h: 패널 기본 높이
 const OV_DEF = {
@@ -1292,7 +1292,7 @@ function render(){
   const axTop = bot + 4;   // 시간축은 메인 차트 바로 밑, 지표 패널은 그 아래
   { const b = $('toNow');
     { const t = durTxt(); const el = $('durLbl'); if (el.textContent !== t) el.textContent = t; }
-    const isDefault = !ST.view && !ST.span && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
+    const isDefault = !ST.view && !ST.span && !autoCenter && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
     const mode = Math.abs(ST.xOff) >= 0.5 ? 'now' : isDefault ? '' : 'reset';
     const show = !!mode;
     if (b.dataset.mode !== mode){
@@ -1324,6 +1324,11 @@ function render(){
     // 넓어질 땐 바로, 좁아질 땐 15% 이상 차이 날 때만 → 가격이 빨리 움직여도 눈금·매물대가 출렁이지 않게
     if (!autoHalf || !render.autoRng || need0 < render.autoRng[0] || need1 > render.autoRng[1] || need1 - need0 < (render.autoRng[1] - render.autoRng[0]) * 0.85){ render.autoRng = [need0, need1]; autoHalf = (need1 - need0) / 2; }
     lo = render.autoRng[0]; hi = render.autoRng[1];
+    if (autoCenter){   /* 현재로 이동 뒤: 고점·저점이 다 들어가는 폭으로 현재가를 가운데에 */
+      const hN = Math.max(P - need0, need1 - P);
+      if (!render.autoCH || hN > render.autoCH || hN < render.autoCH * 0.85) render.autoCH = hN;
+      lo = P - render.autoCH; hi = P + render.autoCH;
+    }
   }
   if (freezeY && !ST.view){ lo = freezeY.lo; hi = freezeY.hi; }
   if (drawFreeze && !ST.view){ lo = drawFreeze.lo; hi = drawFreeze.hi; }   // 작도·측정 중 세로 범위 고정   // 가격표 위에 마우스가 있는 동안 세로 범위 고정
@@ -3126,9 +3131,9 @@ function resetView(){
   if (ST.view) ST.span = ST.scaled ? ST.view.hi - ST.view.lo : null;
   else if (Math.abs(ST.xOff) < 0.5) ST.span = null;
   if (!ST.span) ST.scaled = false;
-  ST.view = null; ST.xOff = 0; autoHalf = 0; autoBucket = 0; redraw();
+  ST.view = null; ST.xOff = 0; autoHalf = 0; autoBucket = 0; autoCenter = true; render.autoCH = 0; redraw();
 }
-const manual = () => { if (!ST.view){ ST.view = { lo:viewLo, hi:viewHi }; ST.span = null; } return ST.view; };
+const manual = () => { autoCenter = false; if (!ST.view){ ST.view = { lo:viewLo, hi:viewHi }; ST.span = null; } return ST.view; };
 const posOf = e => { const r = cv.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; };
 // (cx, cy) 지점을 고정점으로 확대·축소. ft = 시간축 배율, fp = 가격축 배율 (1보다 크면 축소)
 function zoomAt(ft, fp, cx, cy, sync){
@@ -3156,17 +3161,8 @@ cv.addEventListener('wheel', e => {
     return;
   }
   if (p.y > viewTop + viewPh) p.y = viewTop + viewPh / 2;   // 지표 패널 위에서 돌려도 차트에서 돌린 것과 똑같이 (세로 기준은 차트 가운데)
-  if (!ST.view){
-    // 현재가가 가운데 고정된 상태: 가로만 커서 기준으로 확대·축소하고, 세로는 현재가를 가운데 둔 채 같은 비율로
-    const span0 = ST.span || (viewHi - viewLo);
-    if (e.ctrlKey || e.metaKey){ ST.span = Math.max(5, Math.min(200000, span0 * f)); ST.scaled = true; redraw(); return; }
-    const n0 = ST.nf || ST.n; zoomAt(f, 1, p.x, p.y);
-    ST.span = Math.max(5, Math.min(200000, span0 * (ST.nf / n0))); ST.scaled = true;
-    autoHalf = 0; redraw();
-  } else {
-    // 드래그로 옮긴 뒤: 커서 위치를 고정점으로 확대·축소
-    if (e.ctrlKey || e.metaKey) zoomAt(1, f, p.x, p.y); else zoomAt(f, f, p.x, p.y, true);
-  }
+  // 기본 화면이든 옮긴 뒤든 커서 위치를 고정점으로 확대·축소 (현재가 가운데로 튀지 않게)
+  if (e.ctrlKey || e.metaKey) zoomAt(1, f, p.x, p.y); else zoomAt(f, f, p.x, p.y, true);
 }, { passive:false });
 const ptrs = new Map();
 let drag = null, pinch = null, lastTap = { t:0, x:0, y:0 };
@@ -3752,7 +3748,7 @@ function chartDefaults(){
   ST.dur = defDur(ST.interval); ST.durUp = false; setN(defN(ST.interval), true);   // 봉마다 정한 기본 기간에 맞는 봉 개수
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
-  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0;
+  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0; autoCenter = false;
   depthCache = null; redraw();
 }
 // 오른쪽 아래 버튼: 과거를 보고 있으면 ▶| (현재로), 최신 화면인데 기본값과 다르면 ↺ (차트 기본값으로)
@@ -3833,7 +3829,7 @@ cv.addEventListener('contextmenu', e => {
 $('ctxNow').addEventListener('click', () => {
   if (ST.view) ST.span = ST.scaled ? ST.view.hi - ST.view.lo : null;
   if (!ST.span) ST.scaled = false;
-  ST.view = null; ST.xOff = 0; hideMenu(); redraw();
+  ST.view = null; ST.xOff = 0; autoCenter = true; render.autoCH = 0; hideMenu(); redraw();
 });
 $('ctxAuto').addEventListener('click', () => { hideMenu(); chartDefaults(); });
 $('ctxDelSel').addEventListener('click', () => { hideMenu(); draws = draws.filter(d => d !== drawSel); drawSel = null; saveDraws(); redraw(); });
@@ -3896,7 +3892,7 @@ $('reset').addEventListener('click', () => {
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
   ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', '1');
-  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
+  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoCenter = false;
   ST.dur = defDur('5m'); ST.durUp = false; $('interval').value = '5m';
   if (ST.interval !== '5m') changeInterval('5m'); else setN(defN('5m'));
   depthCache = null;
