@@ -1315,13 +1315,15 @@ function render(){
   let lo, hi;
   if (ST.view){ lo = ST.view.lo; hi = ST.view.hi; }        // 직접 확대·이동한 범위 그대로
   else if (ST.span){ lo = P - ST.span / 2; hi = P + ST.span / 2; }   // 늘린 세로 비율 유지 + 현재가 가운데
-  else {                                                   // 자동 맞춤: 보이는 캔들에 맞추고 현재가를 가운데로
-    lo = ST.range ? P * (1 - ST.range / 100) : P; hi = ST.range ? P * (1 + ST.range / 100) : P;
-    for (const c of vis){ if (c.l < lo) lo = c.l; if (c.h > hi) hi = c.h; }
+  else {                                                   // 자동 맞춤: 보이는 기간의 최고가·최저가(와 현재가)가 위아래 끝까지 꽉 차게 (가운데 맞춤이 아니라 고점·저점에 맞춤, 위아래 6% 여유)
+    let mn = ST.range ? P * (1 - ST.range / 100) : P, mxP = ST.range ? P * (1 + ST.range / 100) : P;
+    for (const c of vis){ if (c.l < mn) mn = c.l; if (c.h > mxP) mxP = c.h; }
+    if (!(mxP > mn)){ mn = P * 0.999; mxP = P * 1.001; }
+    if (mxP - mn < P * 0.003){ const m = (mxP + mn) / 2; mn = m - P * 0.0015; mxP = m + P * 0.0015; }
+    const pd = (mxP - mn) * 0.06, need0 = mn - pd, need1 = mxP + pd;
     // 넓어질 땐 바로, 좁아질 땐 15% 이상 차이 날 때만 → 가격이 빨리 움직여도 눈금·매물대가 출렁이지 않게
-    const want = Math.max(P - lo, hi - P, P * 0.0015) * 1.05;
-    if (!autoHalf || want > autoHalf || want < autoHalf * 0.85) autoHalf = want;
-    lo = P - autoHalf; hi = P + autoHalf;
+    if (!autoHalf || !render.autoRng || need0 < render.autoRng[0] || need1 > render.autoRng[1] || need1 - need0 < (render.autoRng[1] - render.autoRng[0]) * 0.85){ render.autoRng = [need0, need1]; autoHalf = (need1 - need0) / 2; }
+    lo = render.autoRng[0]; hi = render.autoRng[1];
   }
   if (freezeY && !ST.view){ lo = freezeY.lo; hi = freezeY.hi; }
   if (drawFreeze && !ST.view){ lo = drawFreeze.lo; hi = drawFreeze.hi; }   // 작도·측정 중 세로 범위 고정   // 가격표 위에 마우스가 있는 동안 세로 범위 고정
@@ -2897,7 +2899,8 @@ async function changeInterval(iv){
     const data = await fetchKlines(iv);
     if (req !== ivReq) return;                  // 그사이 다른 봉을 골랐으면 버림
     const ivRatio = IV_MIN[ST.interval] / IV_MIN[iv];   // 옛 봉 길이 / 새 봉 길이 → 보던 시간 위치 그대로 옮김
-    ST.interval = iv; noMoreOlder = false;
+    const wasDef = ST.n === Math.round(defN(ST.interval)) && !ST.view && !ST.span && Math.abs(ST.xOff) < 0.5;   // 옛 봉에서 기본 화면이었으면 새 봉도 그 봉의 기본 기간으로
+    ST.interval = iv; noMoreOlder = false; if (wasDef){ ST.dur = defDur(iv); ST.durUp = false; }
     // 보던 기간 유지. 긴 봉은 최소 개수를 보장하고, 그래서 늘어난 기간은 짧은 봉으로 돌아와도 그대로 (단, 짧은 봉에서 너무 무거워지지 않게 1500개까지)
     let nn = ST.dur / IV_MIN[iv];
     if (ST.durUp) nn = Math.min(nn, 1500);
@@ -3067,7 +3070,9 @@ new ResizeObserver(() => { dirty = true; }).observe($('wrap'));
 for (const id of ['bucket', 'minQty']) $(id).addEventListener('input', e => { ST[id] = (+e.target.value || 0) * (id === 'minQty' ? 1e6 : 1); dirty = true; });
 
 // 봉 개수: 보여주는 '기간'(분)을 기준으로 유지 — 5분×180 = 15분×60 = 1시간×15 = 4시간×4
-const defN = iv => Math.max(900 / IV_MIN[iv], LONG_MIN[iv] || 0);   // 기본 봉 개수: 15시간 분량, 긴 봉은 최소 개수
+const DEF_MIN = { '1m':180, '3m':240, '5m':360, '15m':1440, '30m':2880, '1h':7200, '2h':10080, '4h':21600, '6h':30240, '8h':44640, '12h':60480 };   // 봉마다 기본 기간(분): 1분 3시간·3분 4시간·5분 6시간·15분 1일·30분 2일·1시간 5일·2시간 7일·4시간 15일·6시간 21일·8시간 31일·12시간 42일 (사용자 지정)
+const defDur = iv => DEF_MIN[iv] || Math.max(900, (LONG_MIN[iv] || 0) * IV_MIN[iv]);
+const defN = iv => defDur(iv) / IV_MIN[iv];   // 기본 봉 개수: 15시간 분량, 긴 봉은 최소 개수
 const LONG_MIN = { '2h':36, '4h':42, '6h':40, '8h':45, '12h':60, '1d':90, '3d':60, '1w':52, '1M':36, '3M':16, '6M':10, '1y':8 };
 const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240, '6h':360, '8h':480, '12h':720, '1d':1440, '3d':4320, '1w':10080, '1M':43830, '3M':131490, '6M':262980, '1y':525960 };   // 1M·3M·6M·1y는 평균 길이
 const N_OPTS = [15, 30, 60, 90, 120, 180, 240, 300, 500, 900, 1500, 3000, 9000, 72000];
@@ -3090,8 +3095,8 @@ try {
   const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = window.CELL ? (['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m') : '5m';
   const iv = v && IV_MIN[v.iv] ? v.iv : (window.CELL && localStorage.getItem('btcIvCell')) || d;
   ST.interval = IV_MIN[iv] ? iv : '5m'; $('interval').value = ST.interval;
-  if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; }
-} catch (e){}
+  if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; } else ST.dur = defDur(ST.interval);   // 기억한 기간이 없으면 그 봉의 기본 기간
+} catch (e){ ST.dur = defDur(ST.interval); }
 setN(ST.dur / IV_MIN[ST.interval], true);
 $('durLbl').textContent = durTxt();   // 데이터가 오기 전에도 '기간'에 값
 function fitHeader(){   // 왼쪽·오른쪽 묶음 중 넓은 쪽 × 2 + 가운데 묶음이 상단바에 한 줄로 들어가면 정가운데 고정(html.hc)
@@ -3744,7 +3749,7 @@ $('paneHBtn').addEventListener('click', () => { for (const p of panes) p.h = SUB
 $('legendBtn').addEventListener('click', () => { if ($('foot').classList.contains('folded')){ setFold(false); $('foot').scrollTop = 0; } else closeGuide(); });
 // 우클릭 메뉴: 분봉은 그대로 두고 차트 관련 설정만 기본값으로
 function chartDefaults(){
-  ST.dur = 900; ST.durUp = false; setN(defN(ST.interval), true);   // 기본 기간(5분×180)에 맞는 봉 개수
+  ST.dur = defDur(ST.interval); ST.durUp = false; setN(defN(ST.interval), true);   // 봉마다 정한 기본 기간에 맞는 봉 개수
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0;
@@ -3892,8 +3897,8 @@ $('reset').addEventListener('click', () => {
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
   ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', '1');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0;
-  ST.dur = 900; ST.durUp = false; $('interval').value = '5m';
-  if (ST.interval !== '5m') changeInterval('5m'); else setN(180);
+  ST.dur = defDur('5m'); ST.durUp = false; $('interval').value = '5m';
+  if (ST.interval !== '5m') changeInterval('5m'); else setN(defN('5m'));
   depthCache = null;
   redraw();
 });
