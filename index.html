@@ -1673,7 +1673,6 @@ function render(){
         });
         o.x0 = xT(o.es[0].t);
         const r = (o.u / mx) ** 0.6;
-        if (r > 0.75 && !SPR){ ctx.fillStyle = col(o.side, 1, 1.2); ctx.fillRect(o.x0, y0, cw - o.x0, 1); ctx.fillRect(o.x0, y0 + h - 1, cw - o.x0, 1); }
       }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
