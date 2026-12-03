@@ -1369,7 +1369,7 @@ function render(){
   viewGrp = { gBase, grpK, slot, x0:xOf(0), mg:MG };
   const tStep = vis.length > 1 ? vis[1].t - vis[0].t : 60000, t0 = vis[0].t;
   xsNeedFrom = t0;
-  const xT = t => Math.max(0, Math.min(cw, (off + (t - t0) / tStep) * slot));   // 시각 → x
+  const xT = t => { const u = (t - t0) / tStep; return Math.max(0, Math.min(cw, Math.max(off + u, off + Math.floor(u) + .5) * slot)); };   /* 시각 → x (청산 매물대 시작점). 봉 앞쪽 절반에 생긴 건 봉 가운데부터 → 봉 왼쪽으로 튀어나오지 않게 */
   // 작도·측정의 시각 ↔ x: 봉 간격을 일정하다고 가정하지 않고 실제 캔들 순서로 (월봉처럼 간격이 들쭉날쭉해도, 봉을 바꿔도 같은 시각 자리에)
   const i0 = Math.max(0, endIdx - ST.n - (frac > 0 ? 1 : 0)), cN = candles.length;
   const cIdx = t => { let a = 0, b = cN - 1; if (t <= candles[0].t) return (t - candles[0].t) / tStep; if (t >= candles[b].t) return b + (t - candles[b].t) / tStep;
@@ -2754,7 +2754,7 @@ function render(){
     }
     ctx.restore();
     const headTxt = hNone ? tr('이 시점 기록 없음') : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
-    if (hFut >= 0 && iSegs && (pn.id === 'cvd' || pn.id === 'wcvd') && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
+    if (hover && iSegs && (pn.id === 'cvd' || pn.id === 'wcvd') && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
