@@ -1,6 +1,7 @@
 // 고래 체결 수집기: 바이낸스·OKX·바이비트 선물 + 코인베이스 현물의 큰 시장가 체결을 1분 단위로 모아 HTTP로 내줌
 // 실행: node whale-collector.js   (Node 22 이상, 설치할 패키지 없음)
-// 주소: GET /whale?since=<ms>  →  { tiers:[...], rows:[[분 시각, 단계별 매수..., 단계별 매도...], ...] }
+// 주소: GET /whale?since=<ms>  →  { tiers:[...], rows:[[분 시각, 선물 매수×단계, 선물 매도×단계, 현물 매수×단계, 현물 매도×단계], ...] }
+//       (예전 형식 14칸 = 선물·현물 합친 매수·매도는 재시작 전 기록에만 남을 수 있음. 사이트는 둘 다 읽음)
 //       GET /health           →  { ok, minutes, connected:{...} }
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -11,16 +12,16 @@ const KEEP = 3 * 864e5;                                  // 3일치 보관
 const WH_T = [50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6]; // 사이트와 같은 기준 금액 단계 ($)
 const N = WH_T.length;
 
-const m = new Map();   // 분 시각 → [단계별 매수…, 단계별 매도…]
+const m = new Map();   // 분 시각 → [선물 매수…, 선물 매도…, 현물 매수…, 현물 매도…] (단계별)
 const conn = { binance:false, okx:false, bybit:false, coinbase:false };
 
 // 저장해 둔 기록 불러오기 (재시작해도 이어서)
-try { for (const [t, ...v] of JSON.parse(fs.readFileSync(FILE, 'utf8'))) if (t > Date.now() - KEEP && v.length === N * 2) m.set(t, v); } catch (e) {}
+try { for (const [t, ...v] of JSON.parse(fs.readFileSync(FILE, 'utf8'))) if (t > Date.now() - KEEP && (v.length === N * 2 || v.length === N * 4)) m.set(t, v); } catch (e) {}
 
-const minute = t => { const k = Math.floor(t / 60000) * 60000; let v = m.get(k); if (!v) { v = new Array(N * 2).fill(0); m.set(k, v); } return v; };
-function add(t, usd, buy) {
+const minute = t => { const k = Math.floor(t / 60000) * 60000; let v = m.get(k); if (!v || v.length < N * 4) { v = v ? v.concat(new Array(N * 2).fill(0)) : new Array(N * 4).fill(0); m.set(k, v); } return v; };
+function add(t, usd, buy, spot) {
   if (!(usd > 0) || !(t > 0)) return;
-  const v = minute(t), off = buy ? 0 : N;
+  const v = minute(t), off = (spot ? N * 2 : 0) + (buy ? 0 : N);
   for (let i = 0; i < N && usd >= WH_T[i]; i++) v[off + i] += usd;
 }
 
@@ -50,7 +51,7 @@ stream('bybit', 'wss://stream.bybit.com/v5/public/linear',
   20000, '{"op":"ping"}');
 stream('coinbase', 'wss://ws-feed.exchange.coinbase.com',
   ws => ws.send(JSON.stringify({ type:'subscribe', product_ids:['BTC-USD'], channels:['matches'] })),
-  d => { if (d.type === 'match' && d.product_id === 'BTC-USD') add(Date.parse(d.time), +d.price * +d.size, d.side === 'sell'); });   // side = 지정가 쪽
+  d => { if (d.type === 'match' && d.product_id === 'BTC-USD') add(Date.parse(d.time), +d.price * +d.size, d.side === 'sell', true); });   // side = 지정가 쪽, 현물 칸에 따로
 
 // 바이낸스에 붙어 있는 동안은 큰 체결이 없어도 그 분을 '0'으로 기록 (빈 구간과 구분)
 setInterval(() => { if (conn.binance) minute(Date.now()); }, 10000);
