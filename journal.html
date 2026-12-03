@@ -78,8 +78,9 @@ td .u{font-size:10.5px;margin-left:2px}
 .note{font-size:11.5px;color:var(--dim);line-height:1.6}
 /* 피드백 */
 .fb-sum{margin:0 0 6px;font-size:13px;line-height:1.75}
-.fb-it{display:grid;grid-template-columns:4px 1fr;gap:3px 11px;padding:10px 0;border-top:1px solid var(--line)}
-.fb-it .b{grid-row:span 2;border-radius:2px;background:var(--dim)}
+.fb-it{position:relative;padding:10px 0 10px 15px;border-top:1px solid var(--line)}
+.fb-it>b{display:block;margin-bottom:3px}
+.fb-it .b{position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--dim)}
 .fb-it.bad .b{background:var(--dn)} .fb-it.good .b{background:var(--up)} .fb-it.warn .b{background:var(--warn)}
 .fb-it b{font-size:13px;font-weight:700} .fb-it b em{font-style:normal;font-size:11px;font-weight:700;margin-right:6px;color:var(--dim)}
 .fb-it.bad b em{color:var(--dn)} .fb-it.good b em{color:var(--up)} .fb-it.warn b em{color:var(--warn)}
@@ -90,6 +91,13 @@ td .u{font-size:10.5px;margin-left:2px}
 .fb-ck{list-style:none;margin:2px 0 10px;padding:0;font-size:12.5px;line-height:1.8}
 .fb-ck i{font-style:normal;font-weight:700;display:inline-block;width:18px} .fb-ck .ok i{color:var(--up)} .fb-ck .no i{color:var(--dn)}
 .fb-old{border-top:1px solid var(--line);padding:7px 0}
+.fb-m{font-size:12px;color:var(--dim);line-height:1.6}
+.fb-m .tn{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.fb-fix{margin:5px 0 0;padding-left:18px;font-size:12.5px;line-height:1.75}
+.fb-fix li::marker{content:'→  ';color:var(--dim)}
+.fb-chg{font-size:12px;font-weight:600;color:var(--dim);margin:0 0 8px;padding:6px 9px;border:1px dashed var(--line);border-radius:7px}
+.chip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:700;border:1px solid var(--line);color:var(--dim);vertical-align:1px}
+.chip.neg{color:var(--dn);border-color:color-mix(in srgb,var(--dn) 50%,transparent)} .chip.pos{color:var(--up);border-color:color-mix(in srgb,var(--up) 50%,transparent)}
 .fb-old summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--dim)} .fb-old summary span{color:var(--ink);font-weight:600}
 .fb-old[open] summary{margin-bottom:6px}
 /* 한눈에 보기 */
@@ -120,7 +128,6 @@ td .u{font-size:10.5px;margin-left:2px}
 <main>
   <section class="card" id="openCard"><h3 id="openTtl"></h3><div id="openBody"></div></section>
   <section class="card"><div class="kpis" id="kpis"></div></section>
-  <section class="card" id="fbCard" hidden><h3 id="fbTtl"></h3><div id="fbBody"></div></section>
   <section class="card"><h3 id="ovTtl"></h3><div class="ov" id="ov"></div></section>
   <div class="grid2">
     <section class="card"><h3 id="cumTtl"></h3><canvas id="cum"></canvas></section>
@@ -130,6 +137,7 @@ td .u{font-size:10.5px;margin-left:2px}
     <section class="card"><h3 id="sideTtl"></h3><div class="tw" id="side"></div></section>
     <section class="card"><h3 id="hourTtl"></h3><canvas id="hour" style="height:180px"></canvas></section>
   </div>
+  <section class="card" id="fbCard" hidden><h3 id="fbTtl"></h3><div id="fbBody"></div></section>
   <section class="card"><h3><span id="tradeTtl"></span><span class="sp"></span><button id="trBtn" type="button"></button></h3><div class="tw" id="trades" hidden></div></section>
   <p class="note" id="foot"></p>
 </main>
@@ -483,8 +491,29 @@ function fbBody(e){
   return h;
 }
 const fbWhen = e => `${e.updated ? dstr(e.updated).split(' ')[0] + LL(' 작성', '') : ''}${e.basis ? ' · ' + esc(L2(e.basis)) : ''}`;
+const TREND = { worse: ['▲ ' + LL('심해짐', 'worse'), 'neg'], better: ['▼ ' + LL('나아짐', 'better'), 'pos'], new: [LL('새로', 'new'), ''], same: [LL('그대로', 'unchanged'), ''] };
+function fbIssue(it, lv){
+  const tr = TREND[it.trend], fx = it.fix && (LANG === 'ko' ? it.fix.ko : it.fix.en) || [];
+  return `<div class="fb-it ${lv}"><span class="b"></span><b><em>${LVL[lv] || ''}</em>${esc(L2(it.t))}${tr && it.trend !== 'new' ? ` <span class="chip ${tr[1]}">${tr[0]}</span>` : ''}${it.seen > 1 ? ` <span class="chip neg">${LL(`${it.seen}번째 반복`, `repeated ×${it.seen}`)}</span>` : ''}</b>` +
+    `<div class="fb-m">${it.metric ? `<span class="tn">${esc(L2(it.metric))}</span>` : ''}${it.d ? ` · ${esc(L2(it.d))}` : ''}</div>` +
+    (fx.length ? `<ul class="fb-fix">${fx.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') + `</div>`;
+}
+function drawFbV3(fb, rows, s, auto){
+  const added = DATA.closed.filter(r => r.t1 > (fb.upto || fb.updated || 0)).length;
+  const t = `${LL('Claude 피드백', 'Claude’s feedback')} <small>${fb.updated ? LL(`${dstr(fb.updated).split(' ')[0]} 업데이트`, `updated ${dstr(fb.updated).split(' ')[0]}`) : ''}${fb.basis ? ' · ' + esc(L2(fb.basis)) : ''}${added ? ` · ${LL(`업데이트 뒤 ${added}건 추가됨`, `${added} trades since`)}` : ''}</small>`;
+  let h = '';
+  if (fb.changes) h += `<div class="fb-chg">${esc(L2(fb.changes))}</div>`;
+  const ck = fb.checks || [];
+  if (ck.length) h += `<ul class="fb-ck">${ck.map(c => `<li class="${c.ok ? 'ok' : 'no'}"><i>${c.ok ? '✓' : '✗'}</i>${esc(L2(c.t))}</li>`).join('')}</ul>`;
+  if (fb.summary) h += `<p class="fb-sum">${esc(L2(fb.summary))}</p>`;
+  h += (fb.issues || []).slice().sort((a, b) => (b.score || 0) - (a.score || 0)).map(it => fbIssue(it, it.lv || 'warn')).join('');
+  h += (fb.strengths || []).map(it => fbIssue(it, 'good')).join('');
+  if (auto.length) h += `<details class="fb-old" data-id="auto"${FB_OPEN.has('auto') ? ' open' : ''}><summary>${LL('자동 점검', 'Auto check')} <span style="font-weight:600;color:var(--dim)">· ${LL('고른 기간 기준, 실시간', 'selected range, live')}</span></summary>${auto.map(a => fbItem(...a)).join('')}</details>`;
+  return [t, h];
+}
 function drawFb(rows, s){
-  const list = fbEntries(DATA && DATA.feedback), auto = DATA ? autoChecks(rows, s) : [];
+  const fb0 = DATA && DATA.feedback, list = fb0 && fb0.issues ? [] : fbEntries(fb0), auto = DATA ? autoChecks(rows, s) : [];
+  if (fb0 && fb0.issues) { $('fbCard').hidden = false; const [t, h] = drawFbV3(fb0, rows, s, auto); return fbPaint(t, h); }
   $('fbCard').hidden = !list.length && !auto.length;
   if ($('fbCard').hidden) return;
   let h = '', t;
@@ -496,6 +525,9 @@ function drawFb(rows, s){
       list.slice(1).map(x => { const id = String(x.updated || x.basis && L2(x.basis)); return `<details class="fb-old" data-id="${esc(id)}"${FB_OPEN.has(id) ? ' open' : ''}><summary>${fbWhen(x)}${x.summary ? ` — <span>${esc(L2(x.title) || L2(x.summary).split(/[.。]/)[0])}</span>` : ''}</summary>${fbBody(x)}</details>`; }).join('');
   } else t = LL('피드백', 'Feedback');
   if (auto.length) h += `<div class="fb-sub">${LL('자동 점검', 'Auto check')}<small>${LL('고른 기간 기준 · 거래가 쌓이면 바로 바뀌어요', 'for the selected range · updates live')}</small></div>` + auto.map(a => fbItem(...a)).join('');
+  fbPaint(t, h);
+}
+function fbPaint(t, h){
   if ($('fbTtl').innerHTML !== t) $('fbTtl').innerHTML = t;
   if (drawFb.last !== h) { drawFb.last = h; $('fbBody').innerHTML = h;      /* 내용이 같으면 다시 안 그려서 펼친 상태·스크롤 유지 */
     $('fbBody').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { d.open ? FB_OPEN.add(d.dataset.id) : FB_OPEN.delete(d.dataset.id); })); }
