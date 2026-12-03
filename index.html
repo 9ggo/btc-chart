@@ -2077,7 +2077,7 @@ function render(){
       else if (d.k === 'box'){}   // 박스는 캔들보다 먼저(뒤에) 그려 둠
       else if (d.k === 'channel'){
         const Q = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), y(q.p)]), [qa, qb, qc, qd] = Q;   // 기준선 a-b, 평행선 c-d (각 점이 독립)
-        seg(qa[0], qa[1], qb[0], qb[1], DC, w); seg(qc[0], qc[1], qd[0], qd[1], DC, w); seg((qa[0] + qc[0]) / 2, (qa[1] + qc[1]) / 2, (qb[0] + qd[0]) / 2, (qb[1] + qd[1]) / 2, DC, 1, [4, 3]);
+        seg(qa[0], qa[1], qb[0], qb[1], DC, w); seg(qc[0], qc[1], qd[0], qd[1], DC, w); seg((qa[0] + qc[0]) / 2, (qa[1] + qc[1]) / 2, (qb[0] + qd[0]) / 2, (qb[1] + qd[1]) / 2, DC, w, [4, 3]);   /* 가운데 선도 작도 굵기(px) 그대로, 모양만 점선 */
         if (d.pts.length === 2) P.push(Q[2], Q[3]);   // 그리는 중(점 2개+폭)에도 손잡이 4개
         if (sel && !d.lock){   // 구분 아이콘: 기준선 = 통째 이동(네 방향 화살표), 평행선 = 폭 조절(선에 수직인 양방향 화살표)
           const badge = (cx, cy, draw) => { ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fillStyle = DC; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.4; ctx.lineCap = 'round'; draw(cx, cy); ctx.lineCap = 'butt'; };
