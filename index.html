@@ -3806,7 +3806,16 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   const reloadAll = () => { if (window.CELL_FRAME) window.top.location.reload(); else if (hadCode) location.replace(location.pathname); else location.reload(); };
   if (!SB_URL || !SB_KEY || !box || !RAW){ if (box) box.hidden = true; }
   else {
-    let sb = null, user = null, pushT = 0, busy = false, lastAt = '', base = null;   // base: 계정에 있다고 아는 마지막 설정 (이 기기에서 바뀐 키만 골라내는 기준)
+    let sb = null, user = null, pushT = 0, busy = false, lastAt = '', base = null;
+    const VER = 2;   // 계정 데이터 형식. 이 표시(_v)가 없는 데이터는 예전 코드(청산 기록까지 몇 초마다 통째로 올리던)가 쓴 것 → 가져오지 않고 덮어씀
+    const DEV = (() => { const u = navigator.userAgent, ip = /iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1;
+      const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || ip ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'PC';
+      const br = /Edg\//.test(u) ? 'Edge' : /Whale/.test(u) ? 'Whale' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : '';
+      return (os + ' ' + br).trim() + (window.CELL_FRAME ? ' ' + LL('분할', 'split') : ''); })();
+    const isOld = r => !(r && r.data && r.data._v >= VER);
+    const clean = d => { const o = {}; for (const [k, v] of Object.entries(d || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string') o[k] = v; return o; };
+    try { const msg = sessionStorage.getItem('sbMsg'); if (msg){ sessionStorage.removeItem('sbMsg'); setTimeout(() => toast(msg), 800); } } catch (e){}
+    const note = r => { try { if (r && r.data && r.data._dev && r.data._dev !== DEV) sessionStorage.setItem('sbMsg', LL(`${r.data._dev}에서 바뀐 설정을 가져왔어요`, `Loaded settings changed on ${r.data._dev}`)); } catch (e){} };   // base: 계정에 있다고 아는 마지막 설정 (이 기기에서 바뀐 키만 골라내는 기준)
     const fmt = t => new Date(t).toLocaleTimeString(LANG === 'en' ? 'en-US' : 'ko-KR', { hour:'2-digit', minute:'2-digit', hour12:false });
     const ui = msg => {
       if (!user){
@@ -3838,15 +3847,15 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
         const r0 = await sb.from('settings').select('data,updated_at').eq('user_id', user.id).maybeSingle();
         if (r0.error) throw r0.error;
         const rem = r0.data;
-        if (rem && base && !(m.u === user.id && new Date(m.t) >= new Date(rem.updated_at))){
-          out = {}; for (const [k, v] of Object.entries(rem.data || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string') out[k] = v;   /* 계정에 남은 옛 btcForces 등은 버림 */
+        if (rem && base && !isOld(rem) && !(m.u === user.id && new Date(m.t) >= new Date(rem.updated_at))){   /* 예전 코드가 쓴 데이터면 합치지 않고 이 기기 설정으로 덮어씀 */
+          out = clean(rem.data);
           for (const k of new Set([...Object.keys(cur), ...Object.keys(base)])) if (cur[k] !== base[k]){ if (cur[k] == null) delete out[k]; else out[k] = cur[k]; }
           merged = true;
         }
-        const { data, error } = await sb.from('settings').upsert({ user_id:user.id, data:out }).select('updated_at').single();
+        const { data, error } = await sb.from('settings').upsert({ user_id:user.id, data:Object.assign({}, out, { _v:VER, _dev:DEV }) }).select('updated_at').single();
         if (error) throw error;
         base = out; lastAt = data.updated_at; setMeta({ u:user.id, t:lastAt });
-        if (merged && (Object.keys(out).length !== Object.keys(cur).length || Object.keys(out).some(k => out[k] !== cur[k]))){   // 다른 기기에서 바뀐 게 섞였으면 이 기기에도 넣고 새로고침
+        if (merged && (note(rem), true) && (Object.keys(out).length !== Object.keys(cur).length || Object.keys(out).some(k => out[k] !== cur[k]))){   // 다른 기기에서 바뀐 게 섞였으면 이 기기에도 넣고 새로고침
           for (const k of keys()) if (!(k in out)) RAW.r.call(ls, k);
           for (const [k, v] of Object.entries(out)) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string'){ try { RAW.s.call(ls, k, v); } catch (e){} }
           return reloadAll();
@@ -3861,7 +3870,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       clearTimeout(pushT); pushT = 0;
       for (const k of keys()) RAW.r.call(ls, k);
       for (const [k, v] of Object.entries(row.data || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string'){ try { RAW.s.call(ls, k, v); } catch (e){} }
-      base = {}; for (const [k, v] of Object.entries(row.data || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string') base[k] = v;
+      base = clean(row.data); note(row);
       setMeta({ u:user.id, t:row.updated_at }); reloadAll();
     }
     async function pull(){
@@ -3871,13 +3880,14 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       if (error) return ui(LL('동기화 실패', 'Sync failed'));
       const m = getMeta();
       if (!data) return push();   // 계정에 아직 아무것도 없음: 이 기기 설정을 올림
-      if (m.u === user.id && new Date(m.t) >= new Date(data.updated_at)){ base = {}; for (const [k, v] of Object.entries(data.data || {})) if (SYNC_RE.test(k) && !SKIP.test(k) && typeof v === 'string') base[k] = v; lastAt = m.t; return ui(); }
+      if (m.u === user.id && new Date(m.t) >= new Date(data.updated_at)){ base = clean(data.data); lastAt = m.t; return ui(); }
+      if (m.u === user.id && isOld(data)){ base = snap(); return push(); }   // 계정 쪽이 더 새롭지만 예전 코드가 쓴 것(옛 작도로 덮였을 수 있음): 가져오지 말고 이 기기 설정으로 덮어씀
       if (m.u !== user.id && !window.CELL_FRAME && !confirm(LL('계정에 저장된 설정(작도 포함)을 이 기기로 가져올까요?\n취소를 누르면 이 기기 설정으로 계정을 덮어써요.', 'Load the settings (including drawings) saved to your account onto this device?\nCancel overwrites your account with this device\'s settings.'))) return push();
       apply(data);
     }
     // 설정이 저장될 때마다 3초 뒤 올리기 (여러 번 바뀌면 마지막 한 번만)
     const P = Storage.prototype, s0 = P.setItem, r0 = P.removeItem;
-    const touch = (st, k) => { if (st === ls && typeof k === 'string' && k.indexOf('btc') === 0 && k !== 'btcWhale') queue(); };
+    const touch = (st, k) => { if (st === ls && typeof k === 'string' && k.indexOf('btc') === 0 && !SKIP.test(k)) queue(); };   // 청산 기록(btcForces)·테마 저장은 업로드를 일으키지 않음
     P.setItem = function(k, v){ const r = s0.call(this, k, v); touch(this, k); return r; };
     P.removeItem = function(k){ const r = r0.call(this, k); touch(this, k); return r; };
     ui();
