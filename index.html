@@ -3163,7 +3163,8 @@ cv.addEventListener('wheel', e => {
   }
   if (p.y > viewTop + viewPh) p.y = viewTop + viewPh / 2;   // 지표 패널 위에서 돌려도 차트에서 돌린 것과 똑같이 (세로 기준은 차트 가운데)
   // 기본 화면이든 옮긴 뒤든 커서 위치를 고정점으로 확대·축소 (현재가 가운데로 튀지 않게)
-  if (e.ctrlKey || e.metaKey) zoomAt(1, f, p.x, p.y); else zoomAt(f, f, p.x, p.y, true);
+  if (e.ctrlKey || e.metaKey) zoomAt(1, f, p.x, p.y); else if (autoCenter && !ST.view) zoomAt(f, 1, p.x, p.y);   /* 현재로 이동한 뒤엔 가로만 커서 기준으로, 세로는 현재가 가운데 자동 맞춤 그대로 */
+  else zoomAt(f, f, p.x, p.y, true);
 }, { passive:false });
 const ptrs = new Map();
 let drag = null, pinch = null, lastTap = { t:0, x:0, y:0 };
