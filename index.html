@@ -1611,7 +1611,7 @@ function render(){
   // 청산 추정 띠: 생긴 시점부터 오른쪽으로 뻗고, 가격이 닿은 부분은 그 시점에서 끊기고 옅어짐
   let LB = Math.max(B, 10);   // 청산 추정치는 $10 단위로 쌓이므로 그보다 잘게 나누면 한 칸씩 비어 보임
   if (ST.liq && liqReady){   // 퍼짐(점·±0.05%·±0.1%) 상관없이 같은 규칙: 크게 확대하면 추정치 사이가 비어 흰 줄이 생김 → 퍼짐까지 반영해 빈 칸이 8% 이하가 되는 가장 작은 구간으로 자동 (화면에 띠가 20줄은 남게)
-    const spr = 0.05 / 100, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 ±0.05% 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= lo - e.p * spr && e.p <= hi + e.p * spr && ps[e.side]) ps[e.side].push(e.p);
+    const spr = 0, ps = { L:[], S:[] };   /* 칸 크기는 퍼짐 설정과 상관없이 '점' 기준으로 같게 → 퍼짐은 칸 안에서 물량을 나누는 방식만 바꿈 (점이 가장 또렷, ±0.1%가 가장 퍼짐) */ for (const e of liqE.values()) if (!e.end && e.p >= lo - e.p * spr && e.p <= hi + e.p * spr && ps[e.side]) ps[e.side].push(e.p);
     for (const st of [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]){
       if (st < LB) continue; if (st > Math.max(LB, (hi - lo) / 20)) break;
       let emp = 0, tot = 0;
