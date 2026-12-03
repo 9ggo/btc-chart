@@ -5,7 +5,7 @@
 //   VIEW_TOKEN=...                               ← 화면에서 기록을 볼 때 쓰는 비밀번호 (비워 두면 처음 실행 때 자동으로 만들어 적음)
 //   PORT=8788 (선택)
 // 주소 (모두 Authorization: Bearer <VIEW_TOKEN> 필요, /journal/health만 예외)
-//   GET /journal          → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected }
+//   GET /journal          → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
 //   GET /journal/health   → { ok, closed, open, connected, lastSync }
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -234,7 +234,9 @@ http.createServer((req, res) => {
   }
   fails.delete(ip);
   const closed = Object.values(db.closed).sort((a, b) => a.t1 - b.t1);
-  res.end(JSON.stringify({ closed, open: [...open.values()], equity: db.equity, updated: Date.now(), lastSync: db.lastSync, connected: conn }));
+  let feedback = null;            // 같은 폴더 journal-feedback.json(손으로 쓴 피드백, 깃에 올리지 않음)이 있으면 같이 내줌
+  try { feedback = JSON.parse(fs.readFileSync(path.join(__dirname, 'journal-feedback.json'), 'utf8')); } catch (e) {}
+  res.end(JSON.stringify({ closed, open: [...open.values()], equity: db.equity, updated: Date.now(), lastSync: db.lastSync, connected: conn, feedback }));
 }).listen(PORT, '127.0.0.1', () => log(`매매기록 수집기 시작: http://localhost:${PORT}/journal/health`));
 
 // ---------- 시작 ----------
