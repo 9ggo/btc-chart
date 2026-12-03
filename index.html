@@ -1622,6 +1622,7 @@ function render(){
       for (const sd of ['L', 'S']){ const set = new Set(); for (const p of ps[sd]){ const w = p * spr; for (let k = Math.floor((p - w) / st); k <= Math.floor((p + w) / st); k++) set.add(k); } const ks = [...set].sort((x, z) => x - z); if (ks.length < 2) continue; const sp = ks[ks.length - 1] - ks[0] + 1; tot += sp; emp += sp - ks.length; }
       LB = st; if (!tot || emp / tot <= 0.08) break;
     }
+    LB = Math.min(LB, 250);   /* 칸 하나는 최대 $250 (사용자 요청: $500 칸은 띠가 너무 두꺼움). 라벨은 여러 칸을 묶으니 그대로 */
     render.liqLBc = { LB, B:B0, sp:spanNow, t:performance.now() }; }
   }
   if (ST.liq && liqReady){
