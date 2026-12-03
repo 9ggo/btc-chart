@@ -2696,7 +2696,7 @@ function render(){
         line(cum.map((v, i) => [xOf(i), v]), '#1f77d0');   // 색은 CVD 패널과 같게: 선물 파랑, 현물 분홍
         const sg = v => v == null ? '—' : (v >= 0 ? '+' : '') + fmt(v);
         const wPre = `${wName} $${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, segs = (f, sp) => [[tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
-        iSegs = [[wPre, T.mute], ...segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null)]; info = iSegs.map(q => q[0]).join('');   /* 기준 시점·금액은 제목줄에만, 커서 위치 값에는 숫자만 (CVD 패널과 같게) */
+        iSegs = [...segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null)]; info = iSegs.map(q => q[0]).join('');   /* 기준 시점·금액은 제목줄에만, 커서 위치 값에는 숫자만 (CVD 패널과 같게) */
         if (hIdx >= 0){ if (cum[hIdx] != null){ hv = cum[hIdx]; hSegs = segs(cum[hIdx], cumS[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
       } else { info = whale.open ? tr('모으는 중… (페이지를 열어 둔 동안 쌓여요)') : tr('연결 중…'); noAxis = true; }
     } else if (SUBC[pn.id]){
@@ -2754,7 +2754,7 @@ function render(){
     }
     ctx.restore();
     const headTxt = hNone ? tr('이 시점 기록 없음') : hv != null ? hTxt : info, headCol = hNone ? T.mute : vc(hv != null ? hv : iv);
-    if ((hover || curIn) && iSegs && (pn.id === 'cvd' || pn.id === 'wcvd') && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
+    if ((hover || curIn) && iSegs && pn.id === 'cvd' && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
