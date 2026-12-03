@@ -2462,8 +2462,8 @@ function render(){
         const x = xOf(i); if (x < -2 || x - bw / 2 > cw) return;
         if (slot >= MG) cols.push({ x, v:c.qv, up:c.c >= c.o, w:bw });
         else { const k = grpOf(i), lc = cols[cols.length - 1];
-          if (lc && lc.k === k){ lc.v += c.qv; lc.net += c.c >= c.o ? c.qv : -c.qv; lc.up = lc.net >= 0; lc.x = (lc.xa + x) / 2; }
-          else cols.push({ k, xa:x, x, v:c.qv, net:c.c >= c.o ? c.qv : -c.qv, up:c.c >= c.o, w:Math.max(1 / dpr, grpK * slot * 0.7) }); }
+          if (lc && lc.k === k){ lc.v += c.qv; if (c.qv > lc.mx){ lc.mx = c.qv; lc.up = c.c >= c.o; } lc.x = (lc.xa + x) / 2; }   /* 색은 묶음 안에서 거래량이 가장 큰 봉의 색 → 줌에 따라 묶음이 바뀌어도 큰 거래량 막대 색이 그대로 */
+          else cols.push({ k, xa:x, x, v:c.qv, mx:c.qv, up:c.c >= c.o, w:Math.max(1 / dpr, grpK * slot * 0.7) }); }
       });
       lo2 = 0; hi2 = Math.max(1e-9, ...cols.map(c => c.v)); grid();
       for (const c of cols){ ctx.fillStyle = c.up ? 'rgba(38,166,154,.6)' : 'rgba(239,83,80,.6)'; const yy = Y(c.v); ctx.fillRect(c.x - c.w / 2, yy, Math.min(c.w, cw - (c.x - c.w / 2)), bot2 - yy); }
