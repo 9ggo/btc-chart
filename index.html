@@ -452,8 +452,8 @@ const SUB_DEF = {
   wcvd: { full:tr('고래 CVD'), desc:tr('체결 하나가 기준 금액 이상인 큰 시장가 매수 − 매도 누적. 파랑은 선물(바이낸스·OKX·바이비트), 분홍은 현물(코인베이스). 사이트를 열어 둔 동안 늘 모음(패널을 꺼도, 최근 3일 기억)'), prm:[[tr('기준 금액(천$)'), 100, 50, 5000, 50]], h:62 },
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
-// 추천 기본 화면: 추세는 EMA 20·50·200, 아래는 거래량 → 모멘텀(RSI·MACD) → 수급(CVD·OI) 순
-const REC = { ov:{ ema:true, sr:true }, panes:['vol', 'rsi', 'macd', 'cvd', 'oi'] };
+// 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
+const REC = { ov:{ ema:true, sr:true }, panes:['vol', 'rsi', 'ls', 'wcvd'] };
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
 const IND = { on:{}, p:indDefP(), off:{} };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
@@ -463,8 +463,8 @@ const saveInd = () => { try { localStorage.setItem('btcInd', JSON.stringify(IND)
 function setRecommended(){
   // 아래 패널의 접힘 상태는 유지: 원래 있던 패널은 그대로, 새로 생기는 패널은 기존 패널이 모두 접혀 있었으면 접힌 채로
   const was = new Map(panes.map(p => [p.id, p.open])), allShut = panes.length > 0 && panes.every(p => !p.open);
-  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = {}; panes = PANE_DEF().map(p => ({ ...p, open:was.has(p.id) ? was.get(p.id) : !allShut })); ST.book = true;
-  saveInd(); savePanes(); try { localStorage.setItem('btcBook', '1'); } catch (e){}
+  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = {}; panes = PANE_DEF().map(p => ({ ...p, open:was.has(p.id) ? was.get(p.id) : !allShut })); ST.book = false;
+  saveInd(); savePanes(); try { localStorage.setItem('btcBook', '0'); } catch (e){}
 }
 const prmDef = k => (OV_DEF[k] || SUB_DEF[k]).prm;
 const clampPrm = (k, j, v) => { const [, def, mn, mx, st = 1] = prmDef(k)[j]; if (!isFinite(v)) return def; v = Math.max(mn, Math.min(mx, v)); return st < 1 ? +(Math.round(v / st) * st).toFixed(2) : Math.round(v); };
@@ -481,7 +481,7 @@ try {
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
 try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
-try { ST.book = localStorage.getItem('btcBook') !== '0'; } catch (e){ ST.book = true; }   // 오른쪽 호가창 (기본 켜짐)
+try { ST.book = localStorage.getItem('btcBook') === '1'; } catch (e){ ST.book = false; }   // 오른쪽 호가창 (기본 꺼짐, 지표 메뉴 '화면'에서 켬)
 const indP = k => IND.p[k] || [];
 const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };
 // 메인 차트 지표가 안정된 값을 내려면 보이는 구간 앞쪽에 필요한 봉 수 (과거 캔들을 그만큼 더 받아 둠)
