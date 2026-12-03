@@ -1884,7 +1884,7 @@ function render(){
           const tg = alertTags.find(q => q.p === h.p), xe = tg ? cw - 4 - tg.tw - 4 : cw;   /* 점선은 종 아이콘 바로 앞까지 (가격표를 숨긴 줌아웃 상태면 끝까지) */
           ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xe, yy); ctx.stroke(); ctx.setLineDash([]);
           if (!tg) continue;
-          L.push(() => { ctx.font = aFont(tg.fs); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y);
+          L.unshift(() => { ctx.font = aFont(tg.fs);   /* 맨 앞에 넣어 지지·저항 가격표·현재가·십자선 가격표 등 다른 가격표 뒤에 깔림 (눈금 숫자보다만 앞) */ ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(tg.txt, cw - 4, tg.y);
             const k = tg.iw / 16; ctx.save(); ctx.translate(cw - 4 - tg.nw - 3 - tg.iw, tg.y - tg.iw / 2); ctx.scale(k, k); ctx.strokeStyle = `rgb(${h.col})`; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round'; if (BELL_P) ctx.stroke(BELL_P); ctx.restore(); });   /* 배경 없이 주황 글씨 + 종 */
           continue;
         }
