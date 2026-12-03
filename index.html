@@ -1682,7 +1682,7 @@ function render(){
       const kHi = Math.floor(hi / B), kLo = Math.floor(lo / B), rows = Math.max(1, kHi - kLo + 1), RH = rows * SUB, OW = Math.max(1, Math.ceil(cw));
       if (!render.liqOff) render.liqOff = document.createElement('canvas');
       const LO = render.liqOff; if (LO.width !== OW || LO.height !== RH){ LO.width = OW; LO.height = RH; }
-      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH); const rowSide = new Array(rows).fill(null);
+      const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH); const rowSide = new Array(rows).fill(null), rowX0 = new Array(rows).fill(OW);
       for (const o of arr){
         o.es.sort((a, b) => a.t - b.t);
         const r0 = kHi - o.k;
@@ -1691,7 +1691,7 @@ function render(){
           cum += e.usd;
           const x0 = Math.round(xT(e.t)), x1 = i + 1 < o.es.length ? Math.round(xT(o.es[i + 1].t)) : OW;   /* 정수 픽셀로 맞춰 이어 붙임: 소수점 끝이 반투명으로 겹치거나 아주 좁은 구간을 건너뛰면 세로 흰 줄이 생김 */
           if (x1 <= x0 || r0 < 0 || r0 >= rows) return;
-          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0 * SUB, x1 - x0, SUB); rowSide[r0] = o.side;
+          oc.fillStyle = col(o.side, cum / mx, 1); oc.fillRect(x0, r0 * SUB, x1 - x0, SUB); rowSide[r0] = o.side; if (x0 < rowX0[r0]) rowX0[r0] = x0;
         });
         o.x0 = xT(o.es[0].t);
       }
@@ -1701,8 +1701,8 @@ function render(){
           let prev = -1; for (let r = 0; r < rows; r++){ if (!rowSide[r]) continue;
             const gap = r - prev - 1;
             if (prev >= 0 && gap > 0 && gap <= maxGap && rowSide[prev] === rowSide[r]){
-              const ya = prev * SUB + SUB - 1, yb = r * SUB;
-              for (let yy = ya + 1; yy < yb; yy++){ const w = (yy - ya) / (yb - ya); oc.globalAlpha = 1 - w; oc.drawImage(LO, 0, ya, OW, 1, 0, yy, OW, 1); oc.globalAlpha = w; oc.drawImage(LO, 0, yb, OW, 1, 0, yy, OW, 1); }
+              const ya = prev * SUB + SUB - 1, yb = r * SUB, xs = Math.max(rowX0[prev], rowX0[r]), ww = OW - xs;   /* 위·아래 띠가 둘 다 있는 시각부터만 채움: 한쪽만 먼저 생긴 구간에 번진 얼룩이 생기지 않게 */
+              if (ww > 0) for (let yy = ya + 1; yy < yb; yy++){ const w = (yy - ya) / (yb - ya); oc.globalAlpha = 1 - w; oc.drawImage(LO, xs, ya, ww, 1, xs, yy, ww, 1); oc.globalAlpha = w; oc.drawImage(LO, xs, yb, ww, 1, xs, yy, ww, 1); }
             }
             prev = r; }
           oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; }
