@@ -2668,8 +2668,8 @@ function render(){
         { const yy = Math.round(y0) + .5; ctx.strokeStyle = T.mute; ctx.globalAlpha = .5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.globalAlpha = 1; }
         line(cumS.map((v, i) => [xOf(i), v]), '#d81b60'); line(cum.map((v, i) => [xOf(i), v]), '#1f77d0');   // 색은 CVD 패널과 같게: 선물 파랑, 현물 분홍
         const sg = v => v == null ? '—' : (v >= 0 ? '+' : '') + fmt(v);
-        const segs = (f, sp) => [[`${wName} $${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, T.mute], [tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
-        iSegs = segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null); info = iSegs.map(q => q[0]).join('');
+        const wPre = `${wName} $${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, segs = (f, sp) => [[tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
+        iSegs = [[wPre, T.mute], ...segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null)]; info = iSegs.map(q => q[0]).join('');   /* 기준 시점·금액은 제목줄에만, 커서 위치 값에는 숫자만 (CVD 패널과 같게) */
         if (hIdx >= 0){ if (cum[hIdx] != null){ hv = cum[hIdx]; hSegs = segs(cum[hIdx], cumS[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
       } else { info = whale.open ? tr('모으는 중… (페이지를 열어 둔 동안 쌓여요)') : tr('연결 중…'); noAxis = true; }
     } else if (SUBC[pn.id]){
