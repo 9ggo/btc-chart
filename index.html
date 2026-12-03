@@ -1336,13 +1336,24 @@ function render(){
   const L = [];   // 숫자 라벨은 모아뒀다가 맨 마지막에 그림
   const boxes = [];   // 차트 안 라벨들끼리 겹치지 않게 (x0, x1, y0, y1)
   const hit = (x0, x1, y0, y1) => boxes.some(b => x0 < b[1] && x1 > b[0] && y0 < b[3] && y1 > b[2]);
+  // 가격 알림 가격표 자리 (오른쪽 가격 칸): 현재가 라벨(+남은 시간)과 겹치면 위·아래로 비키고, 알림끼리 겹치면 차례로 밀어 둠. 눈금 숫자는 이 자리와 겹치면 숨김
+  const alertTags = [];
+  if (alerts && alerts.length){
+    ctx.font = NUM_FONT; const yp0 = y(P), pb0 = yp0 - 9, pb1 = yp0 + (ST.timer ? 25 : 9);
+    const arr = alerts.map(a => ({ p:a.p, y:y(a.p) })).filter(q => q.y > top - 9 && q.y < bot + 9);
+    for (const q of arr){ q.txt = '\u{1F514} ' + q.p.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }); q.tw = tabW(q.txt); if (q.y + 9 > pb0 && q.y - 9 < pb1) q.y = q.p >= P ? pb0 - 10 : pb1 + 10; }
+    const up = arr.filter(q => q.p >= P).sort((a, b) => b.y - a.y), dn = arr.filter(q => q.p < P).sort((a, b) => a.y - b.y);   // 현재가에서 먼 쪽으로 밀어 냄
+    for (let i = 1; i < up.length; i++) if (up[i - 1].y - up[i].y < 19) up[i].y = up[i - 1].y - 19;
+    for (let i = 1; i < dn.length; i++) if (dn[i].y - dn[i - 1].y < 19) dn[i].y = dn[i - 1].y + 19;
+    alertTags.push(...up, ...dn);
+  }
   // 그리드
   const gs = nice((hi - lo) / 8);
   ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';   // 크기는 가격표와 같게, 눈금이라 한 단계 가늘게
   for (let p = Math.ceil(lo / gs) * gs; p <= hi; p += gs){
     const yy = Math.round(y(p)) + .5;
     ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke();
-    ctx.fillStyle = T.mute; fillTab(fp(p), cw - 4, yy - 7);
+    if (!alertTags.some(q => Math.abs(q.y - (yy - 7)) < 16)){ ctx.fillStyle = T.mute; fillTab(fp(p), cw - 4, yy - 7); }   /* 알림 가격표와 겹치는 눈금 숫자는 숨김 */
   }
   const axW = tabW(fp(hi));   // 차트 안 오른쪽 가격 눈금 글자 폭 (청산 라벨이 그 바로 왼쪽에서 끝나게)
   ctx.strokeStyle = T.line; ctx.beginPath(); ctx.moveTo(cw + .5, 0); ctx.lineTo(cw + .5, H); ctx.stroke();
@@ -1867,11 +1878,11 @@ function render(){
         L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
-        if (h.mid){   // 가격 알림: 라벨을 선 한가운데(세로) 끼워 넣고, 라벨 자리만큼 선을 끊음
-          const fs = slot >= 6 ? 11 : slot < 1.5 ? 0 : Math.round((8 + 3 * (slot - 1.5) / 4.5) * 2) / 2;   /* 줌아웃: 봉 폭 6px부터 11→8px로 작아지고 1.5px 미만이면 글씨는 숨기고 선만 */
-          const t = `${h.label} ${h.p.toLocaleString('en-US', { maximumFractionDigits:1 })}`, F = `700 ${fs}px sans-serif`; ctx.font = F; const tw = fs ? tabW(t) : 0, xr = cw * 0.86, xl = xr - tw;
-          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); if (fs){ ctx.moveTo(0, yy); ctx.lineTo(xl - 5, yy); ctx.moveTo(xr + 5, yy); ctx.lineTo(cw, yy); } else { ctx.moveTo(0, yy); ctx.lineTo(cw, yy); } ctx.stroke(); ctx.setLineDash([]);
-          if (fs) L.push(() => { ctx.font = F; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = `rgb(${h.col})`; fillTab(t, xr, yy + 1); });
+        if (h.mid){   // 가격 알림: 선은 차트 전체, 가격표는 오른쪽 가격 칸(현재가 라벨과 같은 자리·모양). 눈금 숫자와 겹치면 눈금을 숨기고, 현재가 라벨과 겹치면 위·아래로 비킴
+          ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
+          const tg = alertTags.find(q => q.p === h.p); if (!tg) continue;
+          const fill = ST.theme === 'light' ? '#e06c00' : '#f0a030', tc = ST.theme === 'light' ? '#fff' : '#111';
+          L.push(() => { ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillRect(cw - tg.tw - 8, tg.y - 9, tg.tw + 8, 18); ctx.fillStyle = tc; fillTab(tg.txt, cw - 4, tg.y); });
           continue;
         }
         ctx.strokeStyle = `rgba(${h.col},.85)`; ctx.lineWidth = h.w; ctx.setLineDash(h.dash); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]);
