@@ -133,6 +133,10 @@ footer{padding:8px 12px;font-size:13px;line-height:1.5;color:var(--dim);backgrou
 .legend dt{color:var(--ink);font-weight:600}
 .legend dd{margin:0}
 @media (max-width:900px){.legend{grid-template-columns:minmax(0,1fr)}}
+.legend>section:first-child{grid-column:1/-1}   /* '화면 구성'을 없애서 '조작 방법'이 한 칸만 차지하지 않게 전체 폭 + 안에서 두 단 */
+.legend>section:first-child dl{columns:2;column-gap:40px}
+.legend>section:first-child .row{break-inside:avoid}
+@media (max-width:900px){.legend>section:first-child dl{columns:1}}
 .legend .disc{grid-column:1/-1;margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.6;color:var(--dim)}
 .legend .sw{margin-right:3px}
 .legend .draw{grid-column:1/-1;padding-top:6px;border-top:1px solid var(--line)}
@@ -337,19 +341,6 @@ html.cellf .prof{display:none}
 </div>
 <div id="guideBg" hidden></div><footer id="foot"><div class="ghead"><b id="guideTtl"></b><button type="button" id="guideX" aria-label="닫기">✕</button></div><div id="footGrip" title="끌어서 설명 높이 조절 (더블클릭하면 원래대로)"></div>
   <div class="legend">
-    <section><h4>화면 구성</h4><dl>
-      <div class="row"><dt><i class="sw" style="background:var(--bid)"></i><i class="sw" style="background:var(--ask)"></i>진한 초록·빨강 막대</dt><dd>선물 호가의 매수벽·매도벽입니다.</dd></div>
-      <div class="row"><dt><i class="sw" id="swL"></i>파란 띠</dt><dd>롱 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.</dd></div>
-      <div class="row"><dt><i class="sw" id="swS"></i>빨간 띠</dt><dd>숏 포지션 청산이 몰려 있을 것으로 추정되는 가격대입니다.</dd></div>
-      <div class="row"><dt><i class="sw" style="background:rgba(128,128,134,.5)"></i>회색 띠</dt><dd>가격이 닿아 소진된 청산 물량입니다. 시간이 지나면 옅어지다 사라집니다.</dd></div>
-      <div class="row"><dt>▼ ▲ 삼각형</dt><dd>실제로 체결된 롱(▼)·숏(▲) 청산입니다.</dd></div>
-      <div class="row"><dt>점선·실선 매물벽</dt><dd>매수·매도 쪽마다 가장 큰 매물벽 3개입니다. 2분 이상 유지되면 실선과 테두리로 바뀝니다.</dd></div>
-      <div class="row"><dt>유지 시간</dt><dd>매물벽이 유지된 시간입니다. 1분 넘게 버틴 벽에만 표시합니다.</dd></div>
-      <div class="row"><dt>취소</dt><dd>가격이 닿기 전에 사라진 큰 벽입니다.</dd></div>
-      <div class="row"><dt>체결</dt><dd>가격이 닿아 실제로 소화된 큰 벽입니다.</dd></div>
-      <div class="row"><dt>ETF</dt><dd>미국 비트코인 현물 ETF 전체의 최근 거래일 순유입(+)·유출(−)입니다.</dd></div>
-      <div class="row"><dt>호가 수신 경계</dt><dd>확인된 호가 범위의 끝입니다. 가격이 움직일수록 넓어집니다.</dd></div>
-    </dl></section>
     <section><h4>조작 방법</h4><dl>
       <div class="row"><dt>봉</dt><dd>캔들 하나의 시간 길이입니다.</dd></div>
       <div class="row"><dt>봉 개수</dt><dd>화면에 보이는 캔들 수입니다. 옆의 ≈ 시간은 지금 화면에 보이는 기간입니다.</dd></div>
@@ -3459,7 +3450,7 @@ ST.pal = store.get('btcLiqPal') === 'viridis' ? 'viridis' : 'bluered';   // 청�
 function applyLook(){
   document.documentElement.dataset.theme = ST.theme;
   $('theme').checked = ST.theme === 'light';
-  $('swL').style.background = heat('L', 1, 1); $('swS').style.background = heat('S', 1, 1);
+
   dirty = true;
 }
 ST.spread = ['0','0.05','0.1'].includes(store.get('btcSpread')) ? +store.get('btcSpread') : 0.05;   // 기본 ±0.05%
