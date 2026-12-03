@@ -144,6 +144,15 @@ footer{padding:8px 12px;font-size:13px;line-height:1.5;color:var(--dim);backgrou
 .legend .dtips{margin:8px 0 2px;padding-left:18px;line-height:1.7}
 @media (max-width:600px){.legend .row{grid-template-columns:1fr;gap:0}}
 footer.folded{display:none}
+/* 설명: 하단 칸 대신 화면 가운데 팝업 (처음 접속 때 자동으로 한 번, 이후엔 오른쪽 아래 '설명 보기') */
+#foot:not(.folded){position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:0 18px 14px;box-sizing:border-box}
+#foot:not(.folded) .legend{max-height:none!important;height:auto!important;overflow:visible}
+#foot #footGrip{display:none}
+#foot .ghead{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;margin:0 -18px 4px;padding:12px 14px 10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+#foot .ghead b{font-size:15px;color:var(--ink)}
+#foot .ghead button{width:28px;height:28px;padding:0;display:grid;place-items:center;font-size:15px;line-height:1}
+#guideBg{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.4)}
+#guideBg[hidden]{display:none}
 footer{position:relative}
 #footGrip{position:absolute;left:0;right:0;top:-5px;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #footGrip::after{content:"";position:absolute;left:50%;top:3px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line);transition:background .15s}
@@ -326,7 +335,7 @@ html.cellf .prof{display:none}
     <div class="sheet-ft"><button id="indRec" type="button">추천 지표 켜기</button><button id="indDone" type="button" class="pri">완료</button></div>
   </div>
 </div>
-<footer id="foot"><div id="footGrip" title="끌어서 설명 높이 조절 (더블클릭하면 원래대로)"></div>
+<div id="guideBg" hidden></div><footer id="foot"><div class="ghead"><b id="guideTtl"></b><button type="button" id="guideX" aria-label="닫기">✕</button></div><div id="footGrip" title="끌어서 설명 높이 조절 (더블클릭하면 원래대로)"></div>
   <div class="legend">
     <section><h4>화면 구성</h4><dl>
       <div class="row"><dt><i class="sw" style="background:var(--bid)"></i><i class="sw" style="background:var(--ask)"></i>진한 초록·빨강 막대</dt><dd>선물 호가의 매수벽·매도벽입니다.</dd></div>
@@ -3594,11 +3603,11 @@ function removePane(id){
   toast(TT`${paneName(id)} 패널을 뺐어요`, tr('되돌리기'), () => { if (!panes.some(p => p.id === id)){ panes.splice(Math.min(i, panes.length), 0, was); savePanes(); syncMenu(); redraw(); } });
 }
 let toastT = 0;
-function toast(msg, act, fn){
+function toast(msg, act, fn, ms = 2000){   // ms: 긴 안내 문구만 더 오래
   const el = $('toast'); el.textContent = '';
   const sp = document.createElement('span'); sp.textContent = msg; el.append(sp);
   if (act){ const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.addEventListener('click', () => { el.hidden = true; fn(); }); el.append(b); }
-  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2000);
+  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms);
 }
 // 화면 설정 (지표 메뉴 → 화면): 실제 청산 삼각형·금액은 기본 꺼짐, 호가 라벨은 기본 켜짐
 ST.liqNum = store.get('btcLiqNum2') === '1';
@@ -3657,11 +3666,19 @@ applyLook();
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
   grip.addEventListener('dblclick', () => { store.del('btcFootH'); apply(0); });
 }
-function setFold(f){ $('foot').classList.toggle('folded', f); $('legendBtn').textContent = f ? tr('설명 보기') : tr('설명 접기'); dirty = true; }
-setFold(store.get('btcFold') === '1');
+function setFold(f){ $('foot').classList.toggle('folded', f); $('guideBg').hidden = f; $('legendBtn').textContent = tr('설명 보기'); dirty = true; }
+$('guideTtl').textContent = LL('BTC 선물 매물대 차트 안내', 'BTC Futures Chart Guide'); $('guideX').setAttribute('aria-label', tr('닫기'));
+setFold(!(!store.get('btcGuideSeen') && !window.CELL_FRAME));   // 처음 접속(이 기기·계정에서 한 번도 안 닫음)이면 가운데 팝업으로 설명을 띄움
+function closeGuide(){
+  if ($('foot').classList.contains('folded')) return;
+  setFold(true); store.set('btcFold', '1');
+  if (!store.get('btcGuideSeen')){ store.set('btcGuideSeen', '1'); toast(LL("설명은 오른쪽 아래 '설명 보기'에서 다시 볼 수 있어요", "You can reopen this guide with 'Show guide' at the bottom right"), null, null, 3500); }
+}
+$('guideX').addEventListener('click', closeGuide); $('guideBg').addEventListener('click', closeGuide);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('foot').classList.contains('folded')){ e.stopImmediatePropagation(); closeGuide(); } }, true);
 $('foldAllBtn').addEventListener('click', foldAll);
 $('paneHBtn').addEventListener('click', () => { for (const p of panes) p.h = SUB_DEF[p.id].h; paneScroll = 0; savePanes(); redraw(); });   // 지표 높이만 처음 높이로 (켜고 끈 것·순서·접힘은 그대로)
-$('legendBtn').addEventListener('click', () => { const f = !$('foot').classList.contains('folded'); store.set('btcFold', f ? '1' : '0'); setFold(f); });
+$('legendBtn').addEventListener('click', () => { if ($('foot').classList.contains('folded')){ setFold(false); $('foot').scrollTop = 0; } else closeGuide(); });
 // 우클릭 메뉴: 분봉은 그대로 두고 차트 관련 설정만 기본값으로
 function chartDefaults(){
   ST.dur = 900; ST.durUp = false; setN(defN(ST.interval), true);   // 기본 기간(5분×180)에 맞는 봉 개수
