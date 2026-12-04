@@ -455,10 +455,10 @@ const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }))
 let panes = PANE_DEF();
 const savePanes = () => { try { localStorage.setItem('btcPanes', JSON.stringify(panes)); } catch (e){} };
 const saveInd = () => { try { localStorage.setItem('btcInd', JSON.stringify(IND)); } catch (e){} };
-function setRecommended(){
+function setRecommended(unfold){   /* unfold: 상단바 리셋 — 아래 패널을 모두 펼침(사용자 요청) */
   // 아래 패널의 접힘 상태는 유지: 원래 있던 패널은 그대로, 새로 생기는 패널은 기존 패널이 모두 접혀 있었으면 접힌 채로
   const was = new Map(panes.map(p => [p.id, p.open])), allShut = panes.length > 0 && panes.every(p => !p.open);
-  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = {}; panes = PANE_DEF().map(p => ({ ...p, open:was.has(p.id) ? was.get(p.id) : !allShut })); ST.book = false;
+  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = {}; panes = PANE_DEF().map(p => ({ ...p, open:unfold || (was.has(p.id) ? was.get(p.id) : !allShut) })); ST.book = false;
   saveInd(); savePanes(); try { localStorage.setItem('btcBook', '0'); } catch (e){}
 }
 const prmDef = k => (OV_DEF[k] || SUB_DEF[k]).prm;
@@ -3941,11 +3941,11 @@ $('toNow').addEventListener('click', () => { if ($('toNow').dataset.mode === 'no
 }
 $('theme').addEventListener('change', e => { ST.theme = e.target.checked ? 'light' : 'dark'; store.set('btcTheme', ST.theme); applyLook(); });
 // 설정 초기화: 모든 선택을 기본값으로
-{ const b = $('reset'), t = LL('설정 초기화 (지표·호가창은 추천 지표로, 패널 접힘·다크/라이트는 유지)', 'Reset settings (recommended indicators and order book; pane folding and theme kept)');
+{ const b = $('reset'), t = LL('설정 초기화 (지표·호가창은 추천 지표로, 아래 패널은 모두 펼침, 다크/라이트는 유지)', 'Reset settings (recommended indicators and order book, all panes expanded; theme kept)');
   b.innerHTML = ICON_RESET; b.title = t; b.setAttribute('aria-label', t); }
 $('reset').addEventListener('click', () => {
   // 다크/라이트 모드, 설명 접기·펼치기는 유지
-  setRecommended(); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로
+  setRecommended(true); syncMenu();   // 지표·아래 패널·호가창은 추천 화면으로, 아래 패널은 모두 펼침
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
   ST.tri = false; store.set('btcTri2', '0');
