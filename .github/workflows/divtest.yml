@@ -1,0 +1,15 @@
+name: RSI divergence backtest
+on:
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install numpy
+      - run: python scripts/div_backtest.py
+      - uses: actions/upload-artifact@v4
+        with: { name: div_result, path: "div_result.*" }
