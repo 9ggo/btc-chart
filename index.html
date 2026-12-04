@@ -4025,8 +4025,9 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     pop.querySelector('#cTfChart').textContent = LL('차트 봉', 'Chart') + ' (' + $('interval').value + ')';
     if (!atr || !px){ o.innerHTML = `<div class="cdim">${LL('ATR 계산 중…', 'Loading ATR…')}</div>`; return; }
     const riskUsd = C.rm === '%' ? C.seed * C.risk / 100 : +C.risk, dist = atr * C.mult, L = C.side === 'L';
-    const qty = riskUsd > 0 && dist > 0 ? riskUsd / dist : 0, notl = qty * px, margin = lev() > 0 ? notl / lev() : 0;
-    const stop = L ? px - dist : px + dist, tp = r => L ? px + dist * r : px - dist * r, fee = notl * 0.001;
+    const stop = L ? px - dist : px + dist, tp = r => L ? px + dist * r : px - dist * r, FR = 0.0005;   /* 테이커 0.05%: 진입(진입가)·손절(손절가) 두 번 */
+    const qty = riskUsd > 0 && dist > 0 ? riskUsd / (dist + FR * (px + stop)) : 0, notl = qty * px, margin = lev() > 0 ? notl / lev() : 0;   /* 감당 손실 = 가격 손실 + 수수료 */
+    const pLoss = qty * dist, fee = qty * FR * (px + stop);
     const row = (k, v, cl) => `<div class="cr${cl ? ' ' + cl : ''}"><span>${k}</span><b>${v}</b></div>`;
     o.innerHTML =
       row(`ATR ${C.len} · ${curTf()}`, f1(atr)) +
@@ -4034,12 +4035,14 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       row(LL('손절가', 'Stop price'), f1(stop), L ? 'dn' : 'up') +
       row('1R · 2R · 3R', `${f1(tp(1))} · ${f1(tp(2))} · ${f1(tp(3))}`) +
       `<div class="csep"></div>` +
-      row(LL('수량', 'Size'), `${fq(qty)} BTC <small>(OKX ${Math.round(qty / 0.01).toLocaleString('en-US')}${LL('계약', ' ct')})</small>`, 'big') +
+      row(LL('수량', 'Size'), `${fq(qty)} BTC <small>(OKX ${Math.floor(qty / 0.01 + 1e-9).toLocaleString('en-US')}${LL('계약', ' ct')})</small>`, 'big') +
       row(LL('포지션 크기', 'Notional'), f0(notl), 'big') +
       row(LL(`증거금 (${L ? '롱' : '숏'} ${lev()}배)`, `Margin (${L ? 'long' : 'short'} ${lev()}x)`), f0(margin)) +
-      row(LL('손절 시 손실', 'Loss at stop'), `−${f0(riskUsd)} <small>${LL('+ 수수료 약', '+ fees ~')} ${f0(fee)}</small>`) +
+      row(LL('가격 손실', 'Price loss'), `−$${f1(pLoss)}`) +
+      row(LL('수수료 (테이커 0.05% × 2)', 'Fees (0.05% taker × 2)'), `−$${f1(fee)}`) +
+      row(LL('손절 시 총손실', 'Total loss at stop'), `−$${f1(pLoss + fee)}`, 'dn') +
       (margin > C.seed ? `<div class="cwarn">${LL('증거금이 시드보다 커요. 레버리지를 올리거나 손절 배수를 키워야 해요', 'Margin exceeds your capital. Raise leverage or widen the ATR multiple')}</div>` : '') +
-      `<div class="cdim">${LL('ATR은 마감된 봉 기준. 수수료는 테이커 0.05% × 2 가정', 'ATR uses closed bars. Fees assume 0.05% taker × 2')}</div>`;
+      `<div class="cdim">${LL('수량은 수수료까지 합친 손실이 감당할 손실과 같도록 계산. ATR은 마감된 봉 기준', 'Size makes price loss + fees equal your risk. ATR uses closed bars')}</div>`;
   }
   function build(){
     pop = document.createElement('div'); pop.id = 'calcPop';
