@@ -2820,7 +2820,7 @@ function render(){
       else { ctx.fillStyle = headCol; fillTab(headTxt, 16 + nameW, y0 + HDR / 2 + 1); }
       ctx.restore();
     };
-    const drawExtra = () => { if (!extra) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip(); const w0 = tabW(headTxt); ctx.fillStyle = extra.col; ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); ctx.restore(); };
+    const drawExtra = () => { if (!extra) return; ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip(); ctx.textAlign = 'left'; ctx.font = '600 11px sans-serif'; const w0 = segsNow ? segsNow.reduce((w, [t]) => w + tabW(t), 0) : tabW(headTxt); ctx.fillStyle = extra.col;   /* 접힌 패널은 앞서 그린 것의 정렬(가운데 등)을 물려받아 글씨가 겹쳤음 → 정렬·글꼴을 제목줄과 같게 */ ctx.fillText('· ' + extra.txt, 16 + nameW + w0 + 8, y0 + HDR / 2 + 1); ctx.restore(); };
     if (folded){ drawHead(); drawExtra(); return; }
     // 오른쪽 축 값과 제목줄의 현재 값
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = T.mute;
