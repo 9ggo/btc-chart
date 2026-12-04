@@ -155,6 +155,48 @@ def run(tf):
     return res
 
 
+W_OV = 10   # 겹침: 일반 신호 진입 앞뒤 10봉 안에 히든 신호 진입이 있으면
+
+
+def overlap(tf):
+    """일반과 히든이 겹칠 때 일반을 무시하면? → 일반을 '겹침 없음 / 반대 방향 히든과 겹침 / 같은 방향 히든과 겹침'으로 나눠 비교,
+    그리고 전략 '히든 전부 + 겹치지 않은 일반'을 '일반+히든 전부'와 비교"""
+    t, h, l, c = load(tf)
+    n = len(c); r = rsi_wilder(c); lo, hi = pivots(r)
+    sigs = []   # (entry, dir(+1/-1), kind)
+    for kind in ['reg', 'hid']:
+        for high in [False, True]:
+            for q, p in find(r, h, l, hi if high else lo, high, kind):
+                if p + LB < n - max(HS): sigs.append((p + LB, -1 if high else 1, kind))
+    reg = [s_ for s_ in sigs if s_[2] == 'reg']; hid = [s_ for s_ in sigs if s_[2] == 'hid']
+    hid_e = np.array(sorted(e for e, d, k in hid)); hid_d = {e: d for e, d, k in hid}
+    def ov(e, d):
+        near = hid_e[(hid_e >= e - W_OV) & (hid_e <= e + W_OV)]
+        if not len(near): return 'none'
+        return 'opp' if any(hid_d[x] != d for x in near) else 'same'
+    cls = {'none': [], 'opp': [], 'same': []}
+    for e, d, k in reg: cls[ov(e, d)].append((e, d))
+    out = {'tf': tf, 'W': W_OV, 'groups': {}}
+    for H in HS:
+        f = np.full(n, np.nan); f[:n - H] = (c[H:] / c[:n - H] - 1) * 100; v = ~np.isnan(f)
+        drift = f[v].mean()   # 무작위 롱 평균. 방향 d면 무작위 기대값은 d*drift
+        def stat(lst):
+            if len(lst) < 3: return {'n': len(lst)}
+            x = np.array([d * f[e] - d * drift for e, d in lst])
+            return {'n': len(lst), 'edge_pct': float(x.mean()), 't': tstat(x), 'win': float(np.mean([d * f[e] > 0 for e, d in lst]))}
+        g = {
+            '일반 전부': stat([(e, d) for e, d, k in reg]),
+            '일반 · 겹침 없음': stat(cls['none']),
+            '일반 · 반대 방향 히든과 겹침(무시할 것)': stat(cls['opp']),
+            '일반 · 같은 방향 히든과 겹침': stat(cls['same']),
+            '히든 전부': stat([(e, d) for e, d, k in hid]),
+            '전략A: 일반+히든 전부': stat([(e, d) for e, d, k in sigs]),
+            '전략B: 히든 전부 + 반대 히든과 안 겹친 일반': stat([(e, d) for e, d, k in hid] + cls['none'] + cls['same']),
+        }
+        out['groups'][f'H{H}'] = g
+    return out
+
+
 def selftest():
     """무작위 보행 가격에서는 어떤 신호도 무작위와 차이가 없어야 함(앞을 보는 실수 점검)"""
     rng = np.random.default_rng(1); n = 60000
@@ -172,7 +214,8 @@ def selftest():
 
 if __name__ == '__main__':
     st = selftest()
-    out = {'selftest_worst_t': st, 'results': [run(tf) for tf in TFS]}
+    ONLY_OV = os.environ.get('DIV_MODE') == 'overlap'
+    out = {'selftest_worst_t': st, 'results': [] if ONLY_OV else [run(tf) for tf in TFS], 'overlap': [overlap(tf) for tf in TFS]}
     json.dump(out, open('div_result.json', 'w'), ensure_ascii=False, indent=1)
     lines = ['# RSI 다이버전스 백테스트', f'자체 점검(무작위 보행) 최대 |t| = {st:.2f}', '']
     for res in out['results']:
@@ -182,6 +225,13 @@ if __name__ == '__main__':
             for H in HS:
                 s = g[f'H{H}']
                 lines.append(f"| {name} | {g['count']} | {H} | {f(s['mean_pct'])} | {f(s['rand_pct'])} | {f(s['edge_pct'])} | {s['t']:.2f} | {f(s['win'],2)} | {f(s['rand_win'],2)} | {f(s['net_pct'])} | {f(s['edge_1st_half'])} | {f(s['edge_2nd_half'])} | {f(s['with_trend_edge'])} ({s['with_trend_n']}) | {f(s['against_trend_edge'])} ({s['against_trend_n']}) |")
+        lines.append('')
+    lines += ['# 일반·히든 겹침 분석', f'겹침 = 일반 신호 진입 앞뒤 {W_OV}봉 안에 히든 신호 진입', '']
+    for ov_ in out['overlap']:
+        lines += [f"## {ov_['tf']}", '', '| 묶음 | H | 개수 | 차이% | t | 승률 |', '|---|---|---|---|---|---|']
+        for H in HS:
+            for name, s in ov_['groups'][f'H{H}'].items():
+                lines.append(f"| {name} | {H} | {s['n']} | {s.get('edge_pct', float('nan')):.3f} | {s.get('t', 0):.2f} | {s.get('win', float('nan')):.2f} |")
         lines.append('')
     md = '\n'.join(lines); open('div_result.md', 'w').write(md); print(md)
     if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(md)
