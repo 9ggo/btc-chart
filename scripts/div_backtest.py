@@ -18,6 +18,7 @@ import numpy as np
 LB, MINR, MAXR = 5, 5, 60
 HS = [6, 12, 24, 48]
 TFS = ['15m', '1h', '4h']
+if os.environ.get('DIV_TFS'): TFS = os.environ['DIV_TFS'].split(',')  # 예: 6h,8h,12h
 START = (2020, 1)
 FEE = 0.001
 

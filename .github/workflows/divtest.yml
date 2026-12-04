@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: { description: 'all | overlap | pending', default: 'all' }
+      tfs: { description: '봉 목록(비우면 15m,1h,4h)', default: '' }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -13,6 +14,6 @@ jobs:
         with: { python-version: '3.11' }
       - run: pip install numpy
       - run: python scripts/div_backtest.py
-        env: { DIV_MODE: "${{ inputs.mode }}" }
+        env: { DIV_MODE: "${{ inputs.mode }}", DIV_TFS: "${{ inputs.tfs }}" }
       - uses: actions/upload-artifact@v4
         with: { name: div_result, path: "div_result.*" }
