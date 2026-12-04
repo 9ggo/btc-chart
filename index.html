@@ -1674,7 +1674,7 @@ function render(){
       const LO = render.liqOff; if (LO.width !== OW || LO.height !== RH){ LO.width = OW; LO.height = RH; }
       /* 십자선만 움직일 때는 띠 그림(흐림 여러 번)을 다시 하지 않고 지난번 결과를 그대로 붙임: 화면·데이터·색이 같으면 같은 그림 */
       let hs = 0; for (const o of arr){ o.es.sort((a, b) => a.t - b.t); o.x0 = xT(o.es[0].t); for (const e of o.es) hs = (hs * 33 + Math.floor(e.t / 1000) + o.k * 7 + (o.side === 'L' ? 1 : 2) + Math.round(e.usd)) % 2147483647; }
-      const liqKey = [lo, hi, B, OW, RH, off, slot, t0, smooth, mx, hs, ST.pal, ST.theme, kHi, cw, top, bot, dpr].join('|');
+      const liqFast = performance.now() < liqFastUntil, liqKey = [lo, hi, B, OW, RH, off, slot, t0, smooth, mx, hs, ST.pal, ST.theme, kHi, cw, top, bot, dpr, liqFast].join('|');
       const liqBlit = () => { const S = render.liqScr; if (S && S.width > 1){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(S, 0, S.y0); ctx.restore(); } };   /* 화면 해상도로 미리 늘려 둔 그림을 1:1로 붙임(늘리며 보간하는 비용이 프레임마다 들지 않게) */
       if (liqKey === render.liqKey && render.liqScr){ liqBlit(); } else {
       const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH);
@@ -1694,7 +1694,7 @@ function render(){
         o.x0 = xT(o.es[0].t);
       }
       { // 같은 쪽(롱·숏) 띠 사이에 빈 칸이 조금(줌인할수록 최대 3칸) 끼어 있으면, 위·아래 띠 색을 거리에 따라 섞어 채움 → 이어진 가격대가 하얗게 끊겨 보이지 않음. 줌아웃해서 또렷하게 볼 땐 채우지 않음
-        const maxGap = Math.round(3 * smooth * render.liqRef);   /* 칸 수가 아니라 화면 기준 길이로: 칸 크기가 한 단계 바뀌어도 이어 붙는 범위가 갑자기 달라지지 않게 */
+        const maxGap = liqFast ? 0 : Math.round(3 * smooth * render.liqRef);   /* 칸 수가 아니라 화면 기준 길이로: 칸 크기가 한 단계 바뀌어도 이어 붙는 범위가 갑자기 달라지지 않게 */
         if (maxGap > 0){ oc.globalCompositeOperation = 'lighter';
           let prev = -1; for (let r = 0; r < rows; r++){ if (!rowSide[r]) continue;
             const gap = r - prev - 1;
@@ -1711,20 +1711,21 @@ function render(){
         if (!render.liqOff3) render.liqOff3 = document.createElement('canvas');
         const L3 = render.liqOff3; if (L3.width !== OW || L3.height !== RH){ L3.width = OW; L3.height = RH; }
         /* 세로 흐림: [1,2,1] 패스를 이동 거리 1·2·4…로 여러 번 → 가우스에 가까움 (시그마 = 칸 높이의 0.6×smooth) */
-        let V = Math.pow(0.6 * smooth * SUB * render.liqRef, 2); const shifts = []; for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }
+        let V = liqFast ? 0 : Math.pow(0.6 * smooth * SUB * render.liqRef, 2); const shifts = []; for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }
         let src = LO, dst = L2;
         for (const d of shifts){ const c2 = dst.getContext('2d'); c2.globalCompositeOperation = 'copy'; c2.globalAlpha = 1; c2.clearRect(0, 0, OW, RH); c2.globalCompositeOperation = 'lighter';
           c2.globalAlpha = .5; c2.drawImage(src, 0, 0); c2.globalAlpha = .25; c2.drawImage(src, 0, -d); c2.drawImage(src, 0, d); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
           src = dst; dst = dst === L2 ? L3 : L2; }
         const FIN = src;
         if (FIN !== LO){ const fc = FIN.getContext('2d'); fc.globalCompositeOperation = 'destination-in'; fc.drawImage(MK, 0, 0); fc.globalCompositeOperation = 'destination-over'; fc.drawImage(LO, 0, 0); fc.globalCompositeOperation = 'source-over'; }   /* 잘라 낸 뒤 원래 색을 밑에 깔아, 띠 가장자리가 흐림 때문에 옅어지지 않게(따로 떨어진 짧은 띠가 뿌연 얼룩처럼 보이던 문제) */   /* 흐림은 띠 안에서 칸끼리 색이 이어지게만, 바깥 모양은 실제 물량이 있는 시각·가격 그대로 (아래 칸이 아직 안 생긴 구간으로 번지지 않음) */
-        render.liqKey = liqKey;
         const yT = y((kHi + 1) * B), yB = y(kLo * B), ys0 = Math.max(top, yT), ys1 = Math.min(bot, yB);
+        if (liqFast){ render.liqKey = null; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(FIN, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); } else {   /* 끄는 중엔 화면 해상도 그림을 따로 만들지 않고 바로 늘려 붙임(그림 한 번 덜 그림) */
+        render.liqKey = liqKey;
         if (!render.liqScr) render.liqScr = document.createElement('canvas');
         const S = render.liqScr, sw = Math.max(1, Math.ceil(OW * dpr)), sh = Math.max(1, Math.ceil((ys1 - ys0) * dpr)); if (S.width !== sw || S.height !== sh){ S.width = sw; S.height = sh; }
         S.y0 = Math.round(ys0 * dpr); const sc = S.getContext('2d'); sc.setTransform(1, 0, 0, 1, 0, 0); sc.clearRect(0, 0, sw, sh);
         if (ys1 > ys0){ sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'low'; sc.drawImage(FIN, 0, 0, OW, RH, 0, (yT * dpr) - S.y0, OW * dpr, (yB - yT) * dpr); }
-        liqBlit(); }
+        liqBlit(); } }
       }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
@@ -3073,9 +3074,11 @@ setInterval(priceFallback, 3000);
 let lastDraw = 0;
 // 그리다 오류가 나도 화면 갱신이 멈추지 않게 (예전엔 오류 한 번이면 차트가 그 자리에서 굳었음)
 let drawErr = '';
+let liqFastUntil = 0;   /* 끌기·휠 중엔 청산 매물대 흐림을 건너뜀(프레임마다 흐림을 새로 하면 끌 때 렉) → 멈추고 0.2초 뒤 한 번 제대로 그림 */
+const liqBusy = () => { liqFastUntil = performance.now() + 180; clearTimeout(liqBusy.t); liqBusy.t = setTimeout(redraw, 200); };
 const PERF = /[?&]perf\b/.test(location.search) ? {} : null;   /* ?perf: 왼쪽 위에 한 번 그리는 데 걸린 시간 표시(렉 진단용) */
 function safeRender(){
-  try { const t0 = performance.now(); render(); if (PERF){ const d = performance.now() - t0; PERF.a = PERF.a ? PERF.a * 0.9 + d * 0.1 : d; const r = window.devicePixelRatio || 1; ctx.save(); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.font = '600 11px sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(4, 4, 150, 18); ctx.fillStyle = '#ffeb3b'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('render ' + d.toFixed(1) + 'ms (avg ' + PERF.a.toFixed(1) + ')', 8, 13); ctx.restore(); } if (drawErr){ drawErr = ''; } }
+  try { const t0 = performance.now(); render(); if (PERF){ const d = performance.now() - t0; PERF.a = PERF.a ? PERF.a * 0.9 + d * 0.1 : d; const r = window.devicePixelRatio || 1; ctx.save(); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.font = '600 11px sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.7)'; const nw = performance.now(), fd = PERF.lt ? nw - PERF.lt : 0; PERF.lt = nw; PERF.f = PERF.f ? PERF.f * 0.9 + Math.min(fd, 500) * 0.1 : fd; const lat = PERF.ev ? nw - PERF.ev : 0; PERF.l = PERF.l ? PERF.l * 0.9 + Math.min(lat, 500) * 0.1 : lat; PERF.ev = 0; ctx.fillRect(4, 4, 330, 18); ctx.fillStyle = '#ffeb3b'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('render ' + PERF.a.toFixed(1) + 'ms · 프레임 간격 ' + PERF.f.toFixed(0) + 'ms · 입력→그림 ' + PERF.l.toFixed(0) + 'ms', 8, 13); ctx.restore(); } if (drawErr){ drawErr = ''; } }
   catch (e){ const m = (e && e.message) || String(e), at = ((e && e.stack) || '').split('\n')[1] || ''; if (drawErr !== m){ drawErr = m; console.error(e); } lastErr = tr('그리기 오류: ') + m + ' ' + (at.match(/:(\d+):\d+\)?$/) ? '@' + at.match(/:(\d+):\d+\)?$/)[1] : ''); }
 }
 function tick(ts){
@@ -3168,7 +3171,7 @@ function zoomAt(ft, fp, cx, cy, sync){
   redraw();
 }
 // 휠 = 커서 기준으로 가로·세로 같은 비율로 확대/축소, Ctrl+휠(트랙패드 핀치) = 가격축만
-cv.addEventListener('wheel', e => {
+cv.addEventListener('wheel', e => { liqBusy();
   e.preventDefault();
   const f = Math.exp(e.deltaY * 0.0015), p = posOf(e);
   if ((p.x > viewCW || p.y >= paneView.y0) && !e.ctrlKey && !e.metaKey){   // 오른쪽 칸(호가창·눈금 쪽)과 아래 지표 칸에서 휠은 언제나 위아래 스크롤 (확대·축소 안 함). 넘칠 게 없으면 그대로
@@ -3358,7 +3361,7 @@ cv.addEventListener('pointerdown', e => {
     }
   }
 });
-cv.addEventListener('pointermove', e => {
+cv.addEventListener('pointermove', e => { if (PERF && !PERF.ev) PERF.ev = e.timeStamp; if (ptrs.size) liqBusy();
   if (paneTouch && e.pointerId === paneTouch.pid){   // 지표 칸 터치 스크롤 (손가락 방향대로)
     const now = performance.now(), dt = Math.max(1, now - paneTouch.lt);
     paneTouch.v = 0.8 * paneTouch.v + 0.2 * (paneTouch.ly - e.clientY) / dt; paneTouch.ly = e.clientY; paneTouch.lt = now;
