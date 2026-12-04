@@ -256,7 +256,8 @@ async function load(){
   if (DEMO) { DATA = DATA || demo(); DATA.open.forEach(o => { o.mark *= 1 + (Math.random() - .5) * 4e-4; o.upl = (o.mark - o.avg) * o.base * (o.dir === 'long' ? 1 : -1); }); status('live', LL('예시 데이터', 'Demo data')); draw(); return; }
   if (!CFG.url || !CFG.token) { status('', LL('연결 안 됨', 'Not connected')); draw(); return; }
   try {
-    const r = await fetch(CFG.url.replace(/\/+$/, '') + '/journal', { headers: { Authorization: 'Bearer ' + CFG.token }, cache: 'no-store' });
+    let seed = ''; try { const c = JSON.parse(localStorage.getItem('btcCalc') || '{}'); if (c.seed >= 100) seed = '?seed=' + Math.round(c.seed); } catch (e) {}   /* 포지션 계산기 시드 → 수집기가 피드백 기준 자금으로 기억 */
+    const r = await fetch(CFG.url.replace(/\/+$/, '') + '/journal' + seed, { headers: { Authorization: 'Bearer ' + CFG.token }, cache: 'no-store' });
     if (r.status === 401) throw new Error(LL('비밀번호가 맞지 않아요', 'Wrong password'));
     if (r.status === 429) throw new Error(LL('비밀번호를 여러 번 틀려 15분 동안 막혔어요', 'Too many wrong attempts, locked for 15 min'));
     if (!r.ok) throw new Error('HTTP ' + r.status);

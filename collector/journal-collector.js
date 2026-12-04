@@ -5,7 +5,8 @@
 //   VIEW_TOKEN=...                               ← 화면에서 기록을 볼 때 쓰는 비밀번호 (비워 두면 처음 실행 때 자동으로 만들어 적음)
 //   PORT=8788 (선택)
 // 주소 (모두 Authorization: Bearer <VIEW_TOKEN> 필요, /journal/health만 예외)
-//   GET /journal          → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
+//   GET /journal?seed=N   → seed(포지션 계산기 시드)가 있으면 journal-capital.json에 기억
+//                         → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
 //   GET /journal/health   → { ok, closed, open, connected, lastSync }
 //   GET /whale?since=<ms>, /whale/health → 고래 체결 (같은 폴더에 whale-collector.js가 있을 때, 비밀번호 필요 없음)
 'use strict';
@@ -210,6 +211,8 @@ function authed(req) {
   const want = Buffer.from(TOKEN);
   return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
+const CAP_FILE = path.join(__dirname, 'journal-capital.json');   // 포지션 계산기 시드(화면이 ?seed=로 보냄) → 피드백 예약 작업의 기준 자금
+let CAP = {}; try { CAP = JSON.parse(fs.readFileSync(CAP_FILE, 'utf8')); } catch (e) {}
 const fails = new Map();         // IP → [실패 횟수, 첫 실패 시각] (비밀번호 마구 넣기 막기)
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -238,10 +241,12 @@ http.createServer((req, res) => {
     res.statusCode = 401; return res.end('{"error":"unauthorized"}');
   }
   fails.delete(ip);
+  const sd = Math.round(+u.searchParams.get('seed'));
+  if (sd >= 100 && sd <= 1e8 && sd !== CAP.capital) { CAP = { capital: sd, updated: Date.now() }; fs.writeFile(CAP_FILE, JSON.stringify(CAP), () => {}); }
   const closed = Object.values(db.closed).sort((a, b) => a.t1 - b.t1);
   let feedback = null;            // 같은 폴더 journal-feedback.json(손으로 쓴 피드백, 깃에 올리지 않음)이 있으면 같이 내줌
   try { feedback = JSON.parse(fs.readFileSync(path.join(__dirname, 'journal-feedback.json'), 'utf8')); } catch (e) {}
-  res.end(JSON.stringify({ closed, open: [...open.values()], equity: db.equity, updated: Date.now(), lastSync: db.lastSync, connected: conn, feedback }));
+  res.end(JSON.stringify({ closed, open: [...open.values()], equity: db.equity, updated: Date.now(), lastSync: db.lastSync, connected: conn, feedback, capital: CAP.capital || null }));
 }).listen(PORT, '127.0.0.1', () => log(`매매기록 수집기 시작: http://localhost:${PORT}/journal/health`));
 
 // ---------- 시작 ----------
