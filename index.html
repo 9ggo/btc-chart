@@ -3940,6 +3940,12 @@ document.addEventListener('keydown', e => {
     const q = magnetTP(h.x, h.y); drawing = null; measure = { t0:q.t, p0:q.p, t1:q.t, p1:q.p, st:'arm' }; redraw(); return;
   }
   if (typing(e) || e.ctrlKey || e.metaKey) return;
+  if ((e.code === 'KeyZ' || e.code === 'KeyX') && !e.altKey && !e.shiftKey){   /* Z: 봉 한 단계 작게, X: 한 단계 크게 (끝에서 멈춤, 1년 ↔ 1분으로 넘어가지 않음) */
+    if (e.repeat) return;
+    const sel = $('interval'), i = sel.selectedIndex + (e.code === 'KeyX' ? 1 : -1);
+    if (i < 0 || i >= sel.options.length) return;
+    sel.selectedIndex = i; sel.dispatchEvent(new Event('change')); return;
+  }
   const tool = DRAW_KEYS[e.code];
   if (tool && !e.altKey && !e.repeat && ST.drawHide) setDrawHide(false);   // 숨김 중에 새로 그리면 다시 보이게
   if (tool && !e.altKey && !e.repeat){   // 작도 키: 누르면 도구가 커서 자리에 나타남, 같은 키를 한 번 더 누르면 취소, 다른 키면 그 도구로 바꿈
