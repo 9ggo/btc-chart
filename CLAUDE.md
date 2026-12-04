@@ -23,7 +23,7 @@
 - `collector/whale-collector.js`: 24시간 고래 체결 수집기(Node 22, 오라클 클라우드 서버용). 분마다 28칸 = [선물 매수·선물 매도·현물 매수·현물 매도]×기준 금액 7단계(사이트 `whale.m`과 같은 형식). 예전 14칸(선물·현물 합침)도 읽음 — 사이트에선 선물로만 셈. 고치면 서버에서 git pull 후 재시작해야 반영
 
 ## 렉 진단
-- 주소에 `?perf`를 붙이면 왼쪽 위에 렌더 한 번 시간(ms) 표시. 로컬 시험은 playwright로 index.html을 띄우고 바이낸스 요청(klines·openInterestHist)을 가짜 데이터로 돌려 `render()` 시간을 잼(헤드리스는 소프트웨어 그리기라 실제보다 느림)
+- 주소에 `?perf`를 붙이면 왼쪽 위에 렌더 한 번 시간(ms, CPU)·프레임 간격·오래 걸린 구역(render 안 `PM('이름')` 표시 사이 시간) 표시. `?perf=gpu`는 구역마다 getImageData로 그래픽 처리까지 기다림(크롬 계열은 읽기를 반복하면 캔버스 가속을 끌 수 있어 실제보다 느리게 나올 수 있음). 로컬 시험은 playwright로 index.html을 띄우고 바이낸스 요청(klines·openInterestHist)을 가짜 데이터로 돌려 `render()` 시간을 잼(헤드리스는 소프트웨어 그리기라 실제보다 느림)
 
 ## 작업 순서 (매번 이렇게)
 1. `git pull -q --rebase origin main`: 봇이 ETF·일정 커밋을 수시로 올리므로 고치기 전과 커밋 전에 항상 받을 것
