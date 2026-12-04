@@ -197,6 +197,41 @@ def overlap(tf):
     return out
 
 
+def pending(tf='1h', K=1):
+    """확인 중(오른쪽 K봉만 지난) 상승 다이버전스 후보가 5봉을 채워 확정될 확률 + 지금(후보+K봉 종가)에 들어갔을 때 수익.
+    후보: 왼쪽 5봉은 RSI가 같거나 높고, 오른쪽 K봉은 RSI가 더 높음(사이트 '확인 중'과 같음). 앞선 확정 저점(5~60봉 전, RSI<30, 가격 더 낮은 저점 아님…)과 일반 상승 조건."""
+    t, h, l, c = load(tf); n = len(c); r = rsi_wilder(c); lo, hi = pivots(r)
+    lo_arr = np.array(lo); rows = []
+    for i in range(LB + 70, n - 60):
+        v = r[i]
+        if np.isnan(v): continue
+        a = r[i - LB:i]
+        if not (a >= v).all() or not (r[i + 1:i + 1 + K] > v).all(): continue
+        prev = lo_arr[(lo_arr <= i - MINR) & (lo_arr >= i - MAXR) & (lo_arr + LB <= i + K)]   # 지금 시점에 이미 확정된 저점만
+        q = -1
+        for qq in prev[::-1]:
+            rq = r[qq]
+            if not (rq < 30 and v > rq and l[i] < l[qq]): continue
+            seg = r[qq + 1:i]; ln = rq + (v - rq) * (np.arange(qq + 1, i) - qq) / (i - qq)
+            if np.isnan(seg).any() or (seg < ln).any(): continue
+            q = qq; break
+        if q < 0: continue
+        conf = bool((r[i + 1:i + 1 + LB] > v).all())
+        e = i + K; rows.append((r[q], v, conf, *[(c[e + H] / c[e] - 1) * 100 for H in HS]))
+    R = np.array(rows, dtype=float); out = {'tf': tf, 'K': K, 'n': len(R)}
+    f = np.full(n, np.nan); 
+    for H in HS:
+        f2 = np.full(n, np.nan); f2[:n - H] = (c[H:] / c[:n - H] - 1) * 100; out[f'rand{H}'] = float(np.nanmean(f2))
+    def grp(m, name):
+        x = R[m]; d = {'n': int(m.sum()), 'p_confirm': float(x[:, 2].mean()) if len(x) else None}
+        for j, H in enumerate(HS):
+            if len(x) > 2: d[f'H{H}'] = {'mean': float(x[:, 3 + j].mean()), 'edge': float(x[:, 3 + j].mean() - out[f'rand{H}']), 't': tstat(x[:, 3 + j] - out[f'rand{H}']), 'win': float((x[:, 3 + j] > 0).mean())}
+        out[name] = d
+    allm = np.ones(len(R), bool); grp(allm, '전체'); grp(R[:, 0] < 20, '첫 점 RSI<20'); grp(R[:, 0] < 15, '첫 점 RSI<15')
+    grp(R[:, 2] == 1, '나중에 확정된 것'); grp(R[:, 2] == 0, '확정 실패한 것')
+    return out
+
+
 def selftest():
     """무작위 보행 가격에서는 어떤 신호도 무작위와 차이가 없어야 함(앞을 보는 실수 점검)"""
     rng = np.random.default_rng(1); n = 60000
@@ -214,6 +249,9 @@ def selftest():
 
 if __name__ == '__main__':
     st = selftest()
+    if os.environ.get('DIV_MODE') == 'pending':
+        res = [pending('1h', 1), pending('1h', 2), pending('15m', 1), pending('4h', 1)]
+        md = json.dumps(res, ensure_ascii=False, indent=1); open('div_result.md', 'w').write(md); print(md); sys.exit(0)
     ONLY_OV = os.environ.get('DIV_MODE') == 'overlap'
     out = {'selftest_worst_t': st, 'results': [] if ONLY_OV else [run(tf) for tf in TFS], 'overlap': [overlap(tf) for tf in TFS]}
     json.dump(out, open('div_result.json', 'w'), ensure_ascii=False, indent=1)

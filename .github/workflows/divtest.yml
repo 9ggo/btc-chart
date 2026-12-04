@@ -2,7 +2,7 @@ name: RSI divergence backtest
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: 'all | overlap', default: 'all' }
+      mode: { description: 'all | overlap | pending', default: 'all' }
 jobs:
   run:
     runs-on: ubuntu-latest
