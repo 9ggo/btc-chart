@@ -1251,6 +1251,11 @@ const lblFree = (x, y, w, h) => {   // (x,y)=왼쪽 위. 이미 놓인 라벨과
   for (const r of sgPutAll) if (x < r[0] + r[2] + 2 && x + w + 2 > r[0] && y < r[1] + r[3] + 2 && y + h + 2 > r[1]) return false;
   sgPutAll.push([x, y, w, h]); return true;
 };
+const clipLn = (x1, y1, x2, y2, w, h) => {   /* 선분을 화면(여유 8px) 안으로 자름 → [x1,y1,x2,y2, 잘린 앞 길이(점선 위치 유지용)], 화면 밖이면 null */
+  const m = 8, dx = x2 - x1, dy = y2 - y1; let a = 0, b = 1;
+  for (const [pp, q] of [[-dx, x1 + m], [dx, w + m - x1], [-dy, y1 + m], [dy, h + m - y1]]){ if (pp === 0){ if (q < 0) return null; } else { const r = q / pp; if (pp < 0){ if (r > b) return null; if (r > a) a = r; } else { if (r < a) return null; if (r < b) b = r; } } }
+  return [x1 + a * dx, y1 + a * dy, x1 + b * dx, y1 + b * dy, a * Math.hypot(dx, dy)];
+};
 function render(){
   const PM = PERF ? n => { if (PERF.gpu) ctx.getImageData(0, 0, 1, 1); PERF.sx.push([n, performance.now()]); } : null;   /* ?perf: 구역마다 그래픽 처리까지 기다려 어디서 시간이 드는지 잼 */
   if (PM){ PERF.sx = []; PM('시작'); }
@@ -2031,6 +2036,7 @@ function render(){
     out();
   }
   ctx.restore();
+  PM && PM('캔들');
 
   // 실제 청산 체결 마커
   if (ST.force && vis.length){
@@ -2105,6 +2111,7 @@ function render(){
     }
   }
 
+  PM && PM('청산 삼각형');
   // 작도 (키를 누른 채 좌클릭: T 추세선 · R 레이 · H 수평선 · C 채널 · F 피보나치 · B 박스): 시각·가격으로 기억 → 차트를 옮기거나 봉을 바꿔도 제자리
   if (ST.drawHide && draws.length) L.push(() => {   // 숨김 중 표시: 메인 차트 왼쪽 아래
     ctx.font = '600 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = T.mute; ctx.fillText(TT`작도 ${draws.length}개 숨김 · 우클릭으로 보이기`, 8, top + ph - 6);
@@ -2114,7 +2121,7 @@ function render(){
     const DC0 = '#2962ff', FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, '#787b86']];
     const fpd = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
     // 작도 선은 살짝 투명하게(85%) → 캔들이 비쳐 보여 선이 캔들 위에 붕 떠 보이는 느낌을 줄임
-    const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * dSt.op; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || dSt.dash); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = ga; };
+    const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * dSt.op; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || dSt.dash); const c = clipLn(x1, y1, x2, y2, cw, H); if (c){ ctx.lineDashOffset = c[4]; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[2], c[3]); ctx.stroke(); ctx.lineDashOffset = 0; } ctx.setLineDash([]); ctx.globalAlpha = ga; };   /* 화면 밖으로 길게 뻗은 선은 화면 안 부분만 그림(크롬 계열은 화면 밖 점선 조각까지 다 만들어 렉) */
     const handle = (x, yy) => { ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = DC0; ctx.lineWidth = 1.5; ctx.stroke(); };
     // 두 점을 지나는 반직선을 차트 가장자리까지 늘린 끝점
     const toEdge = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; if (Math.abs(dx) < 1e-6) return [x2, dy > 0 ? top + ph : top]; const k = ((dx > 0 ? cw : 0) - x1) / dx; return [x1 + dx * k, y1 + dy * k]; };
@@ -2205,6 +2212,7 @@ function render(){
       for (const [yy, v, tc] of tags){ if (yy < top || yy > top + ph) continue; const t = fpd(v), tw = ctx.measureText(t).width; ctx.fillStyle = tc || DC0; ctx.fillRect(cw - tw - 10, yy - 8, tw + 8, 16); ctx.fillStyle = '#fff'; ctx.fillText(t, cw - 6, yy + 1); }
     });
   }
+  PM && PM('작도');
   // 변화량 측정 (M → 클릭 → 클릭): 두 점 사이 가격 변화·%·봉 수·기간
   if (measure && measure.st === 'arm'){   // 측정 등장: 커서 자리에 동그라미와 이름표 (다음 클릭이 시작점)
     const ax = viewT2X(measure.t0), ay = y(measure.p0), nm = tr('측정');
@@ -2353,6 +2361,7 @@ function render(){
   ctx.setLineDash([]);
   }
 
+  PM && PM('측정·호가');
   // 현재가
   const yp = y(P);
   // 현재가 선: 라이트=검정, 다크=흰색
@@ -2371,7 +2380,9 @@ function render(){
     ctx.fillStyle = T.lbg; ctx.fillRect(cw / 2 - tw / 2 - 8, 6, tw + 16, 20);
     ctx.fillStyle = T.hint; ctx.fillText(t, cw / 2, 16);
   });
+  PM && PM('현재가선');
   for (const f of L) f();
+  PM && PM('라벨·가격표');
   ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';   /* 앞 라벨(PDH 등 bottom·top)이 바꿔 둔 기준선 때문에 현재가 숫자가 라벨 위로 삐져나가던 문제 */
   const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = tabW(pt);   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
   const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
@@ -2389,7 +2400,7 @@ function render(){
     ctx.fillStyle = T.bg; fillTab(ct, px, yp + 17);
   }
 
-  PM && PM('캔들·나머지 지표');
+  PM && PM('현재가 라벨');
   // ---------- 하단 지표 패널 ----------
   paneHits = []; priceTag = null; priceBox = null;
   ctx.fillStyle = T.bg; ctx.fillRect(cw, bot, W - cw, axTop + AX - bot); ctx.fillRect(0, axTop + AX, W, H - axTop - AX);   // 시간축(왼쪽)은 이미 그렸으니 남기고 나머지만
