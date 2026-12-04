@@ -30,7 +30,7 @@
   if (window.CELL){
     var ns = window.CELL === 'p1c1' ? '' : window.CELL + ':';
     if (ns){   // 이 칸 전용 설정: 'btc…' 키에 칸 이름을 붙여 저장 (언어·테마·프로필·수집 데이터는 모든 칸 공통)
-      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1 };
+      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1, btcJournal:1 };
       var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
       var k = function(key){ return typeof key === 'string' && key.indexOf('btc') === 0 && !G[key] ? ns + key : key; };
       P.getItem = function(key){ return g.call(this, k(key)); };
@@ -677,7 +677,8 @@ function syncWhale(){
 }
 setInterval(() => { if (whale.open) whaleMin(Date.now()); }, 10000);
 // 24시간 수집기(있으면): 사이트를 안 켜 둔 동안 모인 기록을 받아 빈 구간을 채움. 2분보다 오래된 분은 수집기 값을 우선 (늘 연결돼 있어 더 완전)
-const WHALE_API = (() => { try { return localStorage.getItem('btcWhaleApi') || ''; } catch (e){ return ''; } })() || '';
+// 따로 정한 주소(btcWhaleApi)가 없으면 매매일지 수집기 주소(btcJournal.url, 윈도우 PC + Tailscale)를 씀 — 그 수집기가 /whale도 내줌
+const WHALE_API = (() => { try { return localStorage.getItem('btcWhaleApi') || (JSON.parse(localStorage.getItem('btcJournal') || '{}') || {}).url || ''; } catch (e){ return ''; } })() || '';
 async function loadWhaleApi(){
   if (!WHALE_API) return;
   try {

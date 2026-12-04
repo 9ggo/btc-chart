@@ -20,7 +20,7 @@
 - `scripts/sr_backtest.py` + `.github/workflows/srtest.yml`: 지지·저항 백테스트(수동 실행, 결과는 artifact `sr_result`)
 - `supabase/setup.sql`: 계정 동기화용 DB 설정(Supabase SQL Editor에서 한 번 실행). 코드는 index.html `// ---------- 계정 로그인·설정 동기화` 구역, `SB_URL`·`SB_KEY`가 비면 로그인 메뉴 숨김
 - `journal.html` + `collector/journal-collector.js`: OKX 선물 매매일지. 수집기(Node 22, 포트 8788)는 **사용자 윈도우 PC `C:\Users\i\btc_tools\journal`**에서 돎(오라클 가입 실패). 창 없이 `start_journal.vbs`(시작프로그램 등록), 밖에서는 `tailscale serve --bg 8788` → `https://desktop-2tad9ab.tail13c1e6.ts.net`(Tailscale 기기끼리만). PC 쪽 파일을 고치면 그 폴더에도 넣고 수집기 재시작(stop_journal.cmd → start_journal.vbs) 필요. NordVPN 분할 터널링에 node·tailscale 예외. 수집기가 읽기 전용 API 키(`collector/journal.env`, 깃 제외)로 포지션 기록·열린 포지션을 모으고, 화면은 서버 주소+VIEW_TOKEN(localStorage `btcJournal`)으로 5초마다 받음. 포지션 한 번 = 키 `posId|cTime`(일부 청산 후 같은 줄이 갱신되므로). `?demo`로 예시 데이터. API 키는 절대 화면·저장소에 넣지 말 것
-- `collector/whale-collector.js`: 24시간 고래 체결 수집기(Node 22, 오라클 클라우드 서버용). 분마다 28칸 = [선물 매수·선물 매도·현물 매수·현물 매도]×기준 금액 7단계(사이트 `whale.m`과 같은 형식). 예전 14칸(선물·현물 합침)도 읽음 — 사이트에선 선물로만 셈. 고치면 서버에서 git pull 후 재시작해야 반영
+- `collector/whale-collector.js`: 24시간 고래 체결 수집기(Node 22, 오라클 클라우드 서버용). 분마다 28칸 = [선물 매수·선물 매도·현물 매수·현물 매도]×기준 금액 7단계(사이트 `whale.m`과 같은 형식). 예전 14칸(선물·현물 합침)도 읽음 — 사이트에선 선물로만 셈. 고치면 서버에서 git pull 후 재시작해야 반영. **지금은 매매일지 수집기와 같은 폴더(윈도우 PC)에 두면 journal-collector.js가 require해서 같은 포트 8788로 `/whale`·`/whale/health`를 내줌(비밀번호 없음, 공개 시장 데이터).** 사이트는 `btcWhaleApi`가 비면 `btcJournal.url`을 고래 수집기 주소로 씀 → 로그인 동기화로 아이패드도 자동. 고래 기록(`btcWhale`)은 크고 1분마다 바뀌어 계정 동기화에서 뺀 상태 유지
 
 ## 렉 진단
 - 주소에 `?perf`를 붙이면 왼쪽 위에 렌더 한 번 시간(ms, CPU)·프레임 간격·오래 걸린 구역(render 안 `PM('이름')` 표시 사이 시간) 표시. `?perf=gpu`는 구역마다 getImageData로 그래픽 처리까지 기다림(크롬 계열은 읽기를 반복하면 캔버스 가속을 끌 수 있어 실제보다 느리게 나올 수 있음). 로컬 시험은 playwright로 index.html을 띄우고 바이낸스 요청(klines·openInterestHist)을 가짜 데이터로 돌려 `render()` 시간을 잼(헤드리스는 소프트웨어 그리기라 실제보다 느림)
@@ -135,7 +135,7 @@
 
 **저장·분할 화면**
 - 설정은 `localStorage`에 `btc…` 키로 저장하고 항상 try/catch로 감쌈
-- 분할 칸은 `btc…` 키 앞에 `p2c3:` 같은 칸 이름을 자동으로 붙여 칸마다 따로 저장함. **모든 칸이 같이 써야 하는 새 키는 맨 위 script의 `G = { btcLang, btcTheme, btcProfiles, btcWhale, btcWhaleApi, btcForces }`에 추가할 것**
+- 분할 칸은 `btc…` 키 앞에 `p2c3:` 같은 칸 이름을 자동으로 붙여 칸마다 따로 저장함. **모든 칸이 같이 써야 하는 새 키는 맨 위 script의 `G = { btcLang, btcTheme, btcProfiles, btcWhale, btcWhaleApi, btcForces, btcAlerts, btcAlertVol, btcJournal }`에 추가할 것**
 - 분할 칸끼리 크로스헤어는 같은 시각·가격으로 동기화(BroadcastChannel `btcxh-pN`). 칸 크기 조절은 넣지 않기로 함
 - 칸이 처음 열릴 때 봉은 5분·15분·1시간·4시간 순서
 

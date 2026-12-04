@@ -7,6 +7,7 @@
 // 주소 (모두 Authorization: Bearer <VIEW_TOKEN> 필요, /journal/health만 예외)
 //   GET /journal          → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
 //   GET /journal/health   → { ok, closed, open, connected, lastSync }
+//   GET /whale?since=<ms>, /whale/health → 고래 체결 (같은 폴더에 whale-collector.js가 있을 때, 비밀번호 필요 없음)
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
@@ -36,6 +37,9 @@ if (!KEY || !SECRET || !PASS || !TOKEN || TOKEN.length < 12) {
 
 const FILE = path.join(__dirname, 'journal-data.json');
 const log = s => console.log(new Date().toISOString().slice(0, 19), s);
+// 같은 폴더에 whale-collector.js가 있으면 고래 체결도 같이 모아 /whale로 내줌 (공개 시장 데이터라 비밀번호 없이)
+let whale = null;
+try { whale = require('./whale-collector.js'); } catch (e) { log('whale-collector.js 없음: 고래 수집은 건너뜀'); }
 
 // ---------- 저장소 ----------
 // closed: 포지션 한 번(열고 닫기까지) = OKX positions-history 한 줄. 키 = posId|cTime
@@ -220,6 +224,7 @@ http.createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  if (whale && (u.pathname === '/whale' || u.pathname === '/whale/health')) return whale.handle(u, res);
   if (u.pathname === '/journal/health') {
     return res.end(JSON.stringify({ ok: true, closed: Object.keys(db.closed).length, open: open.size, connected: conn, lastSync: db.lastSync }));
   }

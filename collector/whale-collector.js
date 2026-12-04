@@ -1,5 +1,6 @@
 // 고래 체결 수집기: 바이낸스·OKX·바이비트 선물 + 코인베이스 현물의 큰 시장가 체결을 1분 단위로 모아 HTTP로 내줌
 // 실행: node whale-collector.js   (Node 22 이상, 설치할 패키지 없음)
+//       또는 journal-collector.js와 같은 폴더에 두면 매매일지 수집기가 불러서 같은 포트(8788)로 /whale을 내줌
 // 주소: GET /whale?since=<ms>  →  { tiers:[...], rows:[[분 시각, 선물 매수×단계, 선물 매도×단계, 현물 매수×단계, 현물 매도×단계], ...] }
 //       (예전 형식 14칸 = 선물·현물 합친 매수·매도는 재시작 전 기록에만 남을 수 있음. 사이트는 둘 다 읽음)
 //       GET /health           →  { ok, minutes, connected:{...} }
@@ -64,8 +65,8 @@ setInterval(() => {
   fs.writeFile(FILE + '.tmp', JSON.stringify(out), e => { if (!e) fs.rename(FILE + '.tmp', FILE, () => {}); });
 }, 60000);
 
-http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x');
+// /whale·/health(또는 /whale/health) 응답. 매매일지 수집기가 require해서 같은 포트로 내줄 때도 이 함수를 씀
+function handle(u, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -74,7 +75,9 @@ http.createServer((req, res) => {
     for (const [t, v] of m) if (t >= since) rows.push([t, ...v.map(Math.round)]);
     rows.sort((a, b) => a[0] - b[0]);
     res.end(JSON.stringify({ tiers:WH_T, rows }));
-  } else if (u.pathname === '/health') {
+  } else if (u.pathname === '/health' || u.pathname === '/whale/health') {
     res.end(JSON.stringify({ ok:true, minutes:m.size, connected:conn }));
   } else { res.statusCode = 404; res.end('{"error":"not found"}'); }
-}).listen(PORT, () => log(`수집기 시작: http://localhost:${PORT}/health`));
+}
+if (require.main === module) http.createServer((req, res) => handle(new URL(req.url, 'http://x'), res)).listen(PORT, () => log(`수집기 시작: http://localhost:${PORT}/health`));
+else { module.exports = { handle }; log('고래 수집 시작 (매매일지 수집기 안에서)'); }
