@@ -3075,7 +3075,7 @@ let lastDraw = 0;
 let drawErr = '';
 const PERF = /[?&]perf\b/.test(location.search) ? {} : null;   /* ?perf: 왼쪽 위에 한 번 그리는 데 걸린 시간 표시(렉 진단용) */
 function safeRender(){
-  try { const t0 = performance.now(); render(); if (PERF){ const d = performance.now() - t0; PERF.a = PERF.a ? PERF.a * 0.9 + d * 0.1 : d; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '600 11px sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(4, 4, 150, 18); ctx.fillStyle = '#ffeb3b'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('render ' + d.toFixed(1) + 'ms (avg ' + PERF.a.toFixed(1) + ')', 8, 13); ctx.restore(); } if (drawErr){ drawErr = ''; } }
+  try { const t0 = performance.now(); render(); if (PERF){ const d = performance.now() - t0; PERF.a = PERF.a ? PERF.a * 0.9 + d * 0.1 : d; const r = window.devicePixelRatio || 1; ctx.save(); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.font = '600 11px sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(4, 4, 150, 18); ctx.fillStyle = '#ffeb3b'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('render ' + d.toFixed(1) + 'ms (avg ' + PERF.a.toFixed(1) + ')', 8, 13); ctx.restore(); } if (drawErr){ drawErr = ''; } }
   catch (e){ const m = (e && e.message) || String(e), at = ((e && e.stack) || '').split('\n')[1] || ''; if (drawErr !== m){ drawErr = m; console.error(e); } lastErr = tr('그리기 오류: ') + m + ' ' + (at.match(/:(\d+):\d+\)?$/) ? '@' + at.match(/:(\d+):\d+\)?$/)[1] : ''); }
 }
 function tick(ts){
