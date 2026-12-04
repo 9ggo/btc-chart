@@ -2,6 +2,7 @@ name: Econ calendar
 on:
   schedule:
     - cron: '41 */6 * * *'   # 6시간마다 (이번 주 일정·예상치 갱신)
+    - cron: '*/10 12-14 * * 1-5'   # 평일 미국 8:30 발표 뒤(UTC 12:30·13:30) 실제 값을 빨리 받으려고 10분마다
   workflow_dispatch:
 permissions:
   contents: write

@@ -2,6 +2,7 @@
 
 - 이번 주 일정: Forex Factory 공개 피드(USD, 영향도 High)에서 예상치·이전치까지 받음
 - 먼 일정: 연준 FOMC·BLS CPI·고용보고서 공식 발표 일정을 아래에 직접 적어 둠 (피드가 이번 주만 주기 때문)
+- 발표된 실제 값: 고용보고서·CPI는 BLS 공식 API에서 받아 'act'로 저장 (피드에 실제 값이 없음)
 - 지난 일정은 차트에 세로선으로 남도록 약 200일 보관
 """
 import json, os, urllib.request
@@ -54,6 +55,57 @@ def feed_events():
     return ev
 
 
+# 발표된 실제 값: Forex Factory 피드에는 실제 값이 없어서 BLS 공식 API(키 없이 하루 25번)에서 받음
+BLS_API = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
+# 일정 이름 → (BLS 시리즈, 계산 방식)
+BLS_MAP = [
+    ('Non-Farm Employment Change', 'CES0000000001', 'chgK'),
+    ('Unemployment Rate', 'LNS14000000', 'lvl'),
+    ('Average Hourly Earnings m/m', 'CES0500000003', 'mom'),
+    ('Core CPI m/m', 'CUSR0000SA0L1E', 'mom'),
+    ('CPI m/m', 'CUSR0000SA0', 'mom'),
+    ('CPI y/y', 'CUUR0000SA0', 'yoy'),
+    ('Core CPI y/y', 'CUUR0000SA0L1E', 'yoy'),
+]
+
+
+def bls_actuals(events, now):
+    """발표 시각이 지났고 실제 값이 없는 최근 3일 일정만 골라 BLS에서 채움"""
+    want = [e for e in events if e['t'] <= now and e['t'] > now - 3 * 864e5 and not e.get('act')
+            and any(e['title'] == m[0] for m in BLS_MAP)]
+    if not want: return 0
+    sids = sorted({m[1] for m in BLS_MAP for e in want if e['title'] == m[0]})
+    y = datetime.now(timezone.utc).year
+    body = json.dumps({'seriesid': sids, 'startyear': str(y - 1), 'endyear': str(y)}).encode()
+    req = urllib.request.Request(BLS_API, data=body, headers={'Content-Type': 'application/json', 'User-Agent': 'btc-chart econ bot'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        res = json.load(r)
+    ser = {}
+    for sr in (res.get('Results') or {}).get('series', []):
+        pts = {}
+        for d in sr.get('data', []):
+            if not d.get('period', '').startswith('M') or d['period'] == 'M13': continue
+            try: pts[(int(d['year']), int(d['period'][1:]))] = float(d['value'])
+            except Exception: pass
+        ser[sr['seriesID']] = pts
+    n = 0
+    for e in want:
+        sid, how = next((m[1], m[2]) for m in BLS_MAP if m[0] == e['title'])
+        pts = ser.get(sid) or {}
+        rel = datetime.fromtimestamp(e['t'] / 1000, NY)
+        ym = (rel.year, rel.month - 1) if rel.month > 1 else (rel.year - 1, 12)   # 발표 달의 전달 자료여야 함 (아직 안 올라왔으면 건너뜀)
+        pm = (ym[0], ym[1] - 1) if ym[1] > 1 else (ym[0] - 1, 12)
+        cur, prv, ly = pts.get(ym), pts.get(pm), pts.get((ym[0] - 1, ym[1]))
+        if cur is None: continue
+        if how == 'lvl': v = f'{cur:.1f}%'
+        elif how == 'chgK' and prv is not None: v = f'{round(cur - prv)}K'
+        elif how == 'mom' and prv: v = f'{(cur / prv - 1) * 100:.1f}%'
+        elif how == 'yoy' and ly: v = f'{(cur / ly - 1) * 100:.1f}%'
+        else: continue
+        e['act'] = v; n += 1
+    return n
+
+
 def main():
     old = []
     try:
@@ -65,11 +117,12 @@ def main():
     now = ms(datetime.now(timezone.utc)); keep_from = now - 200 * 864e5
     by = {}
     # 우선순위: 공식 일정 < 예전에 받아 둔 피드 < 이번에 받은 피드 (같은 시각·같은 이름이면 뒤의 것이 덮어씀)
+    acts = {(e['t'], e['title']): e['act'] for e in old if e.get('act')}   # 이미 받아 둔 실제 값은 피드가 덮어도 유지
     for e in static_events() + old + fresh:
         if e['t'] < keep_from: continue
         k = (e['t'], e['title'])
         if k in by and by[k].get('src') == 'ff' and e.get('src') != 'ff': continue
-        by[k] = e
+        by[k] = dict(e, act=acts[k]) if k in acts else e
     # 피드 주간 범위 안인데 피드에서 빠진(취소·변경) 미래 피드 일정은 지움
     if fresh:
         lo, hi = min(e['t'] for e in fresh), max(e['t'] for e in fresh)
@@ -78,7 +131,9 @@ def main():
             e = by[k]
             if e.get('src') == 'ff' and lo <= e['t'] <= hi and e['t'] > now and k not in fk: del by[k]
     events = sorted(by.values(), key=lambda e: (e['t'], e['title']))
-    out = {'source': 'Forex Factory (this week) + Federal Reserve / BLS schedules',
+    try: print(bls_actuals(events, now), 'actuals from BLS')
+    except Exception as e: print('BLS failed:', e)
+    out = {'source': 'Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API',
            'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'events': events}
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, indent=1)
     print(len(events), 'events,', len(fresh), 'from feed')

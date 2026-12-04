@@ -3082,7 +3082,7 @@ async function loadEtf(){
   }
 }
 loadEtf(); setInterval(loadEtf, 1800000);
-// 미국 주요 경제 일정: GitHub Actions가 6시간마다 만든 econ.json (이번 주는 Forex Factory, 먼 일정은 연준·BLS 공식 일정)
+// 미국 주요 경제 일정: GitHub Actions가 6시간마다(평일 발표 시간대엔 10분마다) 만든 econ.json (이번 주는 Forex Factory, 먼 일정은 연준·BLS 공식 일정, 실제 값 act는 BLS API)
 const LL = (ko, en) => LANG === 'en' ? en : ko;
 let ECON = [], econLoaded = false;
 const ECON_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5M12 2.5C9.4 5.2 8.1 8.4 8.1 12s1.3 6.8 3.9 9.5"/></svg>';
@@ -3108,9 +3108,9 @@ const econRank = e => { const d = econDef(e); return d ? d[4] : 8; };
 const econWhen = t => { const d = new Date(t), p2 = v => String(v).padStart(2, '0'), wd = LANG === 'en' ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['일','월','화','수','목','금','토'];
   return `${d.getMonth() + 1}/${d.getDate()}(${wd[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 function econPopHtml(){
-  const now = Date.now(), up = ECON.filter(e => e.t > now - 36e5 && e.t < now + 14 * 864e5);
+  const now = Date.now(), up = ECON.filter(e => e.t > now - (e.act ? 6 : 1) * 36e5 && e.t < now + 14 * 864e5);   /* 실제 값이 나온 일정은 6시간 동안 남김 */
   if (!up.length) return LL('앞으로 2주 동안 주요 일정이 없어요', 'No major releases in the next 2 weeks');
-  return up.slice(0, 16).map(e => { const x = [e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
+  return up.slice(0, 16).map(e => { const x = [e.act ? `<b class="ec-h">${LL('실제 ', 'act ') + escH(e.act)}</b>` : '', e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
     return `<span class="ec-t">${econWhen(e.t)}</span> <span class="${econRank(e) <= 2 ? 'ec-h' : ''}">${escH(econLong(e))}</span>${x ? ` <span class="ec-t">${x}</span>` : ''}`; }).join('\n');
 }
 function drawEcon(){
@@ -3131,7 +3131,7 @@ async function loadEcon(){
   }
   econLoaded = true; drawEcon();   // 못 받았으면 지구본 자리를 치움
 }
-loadEcon(); setInterval(loadEcon, 1800000); setInterval(drawEcon, 1000);
+loadEcon(); setInterval(loadEcon, 1800000); setInterval(() => { const n = Date.now(); if (ECON.some(e => e.t < n && e.t > n - 3 * 36e5 && !e.act && e.fc)) loadEcon(); }, 300000);   /* 발표 뒤 3시간은 실제 값이 들어올 때까지 5분마다 */ setInterval(drawEcon, 1000);
 setInterval(() => futBook.merge(), 20000);
 setInterval(pruneLiq, 60000);
 setInterval(priceFallback, 3000);
