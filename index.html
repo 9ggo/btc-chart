@@ -3987,6 +3987,8 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   const CK = 'btcCalc', chip = $('mkCalc');
   const D0 = { side:'L', seed:10000, risk:1, rm:'%', tf:'chart', len:14, mult:1.5, entry:'', lev:10 };
   let C = { ...D0 }; try { Object.assign(C, JSON.parse(store.get(CK) || '{}')); } catch (e){}
+  if (!(C.levL > 0)) C.levL = C.lev; if (!(C.levS > 0)) C.levS = C.lev;   /* 레버리지는 롱·숏 따로 기억 (예전 하나짜리 lev는 둘의 시작값) */
+  const lev = () => C.side === 'S' ? C.levS : C.levL;
   const save = () => store.set(CK, JSON.stringify(C));
   const TFS = ['5m', '15m', '1h', '4h', '1d'];
   let pop = null, tick = 0, ext = { tf:'', at:0, k:[] }, busy = false;
@@ -4023,7 +4025,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     pop.querySelector('#cTfChart').textContent = LL('차트 봉', 'Chart') + ' (' + $('interval').value + ')';
     if (!atr || !px){ o.innerHTML = `<div class="cdim">${LL('ATR 계산 중…', 'Loading ATR…')}</div>`; return; }
     const riskUsd = C.rm === '%' ? C.seed * C.risk / 100 : +C.risk, dist = atr * C.mult, L = C.side === 'L';
-    const qty = riskUsd > 0 && dist > 0 ? riskUsd / dist : 0, notl = qty * px, margin = C.lev > 0 ? notl / C.lev : 0;
+    const qty = riskUsd > 0 && dist > 0 ? riskUsd / dist : 0, notl = qty * px, margin = lev() > 0 ? notl / lev() : 0;
     const stop = L ? px - dist : px + dist, tp = r => L ? px + dist * r : px - dist * r, fee = notl * 0.001;
     const row = (k, v, cl) => `<div class="cr${cl ? ' ' + cl : ''}"><span>${k}</span><b>${v}</b></div>`;
     o.innerHTML =
@@ -4034,7 +4036,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       `<div class="csep"></div>` +
       row(LL('수량', 'Size'), `${fq(qty)} BTC <small>(OKX ${Math.round(qty / 0.01).toLocaleString('en-US')}${LL('계약', ' ct')})</small>`, 'big') +
       row(LL('포지션 크기', 'Notional'), f0(notl), 'big') +
-      row(LL(`증거금 (${C.lev}배)`, `Margin (${C.lev}x)`), f0(margin)) +
+      row(LL(`증거금 (${L ? '롱' : '숏'} ${lev()}배)`, `Margin (${L ? 'long' : 'short'} ${lev()}x)`), f0(margin)) +
       row(LL('손절 시 손실', 'Loss at stop'), `−${f0(riskUsd)} <small>${LL('+ 수수료 약', '+ fees ~')} ${f0(fee)}</small>`) +
       (margin > C.seed ? `<div class="cwarn">${LL('증거금이 시드보다 커요. 레버리지를 올리거나 손절 배수를 키워야 해요', 'Margin exceeds your capital. Raise leverage or widen the ATR multiple')}</div>` : '') +
       `<div class="cdim">${LL('ATR은 마감된 봉 기준. 수수료는 테이커 0.05% × 2 가정', 'ATR uses closed bars. Fees assume 0.05% taker × 2')}</div>`;
@@ -4050,21 +4052,23 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       `<label>${LL('ATR 봉 · 기간', 'ATR bar · length')}<span class="cin"><select id="cTf"><option value="chart" id="cTfChart"${C.tf === 'chart' ? ' selected' : ''}></option>${opt}</select><input id="cLen" type="number" min="2" max="200" step="1" value="${C.len}"></span></label>` +
       `<label>${LL('손절 = ATR ×', 'Stop = ATR ×')}<input id="cMult" type="number" min="0.1" step="0.1" value="${C.mult}"></label>` +
       `<label>${LL('진입가', 'Entry')}<span class="cin"><input id="cEntry" type="number" min="0" step="1" value="${C.entry}"><button type="button" class="cnow">${LL('현재가', 'Last')}</button></span></label>` +
-      `<label>${LL('레버리지', 'Leverage')}<input id="cLev" type="number" min="1" max="125" step="1" value="${C.lev}"></label>` +
+      `<label><span id="cLevK"></span><input id="cLev" type="number" min="1" max="125" step="1" value="${lev()}"></label>` +
       `<div class="cres"></div>`;
     document.body.appendChild(pop);
     pop.querySelectorAll('input[type=number]').forEach(addSpin);
-    const segSync = () => pop.querySelectorAll('.cseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', C[s.dataset.k] === b.dataset.v)));
+    const segSync = () => { pop.querySelectorAll('.cseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', C[s.dataset.k] === b.dataset.v)));
+      pop.querySelector('#cLevK').textContent = C.side === 'S' ? LL('숏 레버리지', 'Short leverage') : LL('롱 레버리지', 'Long leverage'); const li = pop.querySelector('#cLev'); if (document.activeElement !== li) li.value = lev(); };
     segSync();
     pop.querySelectorAll('.cseg button').forEach(b => b.addEventListener('click', () => {
       const k = b.parentNode.dataset.k; if (C[k] === b.dataset.v) return;
       if (k === 'rm'){ C.risk = b.dataset.v === '$' ? Math.round(C.seed * C.risk / 100) : +(C.risk / C.seed * 100).toFixed(2); const r = pop.querySelector('#cRisk'); r.value = C.risk; r.step = b.dataset.v === '%' ? 0.1 : 10; }
       C[k] = b.dataset.v; save(); segSync(); calc();
     }));
-    const num = { cSeed:'seed', cRisk:'risk', cLen:'len', cMult:'mult', cLev:'lev' };
+    const num = { cSeed:'seed', cRisk:'risk', cLen:'len', cMult:'mult' };
     pop.addEventListener('input', e => {
       const id = e.target.id;
       if (num[id]){ const v = +e.target.value; if (v > 0) C[num[id]] = id === 'cLen' ? Math.round(v) : v; }
+      else if (id === 'cLev'){ const v = Math.round(+e.target.value); if (v > 0) C[C.side === 'S' ? 'levS' : 'levL'] = v; }
       else if (id === 'cEntry') C.entry = e.target.value;
       else if (id === 'cTf') C.tf = e.target.value;
       save(); calc();
