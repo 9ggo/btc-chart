@@ -1674,8 +1674,9 @@ function render(){
       const LO = render.liqOff; if (LO.width !== OW || LO.height !== RH){ LO.width = OW; LO.height = RH; }
       /* 십자선만 움직일 때는 띠 그림(흐림 여러 번)을 다시 하지 않고 지난번 결과를 그대로 붙임: 화면·데이터·색이 같으면 같은 그림 */
       let hs = 0; for (const o of arr){ o.es.sort((a, b) => a.t - b.t); o.x0 = xT(o.es[0].t); for (const e of o.es) hs = (hs * 33 + Math.floor(e.t / 1000) + o.k * 7 + (o.side === 'L' ? 1 : 2) + Math.round(e.usd)) % 2147483647; }
-      const liqKey = [lo, hi, B, OW, RH, off, slot, t0, smooth, mx, hs, ST.pal, ST.theme, kHi, cw].join('|');
-      if (liqKey === render.liqKey && render.liqFin){ const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(render.liqFin, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); } else {
+      const liqKey = [lo, hi, B, OW, RH, off, slot, t0, smooth, mx, hs, ST.pal, ST.theme, kHi, cw, top, bot, dpr].join('|');
+      const liqBlit = () => { const S = render.liqScr; if (S && S.width > 1){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(S, 0, S.y0); ctx.restore(); } };   /* 화면 해상도로 미리 늘려 둔 그림을 1:1로 붙임(늘리며 보간하는 비용이 프레임마다 들지 않게) */
+      if (liqKey === render.liqKey && render.liqScr){ liqBlit(); } else {
       const oc = LO.getContext('2d'); oc.clearRect(0, 0, OW, RH);
       if (!render.liqMk) render.liqMk = document.createElement('canvas');   /* 실제로 물량이 있는 자리(시각×가격 칸) 모양: 흐림이 이 밖으로 번지지 않게 잘라 냄 */
       const MK = render.liqMk; if (MK.width !== OW || MK.height !== RH){ MK.width = OW; MK.height = RH; } const mc = MK.getContext('2d'); mc.clearRect(0, 0, OW, RH); mc.fillStyle = '#000';
@@ -1717,8 +1718,13 @@ function render(){
           src = dst; dst = dst === L2 ? L3 : L2; }
         const FIN = src;
         if (FIN !== LO){ const fc = FIN.getContext('2d'); fc.globalCompositeOperation = 'destination-in'; fc.drawImage(MK, 0, 0); fc.globalCompositeOperation = 'destination-over'; fc.drawImage(LO, 0, 0); fc.globalCompositeOperation = 'source-over'; }   /* 잘라 낸 뒤 원래 색을 밑에 깔아, 띠 가장자리가 흐림 때문에 옅어지지 않게(따로 떨어진 짧은 띠가 뿌연 얼룩처럼 보이던 문제) */   /* 흐림은 띠 안에서 칸끼리 색이 이어지게만, 바깥 모양은 실제 물량이 있는 시각·가격 그대로 (아래 칸이 아직 안 생긴 구간으로 번지지 않음) */
-        render.liqFin = FIN; render.liqKey = liqKey;
-        const yT = y((kHi + 1) * B), yB = y(kLo * B); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(FIN, 0, 0, OW, RH, 0, yT, OW, yB - yT); ctx.restore(); }
+        render.liqKey = liqKey;
+        const yT = y((kHi + 1) * B), yB = y(kLo * B), ys0 = Math.max(top, yT), ys1 = Math.min(bot, yB);
+        if (!render.liqScr) render.liqScr = document.createElement('canvas');
+        const S = render.liqScr, sw = Math.max(1, Math.ceil(OW * dpr)), sh = Math.max(1, Math.ceil((ys1 - ys0) * dpr)); if (S.width !== sw || S.height !== sh){ S.width = sw; S.height = sh; }
+        S.y0 = Math.round(ys0 * dpr); const sc = S.getContext('2d'); sc.setTransform(1, 0, 0, 1, 0, 0); sc.clearRect(0, 0, sw, sh);
+        if (ys1 > ys0){ sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'low'; sc.drawImage(FIN, 0, 0, OW, RH, 0, (yT * dpr) - S.y0, OW * dpr, (yB - yT) * dpr); }
+        liqBlit(); }
       }
       // 라벨: 빈 가격대 없이 띠 전체를 덮음
       // 이어진 띠(롱·숏 따로)를 라벨 하나가 들어갈 높이(16px) 이상씩 묶음. 너무 길면 물량이 가장 적은 골짜기에서 나눠 봉우리가 각 묶음 가운데 오게 함
@@ -3067,8 +3073,9 @@ setInterval(priceFallback, 3000);
 let lastDraw = 0;
 // 그리다 오류가 나도 화면 갱신이 멈추지 않게 (예전엔 오류 한 번이면 차트가 그 자리에서 굳었음)
 let drawErr = '';
+const PERF = /[?&]perf\b/.test(location.search) ? {} : null;   /* ?perf: 왼쪽 위에 한 번 그리는 데 걸린 시간 표시(렉 진단용) */
 function safeRender(){
-  try { render(); if (drawErr){ drawErr = ''; } }
+  try { const t0 = performance.now(); render(); if (PERF){ const d = performance.now() - t0; PERF.a = PERF.a ? PERF.a * 0.9 + d * 0.1 : d; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '600 11px sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(4, 4, 150, 18); ctx.fillStyle = '#ffeb3b'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText('render ' + d.toFixed(1) + 'ms (avg ' + PERF.a.toFixed(1) + ')', 8, 13); ctx.restore(); } if (drawErr){ drawErr = ''; } }
   catch (e){ const m = (e && e.message) || String(e), at = ((e && e.stack) || '').split('\n')[1] || ''; if (drawErr !== m){ drawErr = m; console.error(e); } lastErr = tr('그리기 오류: ') + m + ' ' + (at.match(/:(\d+):\d+\)?$/) ? '@' + at.match(/:(\d+):\d+\)?$/)[1] : ''); }
 }
 function tick(ts){
