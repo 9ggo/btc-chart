@@ -30,7 +30,7 @@
   if (window.CELL){
     var ns = window.CELL === 'p1c1' ? '' : window.CELL + ':';
     if (ns){   // 이 칸 전용 설정: 'btc…' 키에 칸 이름을 붙여 저장 (언어·테마·프로필·수집 데이터는 모든 칸 공통)
-      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1, btcJournal:1 };
+      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1, btcJournal:1, btcCalc:1 };
       var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
       var k = function(key){ return typeof key === 'string' && key.indexOf('btc') === 0 && !G[key] ? ns + key : key; };
       P.getItem = function(key){ return g.call(this, k(key)); };
@@ -305,6 +305,26 @@ html.cellf #foot{display:none}
 #profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 #jrnLink{display:flex;align-items:center;justify-content:center;gap:5px;height:24px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);font-size:12px;font-weight:600;text-decoration:none}#jrnLink:hover{background:var(--btn2)}   /* 매매일지(OKX 선물 손익)를 새 탭으로 */
 html.cellf .prof{display:none}
+#mkCalc{cursor:pointer;display:inline-flex;align-items:center;gap:4px}#mkCalc svg{display:block}#mkCalc.open{border-color:var(--ink);color:var(--ink)}
+html.noCalc #mkCalc{display:none!important}   /* 지표 메뉴 '화면'에서 끈 포지션 계산기 칩 */
+#calcPop{position:fixed;z-index:55;box-sizing:border-box;width:min(300px,calc(100vw - 12px));max-height:calc(100vh - 50px);overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:12px;font-weight:600;color:var(--ink)}
+#calcPop .chd{display:flex;align-items:center;justify-content:space-between}#calcPop .chd b{font-size:13.5px}
+#calcPop .cx{border:0;background:none;color:var(--dim);font-size:14px;padding:0 2px;cursor:pointer}
+#calcPop label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#calcPop .cin{display:inline-flex;align-items:center;gap:5px}
+#calcPop input[type=number]{width:84px;height:26px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+#calcPop .cin input[type=number]{width:70px}#calcPop #cEntry{width:92px}
+#calcPop select{height:26px;padding-top:0;padding-bottom:0}
+#calcPop .cseg{display:flex;gap:4px}#calcPop .cseg button{flex:1;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);font-weight:600;cursor:pointer}
+#calcPop .cseg.sm button{flex:none;width:26px;padding:0}
+#calcPop .cseg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#calcPop .cseg[data-k=side] button[data-v=L].on{background:#0f9d58;border-color:#0f9d58;color:#fff}#calcPop .cseg[data-k=side] button[data-v=S].on{background:#d93025;border-color:#d93025;color:#fff}
+#calcPop .cnow{height:26px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);font-size:11px;font-weight:600;cursor:pointer}
+#calcPop .cres{display:flex;flex-direction:column;gap:4px;margin-top:3px;padding-top:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#calcPop .cr{display:flex;justify-content:space-between;gap:8px}#calcPop .cr span{color:var(--dim)}#calcPop .cr b{font-weight:600;text-align:right}#calcPop .cr small{color:var(--dim);font-size:10.5px}
+#calcPop .cr.big b{font-size:14px}#calcPop .cr.dn b{color:#d93025}#calcPop .cr.up b{color:#0f9d58}
+#calcPop .csep{height:1px;background:var(--line);margin:2px 0}
+#calcPop .cwarn{color:#d93025;font-size:11px;line-height:1.4}#calcPop .cdim{color:var(--dim);font-size:10.5px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -324,6 +344,7 @@ html.cellf .prof{display:none}
   <span class="mk" id="mkFund" hidden></span>
   <span class="mk" id="mkUsdt">USDT ₩—</span>
     <span class="mk" id="mkEtf" >ETF —</span>
+    <span class="mk" id="mkCalc" role="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg><span>포지션</span></span>
     <span class="rest">
     <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
     <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
@@ -3633,6 +3654,7 @@ function buildMenu(){
     row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund) +
     row('disp', 'usdt', { full:LL('테더 원화 가격', 'USDT/KRW'), desc:LL('상단바에 업비트·빗썸 테더(USDT) 원화 가격. 누르면 전일 종가 대비 변화', 'Tether price in KRW (Upbit·Bithumb) in the top bar. Tap for change vs previous close') }, ST.usdt) +
     row('disp', 'etf', { full:LL('ETF 순유입', 'ETF flows'), desc:LL('상단바에 미국 현물 비트코인 ETF 전일 순유입·유출. 누르면 최근 5거래일', 'Previous day US spot bitcoin ETF net flow in the top bar. Tap for the last 5 trading days') }, ST.etf) +
+    row('disp', 'calc', { full:LL('포지션 계산기', 'Position size'), desc:LL('상단바 계산기 칩. 최신 ATR × 배수로 손절거리를 잡고, 감당할 손실에 맞는 수량·포지션 크기를 알려줘요', 'Calculator chip in the top bar. Sets the stop from the latest ATR × multiple and sizes the position to your risk') }, ST.calc) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
     `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b><small>${LL('차트를 우클릭해 그 가격에 알림을 걸어요. 닿으면 초인종 소리가 나고 알림은 사라져요', 'Right-click the chart to set an alert at that price. It rings a doorbell when hit, then clears')}</small></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>` +
@@ -3703,7 +3725,7 @@ $('indBody').addEventListener('change', e => {
       if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0) panes.splice(i, 1);
       savePanes(); }
     else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; buildMenu(); }
-    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf') drawMk(); if (k === 'liq'){ $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); buildMenu(); } }
+    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf' || k === 'calc') drawMk(); if (k === 'liq'){ $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); buildMenu(); } }
     if (g === 'ov') syncOvBar();
     redraw(); return;
   }
@@ -3761,13 +3783,14 @@ function drawFund(){
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
 loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
-const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
+const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', calc:'btcCalcChip', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
 drawFund();   // 받기 전에도 '펀딩 —' 자리 먼저
 ST.econ = store.get('btcEcon') !== '0'; drawEcon();     // 주요 경제 일정 (받기 전에도 지구본 자리 먼저) (기본 켜짐)
 ST.usdt = store.get('btcUsdt') !== '0';     // 상단바 테더 원화 가격 (기본 켜짐)
 ST.etf = store.get('btcEtf') !== '0';       // 상단바 ETF 순유입 (기본 켜짐)
-const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); if (c.contains('ready')) fitHeader(); };
+ST.calc = store.get('btcCalcChip') !== '0';  // 상단바 포지션 계산기 칩 (기본 켜짐)
+const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); c.toggle('noCalc', !ST.calc); if (c.contains('ready')) fitHeader(); };
 drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
@@ -3959,6 +3982,113 @@ $('reset').addEventListener('click', () => {
   redraw();
 });
 $('interval').addEventListener('change', e => changeInterval(e.target.value));
+// ---------- 포지션 계산기 (상단바 계산기 칩): 최신 ATR × 배수 = 손절거리, 감당 손실 ÷ 손절거리 = 수량 ----------
+{
+  const CK = 'btcCalc', chip = $('mkCalc');
+  const D0 = { side:'L', seed:10000, risk:1, rm:'%', tf:'chart', len:14, mult:1.5, entry:'', lev:10 };
+  let C = { ...D0 }; try { Object.assign(C, JSON.parse(store.get(CK) || '{}')); } catch (e){}
+  const save = () => store.set(CK, JSON.stringify(C));
+  const TFS = ['5m', '15m', '1h', '4h', '1d'];
+  let pop = null, tick = 0, ext = { tf:'', at:0, k:[] }, busy = false;
+  function atrOf(k, n){   /* 와일더 ATR(RMA). 마감된 봉만 넣음 */
+    if (!k || k.length < n + 1) return 0;
+    let a = 0, cnt = 0;
+    for (let i = 1; i < k.length; i++){
+      const p = k[i - 1].c, c = k[i], t = Math.max(c.h - c.l, Math.abs(c.h - p), Math.abs(c.l - p));
+      if (cnt < n){ a += t; cnt++; if (cnt === n) a /= n; } else a = (a * (n - 1) + t) / n;
+    }
+    return cnt >= n ? a : 0;
+  }
+  async function loadExt(tf){
+    if (busy) return; busy = true;
+    try {
+      const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${tf}&limit=400`);
+      if (r.ok){ const a = (await r.json()).map(k => ({ t:k[0], h:+k[2], l:+k[3], c:+k[4] })); a.pop(); ext = { tf, at:Date.now(), k:a }; }
+    } catch (e){}
+    busy = false; if (pop) calc();
+  }
+  const curTf = () => C.tf === 'chart' ? $('interval').value : C.tf;
+  function atrNow(){
+    if (C.tf === 'chart') return atrOf(candles.slice(0, -1), C.len);
+    if (ext.tf !== C.tf || Date.now() - ext.at > 30000) loadExt(C.tf);
+    return ext.tf === C.tf ? atrOf(ext.k, C.len) : 0;
+  }
+  const f0 = v => '$' + Math.round(v).toLocaleString('en-US');
+  const f1 = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
+  const fq = v => v >= 1 ? v.toFixed(3) : v.toFixed(4);
+  function calc(){
+    if (!pop) return;
+    const o = pop.querySelector('.cres'), atr = atrNow(), px = +C.entry > 0 ? +C.entry : lastPrice;
+    pop.querySelector('#cEntry').placeholder = lastPrice ? f1(lastPrice) : LL('현재가', 'Last');
+    pop.querySelector('#cTfChart').textContent = LL('차트 봉', 'Chart') + ' (' + $('interval').value + ')';
+    if (!atr || !px){ o.innerHTML = `<div class="cdim">${LL('ATR 계산 중…', 'Loading ATR…')}</div>`; return; }
+    const riskUsd = C.rm === '%' ? C.seed * C.risk / 100 : +C.risk, dist = atr * C.mult, L = C.side === 'L';
+    const qty = riskUsd > 0 && dist > 0 ? riskUsd / dist : 0, notl = qty * px, margin = C.lev > 0 ? notl / C.lev : 0;
+    const stop = L ? px - dist : px + dist, tp = r => L ? px + dist * r : px - dist * r, fee = notl * 0.001;
+    const row = (k, v, cl) => `<div class="cr${cl ? ' ' + cl : ''}"><span>${k}</span><b>${v}</b></div>`;
+    o.innerHTML =
+      row(`ATR ${C.len} · ${curTf()}`, f1(atr)) +
+      row(LL('손절거리', 'Stop distance'), `${f1(dist)} <small>(${(dist / px * 100).toFixed(2)}%)</small>`) +
+      row(LL('손절가', 'Stop price'), f1(stop), L ? 'dn' : 'up') +
+      row('1R · 2R · 3R', `${f1(tp(1))} · ${f1(tp(2))} · ${f1(tp(3))}`) +
+      `<div class="csep"></div>` +
+      row(LL('수량', 'Size'), `${fq(qty)} BTC <small>(OKX ${Math.round(qty / 0.01).toLocaleString('en-US')}${LL('계약', ' ct')})</small>`, 'big') +
+      row(LL('포지션 크기', 'Notional'), f0(notl), 'big') +
+      row(LL(`증거금 (${C.lev}배)`, `Margin (${C.lev}x)`), f0(margin)) +
+      row(LL('손절 시 손실', 'Loss at stop'), `−${f0(riskUsd)} <small>${LL('+ 수수료 약', '+ fees ~')} ${f0(fee)}</small>`) +
+      (margin > C.seed ? `<div class="cwarn">${LL('증거금이 시드보다 커요. 레버리지를 올리거나 손절 배수를 키워야 해요', 'Margin exceeds your capital. Raise leverage or widen the ATR multiple')}</div>` : '') +
+      `<div class="cdim">${LL('ATR은 마감된 봉 기준. 수수료는 테이커 0.05% × 2 가정', 'ATR uses closed bars. Fees assume 0.05% taker × 2')}</div>`;
+  }
+  function build(){
+    pop = document.createElement('div'); pop.id = 'calcPop';
+    const opt = TFS.map(t => `<option value="${t}"${C.tf === t ? ' selected' : ''}>${t}</option>`).join('');
+    pop.innerHTML =
+      `<div class="chd"><b>${LL('포지션 계산기', 'Position size')}</b><button type="button" class="cx" aria-label="${tr('닫기')}">✕</button></div>` +
+      `<div class="cseg" data-k="side"><button type="button" data-v="L">${LL('롱', 'Long')}</button><button type="button" data-v="S">${LL('숏', 'Short')}</button></div>` +
+      `<label>${LL('시드', 'Capital')} ($)<input id="cSeed" type="number" min="0" step="100" value="${C.seed}"></label>` +
+      `<label>${LL('감당할 손실', 'Risk')}<span class="cin"><input id="cRisk" type="number" min="0" step="${C.rm === '%' ? 0.1 : 10}" value="${C.risk}"><span class="cseg sm" data-k="rm"><button type="button" data-v="%">%</button><button type="button" data-v="$">$</button></span></span></label>` +
+      `<label>${LL('ATR 봉 · 기간', 'ATR bar · length')}<span class="cin"><select id="cTf"><option value="chart" id="cTfChart"${C.tf === 'chart' ? ' selected' : ''}></option>${opt}</select><input id="cLen" type="number" min="2" max="200" step="1" value="${C.len}"></span></label>` +
+      `<label>${LL('손절 = ATR ×', 'Stop = ATR ×')}<input id="cMult" type="number" min="0.1" step="0.1" value="${C.mult}"></label>` +
+      `<label>${LL('진입가', 'Entry')}<span class="cin"><input id="cEntry" type="number" min="0" step="1" value="${C.entry}"><button type="button" class="cnow">${LL('현재가', 'Last')}</button></span></label>` +
+      `<label>${LL('레버리지', 'Leverage')}<input id="cLev" type="number" min="1" max="125" step="1" value="${C.lev}"></label>` +
+      `<div class="cres"></div>`;
+    document.body.appendChild(pop);
+    pop.querySelectorAll('input[type=number]').forEach(addSpin);
+    const segSync = () => pop.querySelectorAll('.cseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', C[s.dataset.k] === b.dataset.v)));
+    segSync();
+    pop.querySelectorAll('.cseg button').forEach(b => b.addEventListener('click', () => {
+      const k = b.parentNode.dataset.k; if (C[k] === b.dataset.v) return;
+      if (k === 'rm'){ C.risk = b.dataset.v === '$' ? Math.round(C.seed * C.risk / 100) : +(C.risk / C.seed * 100).toFixed(2); const r = pop.querySelector('#cRisk'); r.value = C.risk; r.step = b.dataset.v === '%' ? 0.1 : 10; }
+      C[k] = b.dataset.v; save(); segSync(); calc();
+    }));
+    const num = { cSeed:'seed', cRisk:'risk', cLen:'len', cMult:'mult', cLev:'lev' };
+    pop.addEventListener('input', e => {
+      const id = e.target.id;
+      if (num[id]){ const v = +e.target.value; if (v > 0) C[num[id]] = id === 'cLen' ? Math.round(v) : v; }
+      else if (id === 'cEntry') C.entry = e.target.value;
+      else if (id === 'cTf') C.tf = e.target.value;
+      save(); calc();
+    });
+    pop.addEventListener('change', e => { if (e.target.id === 'cTf'){ C.tf = e.target.value; save(); calc(); } });
+    pop.querySelector('.cnow').addEventListener('click', () => { C.entry = ''; pop.querySelector('#cEntry').value = ''; save(); calc(); });
+    pop.querySelector('.cx').addEventListener('click', close);
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape'){ close(); return; } e.stopPropagation(); });
+    pop.addEventListener('pointerdown', e => e.stopPropagation());
+    pop.addEventListener('click', e => e.stopPropagation());
+    place(); calc(); tick = setInterval(calc, 1000);
+  }
+  function place(){
+    if (!pop) return;
+    const b = chip.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.top = (b.bottom + 6) + 'px'; pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.right - w)) + 'px';
+  }
+  function close(){ if (!pop) return; clearInterval(tick); pop.remove(); pop = null; chip.classList.remove('open'); }
+  chip.addEventListener('click', e => { e.stopPropagation(); if (pop) close(); else { chip.classList.add('open'); build(); } });
+  chip.addEventListener('pointerdown', e => e.stopPropagation());
+  document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target)) close(); });
+  addEventListener('resize', place);
+  chip.querySelector('span').textContent = LL('포지션', 'Size');
+}
 // ---------- 화면 구성 프로필 선택 (상단바 맨 왼쪽): 화면 1(기본)~5, 각각 분할 방식과 칸별 설정을 따로 기억 ----------
 {
   const LAYS = [['1', LL('1칸', 'Single')], ['2h', LL('2칸 좌우', '2 side by side')], ['2v', LL('2칸 위아래', '2 stacked')], ['3', LL('3칸 (왼쪽 크게)', '3 (big left)')], ['3h', LL('3칸 가로', '3 in a row')], ['4', LL('4칸', '4 grid')]];
