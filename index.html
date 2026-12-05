@@ -95,7 +95,7 @@ header .mk .up{color:#0f9d58}header .mk .dn{color:#d93025}
 #mkFund[hidden],#mkEcon[hidden]{display:none}
 html.noUsdt #mkUsdt,html.noEtf #mkEtf{display:none!important}   /* 지표 메뉴에서 끈 상단바 칩 */
 #mkEcon{cursor:pointer;display:inline-flex;align-items:center;padding:2px 5px}#mkEcon svg{display:block}#mkEcon.soon{border-color:#f57c00;color:#f57c00}
-#etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}#etfPop .ec-p{opacity:.55}
+#etfPop .ec-t{color:var(--dim);font-weight:500}#etfPop .ec-h{color:#f57c00}#etfPop .ec-p{opacity:.5}
 #mkFund{cursor:default;position:relative}
 /* 남은 시간은 마우스를 올렸을 때(터치는 누르면)만, 칩 아래에 띄워서 표시 — 칩 폭이 바뀌면 상단바가 한 줄↔두 줄로 계속 바뀌던 문제 방지 */
 #mkFund .cd{white-space:nowrap;display:none;position:absolute;z-index:51;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--dim);font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
@@ -3119,7 +3119,7 @@ function econPopHtml(){
   const now = Date.now(), past = ECON.filter(e => e.t > now - 5 * 864e5 && e.t <= now), up = past.concat(ECON.filter(e => e.t > now && e.t < now + 14 * 864e5).slice(0, 16));   /* 지난 5일 일정(흐리게) + 앞으로 2주 */
   if (!up.length) return LL('앞으로 2주 동안 주요 일정이 없어요', 'No major releases in the next 2 weeks');
   return up.map(e => { const x = [e.act ? `<b class="ec-h">${LL('실제 ', 'act ') + escH(e.act)}</b>` : '', e.fc ? LL('예상 ', 'f/c ') + escH(e.fc) : '', e.prev ? LL('이전 ', 'prev ') + escH(e.prev) : ''].filter(Boolean).join(' · ');
-    return `${e.t <= now ? '<span class="ec-p">' : ''}<span class="ec-t">${econWhen(e.t)}</span> <span class="${econRank(e) <= 2 ? 'ec-h' : ''}">${escH(econLong(e))}</span>${x ? ` <span class="ec-t">${x}</span>` : ''}${e.t <= now ? '</span>' : ''}`; }).join('\n');
+    return `<span class="ec-t">${econWhen(e.t)}</span> <span class="${e.t <= now ? 'ec-p' : econRank(e) <= 2 ? 'ec-h' : ''}">${escH(econLong(e))}</span>${x ? ` <span class="ec-t">${x}</span>` : ''}`; }).join('\n');
 }
 function drawEcon(){
   const el = $('mkEcon'), now = Date.now(), nx = ECON.find(e => e.t > now - 30 * 60000);   // 발표 뒤 30분까지는 그 일정을 계속 보여줌
