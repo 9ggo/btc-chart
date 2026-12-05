@@ -1153,21 +1153,25 @@ function pruneLiq(){
 }
 async function initLiq(){
   try {
-    const [oiR, kR] = await Promise.all([
+    const [oiR, kR, k1R] = await Promise.all([
       fetch(`${FAPI}/futures/data/openInterestHist?symbol=${SYM}&period=5m&limit=500`),
-      fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=5m&limit=500`)
+      fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=5m&limit=500`),
+      fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=1m&limit=1500`).catch(() => null)
     ]);
     if (!oiR.ok || !kR.ok) throw new Error('HTTP ' + oiR.status + '/' + kR.status);
     const oi = await oiR.json(), ks = await kR.json();
     const km = new Map(ks.map(k => [k[0], k]));
+    /* 5분 구간 안의 1분봉: 1·3분봉 차트에서 추정치 시작·소진 시각을 5분봉 시작이 아니라 실제 그 가격을 지난 1분봉에 맞춤(전엔 띠가 최대 4봉 왼쪽으로 튀어나옴) */
+    const k1m = new Map(); try { if (k1R && k1R.ok) for (const k of await k1R.json()){ const w = k[0] - k[0] % 300000; if (!k1m.has(w)) k1m.set(w, []); k1m.get(w).push(k); } } catch (e){}
     liqE.clear();
     for (let i = 1; i < oi.length; i++){
       const ts = oi[i].timestamp, k = km.get(ts - 300000) || km.get(ts);
       if (!k) continue;
-      const h = +k[2], l = +k[3], c = +k[4], v = +k[5], tb = +k[9];
-      sweepLiq(l, h, +k[0]);
+      const h = +k[2], l = +k[3], c = +k[4], v = +k[5], tb = +k[9], ms = k1m.get(+k[0]), tp = (h + l + c) / 3;
+      if (ms) for (const m of ms) sweepLiq(+m[3], +m[2], +m[0]); else sweepLiq(l, h, +k[0]);
+      let tAt = +k[0]; if (ms){ const m = ms.find(m => +m[3] <= tp && tp <= +m[2]) || ms[ms.length - 1]; tAt = +m[0]; }
       const a = +oi[i - 1].sumOpenInterest, b = +oi[i].sumOpenInterest;
-      if (b > a) addPos((h + l + c) / 3, b - a, share(tb, v), +k[0]);
+      if (b > a) addPos(tp, b - a, share(tb, v), tAt);
       else if (a > 0) scaleLiq(b / a);
     }
     if (oi.length) lastOI = +oi[oi.length - 1].sumOpenInterest;
