@@ -24,13 +24,31 @@ document.documentElement.lang = LANG;
 @font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:12px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;overflow:hidden}
 body{display:flex;flex-direction:column}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
-.bar b{font-size:13px;margin-right:4px}
+/* 맨 위 공통 바: 1칸 화면 상단바(index.html header)와 같은 크기·모양 — 높이 26px, 글씨 13px·굵기 600, 심볼 14px, 언어 선택칸 꺾쇠 직접 그림, 다크/라이트 스위치, Join 레퍼럴 */
+.bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px}
+.bar b{font-size:14px;margin-right:4px}
 .bar .sp{flex:1}
-select,button{height:24px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:12px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
+.bar .rest{display:inline-flex;gap:6px;align-items:center}
+select,button{box-sizing:border-box;height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:13px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
+#profPop select{height:24px;font-size:12px}
+.bar>.rest>select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-right:20px;line-height:24px;background-repeat:no-repeat;background-position:right 6px center;background-size:9px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root:not([data-theme=light]) .bar>.rest>select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 button{display:inline-flex;align-items:center;gap:4px}
 .prof{position:relative;display:inline-flex}
-#profBtn{width:24px;padding:0;justify-content:center}
+#profBtn{width:26px;padding:0;justify-content:center}
+.ref{box-sizing:border-box;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
+.ref:hover{background:var(--btn2)}
+.ref-rot{display:inline-grid}
+.ref-rot .ref{grid-area:1/1;text-align:center;opacity:0;pointer-events:none;transition:opacity .8s ease}
+.ref-rot .ref.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.ref-rot .ref{transition:none}}
+.switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;gap:6px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch i{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:var(--btn2);border:1px solid var(--line);box-sizing:border-box}
+.switch i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .18s}
+.switch input:checked+i::after{transform:translateX(18px)}
+.switch input:focus-visible+i{outline:2px solid #58a6ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.switch i::after{transition:none}}
 #profPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 #profPop[hidden]{display:none}
 #profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -49,8 +67,11 @@ button{display:inline-flex;align-items:center;gap:4px}
   <b title="BINANCE USDⓈ-M BTCUSDT perpetual">BINANCE:BTCUSDT.P</b>
   <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></span></span>
   <span class="sp"></span>
+  <span class="rest">
+  <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
   <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
-  <button id="theme" type="button"></button>
+  <label class="switch"><span style="display:flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><input id="theme" type="checkbox" role="switch" aria-label="Light mode"><i></i><span style="display:flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span></label>
+  </span>
 </div>
 <div id="grid"></div>
 <script>
@@ -83,13 +104,13 @@ button{display:inline-flex;align-items:center;gap:4px}
   // 언어: 바꾸면 칸 전체를 그 언어로 다시 띄움
   var lg = document.getElementById('lang'); lg.value = LANG;
   lg.onchange = function(){ try { localStorage.setItem('btcLang', lg.value); } catch (e){} location.reload(); };
-  // 다크/라이트: 칸들은 저장소 변경을 듣고 따라 바뀜
+  // 다크/라이트: 1칸 화면과 같은 스위치(켜면 라이트). 칸들은 저장소 변경을 듣고 따라 바뀜
   var tb = document.getElementById('theme');
-  var MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-  var SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-  var showT = function(){ var dk = document.documentElement.dataset.theme === 'dark'; tb.innerHTML = dk ? SUN : MOON; tb.title = dk ? L('라이트 모드로', 'Light mode') : L('다크 모드로', 'Dark mode'); };
-  tb.onclick = function(){ var dk = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dk ? 'dark' : 'light'; try { localStorage.setItem('btcTheme', dk ? 'dark' : 'light'); } catch (e){} showT(); };
-  showT();
+  tb.checked = document.documentElement.dataset.theme !== 'dark';
+  tb.onchange = function(){ var th = tb.checked ? 'light' : 'dark'; document.documentElement.dataset.theme = th; try { localStorage.setItem('btcTheme', th); } catch (e){} };
+  // 레퍼럴 링크 5초마다 교체 (1칸 화면과 같음; 칸 안에서는 숨김)
+  var refs = [].slice.call(document.querySelectorAll('.ref-rot .ref')), ri = 0;
+  setInterval(function(){ refs[ri].classList.remove('on'); refs[ri].tabIndex = -1; ri = (ri + 1) % refs.length; refs[ri].classList.add('on'); refs[ri].tabIndex = 0; }, 5000);
 })();
 </script>
 </body>

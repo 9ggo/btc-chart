@@ -36,6 +36,8 @@
       P.getItem = function(key){ return g.call(this, k(key)); };
       P.setItem = function(key, v){ return st.call(this, k(key), v); };
       P.removeItem = function(key){ return rm.call(this, k(key)); };
+      /* 분할 칸 기본 화면 v2(2026-12-05, 사용자 요청): 2번째 칸부터는 EMA·지지저항·거래량·RSI만, 봉은 칸 순서대로 5분·15분·1시간·4시간 → 이미 쓰던 칸도 한 번만 새 기본값으로(작도는 그대로) */
+      try { if (+window.CELL.slice(3) > 1 && !localStorage.getItem('btcCellDef2')){ ['btcInd', 'btcPanes', 'btcView', 'btcIvCell', 'btcLiq', 'btcBook'].forEach(function(x){ localStorage.removeItem(x); }); localStorage.setItem('btcCellDef2', '1'); } } catch (e){}
     }
     var de = document.documentElement;
     if (window.CELL_FRAME) de.classList.add('cellf');
@@ -230,7 +232,6 @@ header label,header button,header select{font-weight:600}   /* 한국어·영어
 /* 청산 매물대 칩 + 퍼짐 선택: 붙여서 한 덩어리 (매물대를 끄면 퍼짐은 흐리게) */
 header .liqgrp{display:inline-flex;align-items:stretch}
 header .indgrp{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%;min-width:0}   /* 지표 버튼 + 지표 칩: 늘 붙어서 같은 줄 */
-html.cellf header .indgrp{flex:1 1 auto}
 header .indgrp #indBtn{flex:none;white-space:nowrap}
 header .indgrp .ovbar{flex:0 1 auto}
 #bucket{font-size:11px}
@@ -255,8 +256,7 @@ header .lft{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px 10
 header .right{flex:0 1 auto}
 header .indgrp{margin-left:auto} header #reset{margin-right:auto}   /* 기본: 남는 공간 가운데 */
 html.hc header .lft,html.hc header .right{flex:1 1 0} html.hc header .indgrp{margin-left:0} html.hc header #reset{margin-right:0}   /* 양쪽이 같은 폭으로 들어갈 만큼 넓으면(fitHeader가 판단) 정가운데 고정 */
-html.cellf header .lft{flex:0 1 auto}
-html.cellf header .lft>*:not(.ck){display:none!important}
+html.cellf header .lft>b{display:none!important}   /* 심볼은 맨 위 공통 바에 */
 header label[hidden]{display:none!important}
 /* 처음 불러올 때(언어 바꿔 새로고침 포함) 번역·칩 재배치 전의 상단바가 잠깐 보이지 않게: 스크립트가 다 돌면 html.ready */
 html:not(.ready) header>*{visibility:hidden}
@@ -284,16 +284,12 @@ header .mk{gap:.3em}   /* flex라 글자와 숫자 사이 공백이 사라져서
 header .mk b{font-size:inherit;margin-right:0}   /* header b(14px)를 물려받아 숫자만 커지던 것 */
 
 /* 분할 화면의 칸(iframe): 상단바는 봉·지표 버튼만, 설명란 숨김. 오른쪽 위 칸만 펀딩비·USDT·ETF 등 표시 (언어·테마는 맨 위 공통 바에) */
-html.cellf header{padding:3px 6px;gap:4px 6px;flex-wrap:nowrap}
-html.cellf header>*:not(.ck):not(.right){display:none!important}
-html.cellf header .ovbar{flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}   /* 지표 칩은 한 줄로 (넘치면 가로 스크롤) → 칸이 좁아도 상단바가 한 줄 */
-html.cellf header .ovbar::-webkit-scrollbar{display:none}
-html.cellf header .ovbar label{flex:none}
-html.cellf header .right{flex:none}
+/* 분할 칸 상단바는 1칸 화면과 같은 구성·크기(봉·기간 | 지표+칩+청산 매물대 | 리셋 | 펀딩비 등). 심볼·언어·테마·Join은 맨 위 공통 바에, 펀딩비·USDT·ETF·포지션 칩은 오른쪽 위 칸에만 */
 html.cellf #legendBtn{display:none}
 html.cellf header .right{display:none!important}
-html.cellf.cellchips header .right{display:flex!important;flex-wrap:nowrap}
-html.cellf header .right #lang,html.cellf header .right .switch{display:none}
+html.cellf.cellchips header .right{display:flex!important}
+html.cellf header .right{margin-left:auto}   /* 다음 줄로 내려가도 칩은 오른쪽 끝에 */
+html.cellf header .right .rest{display:none!important}
 html.cellf #foot{display:none}
 .prof{position:relative;display:inline-flex;align-items:center}
 #profBtn{width:26px;height:26px;padding:0;display:inline-grid;place-items:center}#profBtn svg{display:block}
@@ -469,7 +465,9 @@ const SUB_DEF = {
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
 // 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
-const REC = { ov:{ ema:true, sr:true }, panes:['vol', 'rsi', 'ls', 'wcvd'] };
+const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N > 1;   // 분할 화면의 몇 번째 칸인지 (2번째 칸부터는 가벼운 기본 화면)
+const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
+const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'wcvd'] };   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
 const IND = { on:{}, p:indDefP(), off:{} };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
@@ -3180,7 +3178,7 @@ $('n').addEventListener('change', e => { setN(+e.target.value); redraw(); });
 // (IV_MIN 등이 정의된 뒤에 복원해야 함: 예전엔 위쪽에서 복원하다 오류가 나 항상 5분봉·180개로 시작했음)
 // 봉 종류와 보던 기간(봉 개수)을 기억 → 새로고침해도 그대로 (분할 화면 칸은 칸마다 따로, 처음엔 칸 번호에 따라 5분·15분·1시간·4시간봉)
 try {
-  const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = window.CELL ? (['5m', '15m', '1h', '4h'][+window.CELL.slice(3) - 1] || '5m') : '5m';
+  const v = JSON.parse(localStorage.getItem('btcView') || 'null'), d = CELL_IV;
   const iv = v && IV_MIN[v.iv] ? v.iv : (window.CELL && localStorage.getItem('btcIvCell')) || d;
   ST.interval = IV_MIN[iv] ? iv : '5m'; $('interval').value = ST.interval;
   if (v && v.iv === ST.interval && v.dur > 0){ ST.dur = v.dur; ST.durUp = !!v.up; } else ST.dur = defDur(ST.interval);   // 기억한 기간이 없으면 그 봉의 기본 기간
@@ -3189,11 +3187,11 @@ setN(ST.dur / IV_MIN[ST.interval], true);
 $('durLbl').textContent = durTxt();   // 데이터가 오기 전에도 '기간'에 값
 function fitHeader(){   // 왼쪽·오른쪽 묶음 중 넓은 쪽 × 2 + 가운데 묶음이 상단바에 한 줄로 들어가면 정가운데 고정(html.hc)
   const de = document.documentElement, hd = document.querySelector('header'); de.classList.remove('hc');
-  const need = el => { let w = 0, n = 0; for (const c of el.children){ if (c.offsetParent === null && getComputedStyle(c).display === 'none') continue; w += c.getBoundingClientRect().width; n++; } return w + Math.max(0, n - 1) * 6; };
-  const rest = hd.querySelector('.right .rest'), right = need(hd.querySelector('.right')) - (rest ? rest.getBoundingClientRect().width : 0) + (rest ? Math.max(rest.scrollWidth, parseFloat(getComputedStyle(hd).getPropertyValue('--obw')) || 0) : 0);
+  const need = el => { if (el.offsetParent === null) return 0; let w = 0, n = 0;   /* 분할 칸에서 숨긴 묶음은 0 */ for (const c of el.children){ if (c.offsetParent === null && getComputedStyle(c).display === 'none') continue; w += c.getBoundingClientRect().width; n++; } return w + Math.max(0, n - 1) * 6; };
+  const rest0 = hd.querySelector('.right .rest'), rest = rest0 && rest0.offsetParent !== null ? rest0 : null, right = need(hd.querySelector('.right')) - (rest ? rest.getBoundingClientRect().width : 0) + (rest ? Math.max(rest.scrollWidth, parseFloat(getComputedStyle(hd).getPropertyValue('--obw')) || 0) : 0);
   const left = need(hd.querySelector('.lft')), mid = hd.querySelector('.indgrp').getBoundingClientRect().width + $('reset').getBoundingClientRect().width + 6;
   const cs = getComputedStyle(hd), inner = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  de.classList.toggle('hc', Math.max(left, right) * 2 + mid + 20 + 4 <= inner);
+  de.classList.toggle('hc', !(window.CELL_FRAME && !window.CELL_CHIPS) && Math.max(left, right) * 2 + mid + 20 + 4 <= inner);
 }
 { // 상단바 오른쪽 칸(--obw = 호가창 위 폭)을 차트 그리기 전에도 같은 식으로 미리 계산 → ETF 칩이 Join에 붙어 있다가 떨어지는 것 방지 (render에서도 같은 값으로 갱신)
   const hd = document.querySelector('header'), W0 = $('wrap').clientWidth || innerWidth, pw = ST.book ? Math.round(Math.min(320, Math.max(150, W0 * 0.36))) : 82;
@@ -3613,7 +3611,7 @@ function applyLook(){
 ST.spread = 0;   /* 퍼짐 기능은 없앰(사용자 요청): 추정 청산은 그 가격 칸에만 */
 ST.spot = false;   // 현물 호가 매물대는 없앰 (현물은 최우선 호가만 받아 CB 프리미엄에 씀)
 const chipOn = el => el.parentNode.classList.toggle('on', el.checked);
-ST.liq = store.get('btcLiq') !== '0'; $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
+ST.liq = CELL_SUB ? store.get('btcLiq') === '1' : store.get('btcLiq') !== '0';   /* 분할 2번째 칸부터는 기본 꺼짐 */ $('liqOn').checked = ST.liq; chipOn($('liqOn'));   // 청산 매물대 (기본 켜짐, 상단바)
 const syncSpread = () => {};   // 매물대가 꺼져 있으면 퍼짐 꺾쇠를 눌러도 목록이 안 뜸
 syncSpread();
 $('liqOn').addEventListener('change', e => { ST.liq = e.target.checked; chipOn(e.target); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0'); if (!dlg.hidden) buildMenu(); redraw(); });
@@ -3980,10 +3978,10 @@ $('reset').addEventListener('click', () => {
   ST.tri = false; store.set('btcTri2', '0');
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
-  ST.liq = true; $('liqOn').checked = true; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', '1');
+  ST.liq = !CELL_SUB; $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0');
   ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoCenter = false;
-  ST.dur = defDur('5m'); ST.durUp = false; $('interval').value = '5m';
-  if (ST.interval !== '5m') changeInterval('5m'); else setN(defN('5m'));
+  ST.dur = defDur(CELL_IV); ST.durUp = false; $('interval').value = CELL_IV;   /* 분할 칸은 칸 순서의 기본 봉 */
+  if (ST.interval !== CELL_IV) changeInterval(CELL_IV); else setN(defN(CELL_IV));
   depthCache = null;
   redraw();
 });

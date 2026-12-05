@@ -142,7 +142,9 @@
 - 설정은 `localStorage`에 `btc…` 키로 저장하고 항상 try/catch로 감쌈
 - 분할 칸은 `btc…` 키 앞에 `p2c3:` 같은 칸 이름을 자동으로 붙여 칸마다 따로 저장함. **모든 칸이 같이 써야 하는 새 키는 맨 위 script의 `G = { btcLang, btcTheme, btcProfiles, btcWhale, btcWhaleApi, btcForces, btcAlerts, btcAlertVol, btcJournal }`에 추가할 것**
 - 분할 칸끼리 크로스헤어는 같은 시각·가격으로 동기화(BroadcastChannel `btcxh-pN`). 칸 크기 조절은 넣지 않기로 함
-- 칸이 처음 열릴 때 봉은 5분·15분·1시간·4시간 순서
+- 칸 기본 봉은 칸 순서대로 5분·15분·1시간·4시간(2·3칸이면 앞에서부터, `CELL_IV`). 처음 열 때와 칸의 리셋 버튼에 적용
+- 2번째 칸부터(`CELL_SUB`) 기본 지표는 EMA·지지저항 + 아래 거래량·RSI만(`REC.panes`), 청산 매물대도 기본 꺼짐. 첫 칸은 1칸 화면과 같은 기본값. 이미 쓰던 칸은 `btcCellDef2` 표시로 한 번만 새 기본값으로 바꿈(작도는 유지)
+- 분할 칸 상단바는 1칸 화면과 같은 구성·크기(줄바꿈 허용, 리셋 버튼 보임). 심볼·언어·테마 스위치·Join은 multi.html 맨 위 공통 바에(1칸 상단바와 같은 26px·스위치·꺾쇠 선택칸), 펀딩비~포지션 칩은 오른쪽 위 칸에만
 
 **계정·동기화**
 - Supabase + Google 로그인(선택 기능). 로그인 안 하면 지금처럼 그 기기에만 저장
