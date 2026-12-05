@@ -52,7 +52,17 @@ button{display:inline-flex;align-items:center;gap:4px}
 #profPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
 #profPop[hidden]{display:none}
 #profPop label{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#grid{flex:1;min-height:0;display:grid;gap:3px;background:var(--line)}
+#grid{flex:1;min-height:0;display:grid;gap:3px;background:var(--line);position:relative}
+/* 칸 비율 조절 손잡이: 칸 사이 3px 틈 위에 보이지 않는 10px 막대 (끌면 비율, 더블클릭하면 비율만 기본값) */
+.sh{position:absolute;z-index:5;touch-action:none}
+.sh.v{width:10px;margin-left:-5px;cursor:col-resize}
+.sh.h{height:10px;margin-top:-5px;cursor:row-resize}
+.sh::after{content:'';position:absolute;inset:0;margin:auto;background:var(--dim);opacity:0;transition:opacity .15s;border-radius:2px}
+.sh.v::after{width:3px}.sh.h::after{height:3px}
+.sh:hover::after,.sh.on::after{opacity:.6}
+body.dragging #grid iframe{pointer-events:none}   /* 끄는 동안 칸(iframe)이 포인터를 가져가지 않게 */
+body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,body.dragging.h *{cursor:row-resize!important}
+#ratioReset{font-size:12px}#ratioReset[hidden]{display:none}
 #grid iframe{border:0;width:100%;height:100%;display:block;background:var(--bg);min-width:0;min-height:0}
 #grid[data-l="2h"]{grid-template-columns:1fr 1fr}
 #grid[data-l="2v"]{grid-template-rows:1fr 1fr}
@@ -66,6 +76,7 @@ button{display:inline-flex;align-items:center;gap:4px}
 <div class="bar">
   <b title="BINANCE USDⓈ-M BTCUSDT perpetual">BINANCE:BTCUSDT.P</b>
   <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></span></span>
+  <button id="ratioReset" type="button" hidden></button>
   <span class="sp"></span>
   <span class="rest">
   <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
@@ -101,6 +112,52 @@ button{display:inline-flex;align-items:center;gap:4px}
     f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '') + '&r=' + Math.floor(Date.now() / 60000);   // r: 업데이트 직후에도 캐시된 옛 화면이 뜨지 않게
     f.title = L('차트 ', 'Chart ') + i; g.appendChild(f);
   }
+  // ---------- 칸 비율 조절: 칸 사이를 끌어서 가로·세로 비율을 바꿈. 프로필마다 분할 방식별로 기억(PR.ratio[프로필] = { l:분할, c:[열 비율], r:[행 비율] }) ----------
+  var DIM = { '2h':[2, 1], '2v':[1, 2], '3':[2, 2], '3h':[3, 1], '4':[2, 2] }[LAY] || [1, 1];
+  var eq = function(n){ var a = []; for (var j = 0; j < n; j++) a.push(1 / n); return a; };
+  PR.ratio = PR.ratio && typeof PR.ratio === 'object' ? PR.ratio : {};
+  var RT = PR.ratio[PR.cur], ok = function(a, n){ return Array.isArray(a) && a.length === n && a.every(function(v){ return v > 0.05; }); };
+  var C = RT && RT.l === LAY && ok(RT.c, DIM[0]) ? RT.c.slice() : eq(DIM[0]), Rw = RT && RT.l === LAY && ok(RT.r, DIM[1]) ? RT.r.slice() : eq(DIM[1]);
+  var rb = document.getElementById('ratioReset');
+  rb.textContent = L('비율 초기화', 'Reset sizes'); rb.title = L('칸 크기 비율만 기본값으로 (봉·지표 설정은 그대로)', 'Reset pane sizes only (intervals and indicators are kept)');
+  var isDef = function(){ var d = function(a){ return a.every(function(v){ return Math.abs(v - 1 / a.length) < 0.002; }); }; return d(C) && d(Rw); };
+  var GAP = 3, hs = [];
+  var lay = function(){
+    g.style.gridTemplateColumns = DIM[0] > 1 ? C.map(function(v){ return v + 'fr'; }).join(' ') : '';
+    g.style.gridTemplateRows = DIM[1] > 1 ? Rw.map(function(v){ return v + 'fr'; }).join(' ') : '';
+    var W = g.clientWidth, H = g.clientHeight, x0 = 0;
+    hs.forEach(function(h){
+      if (h.ax === 'c'){ var cw = W - GAP * (DIM[0] - 1), x = 0; for (var j = 0; j <= h.i; j++) x += C[j] * cw; x += GAP * h.i + GAP / 2; h.el.style.left = x + 'px'; h.el.style.top = '0'; h.el.style.height = H + 'px'; }
+      else { var chh = H - GAP * (DIM[1] - 1), y = 0; for (var k = 0; k <= h.i; k++) y += Rw[k] * chh; y += GAP * h.i + GAP / 2;
+        x0 = LAY === '3' ? C[0] * (W - GAP) + GAP : 0;   /* 3칸(왼쪽 크게)은 오른쪽 두 칸 사이에만 */
+        h.el.style.top = y + 'px'; h.el.style.left = x0 + 'px'; h.el.style.width = (W - x0) + 'px'; }
+    });
+    rb.hidden = isDef();
+  };
+  var saveR = function(){ PR.ratio[PR.cur] = { l:LAY, c:C, r:Rw }; if (isDef()) delete PR.ratio[PR.cur]; save(); };
+  var mk = function(ax, i){
+    var el = document.createElement('div'); el.className = 'sh ' + (ax === 'c' ? 'v' : 'h'); g.appendChild(el);
+    el.title = L('끌어서 칸 크기 조절 · 더블클릭하면 비율 초기화', 'Drag to resize · double-click to reset sizes');
+    var h = { ax:ax, i:i, el:el }; hs.push(h);
+    el.addEventListener('pointerdown', function(e){
+      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); document.body.classList.add('dragging', ax === 'c' ? 'v' : 'h');
+      var A = ax === 'c' ? C : Rw, r = g.getBoundingClientRect(), tot = (ax === 'c' ? r.width - GAP * (DIM[0] - 1) : r.height - GAP * (DIM[1] - 1));
+      var before = 0; for (var j = 0; j < i; j++) before += A[j]; var pair = A[i] + A[i + 1];
+      var mv = function(ev){
+        var pos = ((ax === 'c' ? ev.clientX - r.left : ev.clientY - r.top) - GAP * i - GAP / 2) / tot - before;
+        var mn = Math.min(0.15, pair / 2);   /* 칸 하나가 15%보다 작아지지 않게 */
+        A[i] = Math.max(mn, Math.min(pair - mn, pos)); A[i + 1] = pair - A[i]; lay();
+      };
+      var up = function(){ el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('on'); document.body.classList.remove('dragging', 'v', 'h'); saveR(); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+    el.addEventListener('dblclick', function(){ resetR(); });
+  };
+  var resetR = function(){ C = eq(DIM[0]); Rw = eq(DIM[1]); saveR(); lay(); };
+  rb.onclick = resetR;
+  for (var ci = 0; ci < DIM[0] - 1; ci++) mk('c', ci);
+  for (var ri = 0; ri < DIM[1] - 1; ri++) mk('r', ri);
+  lay(); addEventListener('resize', lay);
   // 언어: 바꾸면 칸 전체를 그 언어로 다시 띄움
   var lg = document.getElementById('lang'); lg.value = LANG;
   lg.onchange = function(){ try { localStorage.setItem('btcLang', lg.value); } catch (e){} location.reload(); };
