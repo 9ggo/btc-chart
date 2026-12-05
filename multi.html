@@ -29,11 +29,12 @@ body{display:flex;flex-direction:column}
 .bar b{font-size:14px;margin-right:4px}
 .bar .sp{flex:1}
 .bar .rest{display:inline-flex;gap:6px;align-items:center}
-select,button{box-sizing:border-box;height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:13px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
+#chipHost{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}#chipHost:empty{display:none}   /* 오른쪽 위 칸이 옮겨 오는 일정·펀딩비·USDT·ETF·포지션 칩 (Join 왼쪽) */
+.bar select,.bar button{box-sizing:border-box;height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:600;font-size:13px;line-height:1;font-family:inherit;letter-spacing:inherit;cursor:pointer}
 #profPop select{height:24px;font-size:12px}
 .bar>.rest>select{-webkit-appearance:none;appearance:none;padding-left:7px;padding-right:20px;line-height:24px;background-repeat:no-repeat;background-position:right 6px center;background-size:9px 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 :root:not([data-theme=light]) .bar>.rest>select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-button{display:inline-flex;align-items:center;gap:4px}
+.bar button{display:inline-flex;align-items:center;gap:4px}
 .prof{position:relative;display:inline-flex}
 #profBtn{width:26px;padding:0;justify-content:center}
 .ref{box-sizing:border-box;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--btn)}
@@ -78,6 +79,7 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
   <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></span></span>
   <button id="ratioReset" type="button" hidden></button>
   <span class="sp"></span>
+  <span id="chipHost"></span>
   <span class="rest">
   <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
   <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
@@ -111,6 +113,8 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
     var f = document.createElement('iframe');
     f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '') + '&r=' + Math.floor(Date.now() / 60000);   // r: 업데이트 직후에도 캐시된 옛 화면이 뜨지 않게
     f.title = L('차트 ', 'Chart ') + i; g.appendChild(f);
+    // 칸 안을 눌러도 맨 위 바에 뜬 칩 팝업(포지션 계산기 등)이 닫히게: 칸 문서의 실제 누름을 이 문서로 전달
+    f.addEventListener('load', function(){ var fr = this; try { fr.contentDocument.addEventListener('pointerdown', function(e){ if (e.isTrusted) document.dispatchEvent(new CustomEvent('pointerdown', { bubbles:true, detail:'cell' })); }, true); } catch (e){} });
   }
   // ---------- 칸 비율 조절: 칸 사이를 끌어서 가로·세로 비율을 바꿈. 프로필마다 분할 방식별로 기억(PR.ratio[프로필] = { l:분할, c:[열 비율], r:[행 비율] }) ----------
   var DIM = { '2h':[2, 1], '2v':[1, 2], '3':[2, 2], '3h':[3, 1], '4':[2, 2] }[LAY] || [1, 1];

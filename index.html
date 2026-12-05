@@ -42,6 +42,7 @@
     var de = document.documentElement;
     if (window.CELL_FRAME) de.classList.add('cellf');
     if (window.CELL_CHIPS) de.classList.add('cellchips');
+    if (window.CELL_FRAME && +window.CELL.slice(3) > 1) de.classList.add('cellsub');   /* 2번째 칸부터: 켜진 지표 칩만 보임 */
   }
 })();
 </script>
@@ -290,6 +291,7 @@ html.cellf header .right{display:none!important}
 html.cellf.cellchips header .right{display:flex!important}
 html.cellf header .right{margin-left:auto}   /* 다음 줄로 내려가도 칩은 오른쪽 끝에 */
 html.cellf header .right .rest{display:none!important}
+html.cellsub .ovbar label:not(.on):not(.part),html.cellsub .ovbar .liqgrp:not(:has(label.on)){display:none}   /* 부 화면(2번째 칸부터)은 켠 지표 칩만 — 나머지는 '지표' 메뉴에서 */
 html.cellf #foot{display:none}
 .prof{position:relative;display:inline-flex;align-items:center}
 #profBtn{width:26px;height:26px;padding:0;display:inline-grid;place-items:center}#profBtn svg{display:block}
@@ -415,7 +417,7 @@ const TT = (strs, ...v) => {
 const SYM = 'BTCUSDT', sym = 'btcusdt';
 const FAPI = 'https://fapi.binance.com';
 const SAPI = 'https://api.binance.com';
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id) || (window.CHIP_DOC && /^mk/.test(id) ? window.CHIP_DOC.getElementById(id) : null);   /* 분할 화면: 오른쪽 칩(mk…)은 맨 위 공통 바로 옮겨 감 */
 const cv = $('cv'), ctx = cv.getContext('2d');   /* desynchronized(저지연) 옵션은 쓰지 말 것: Brave(크로미움)에서 특정 배율에 프레임이 70~90ms로 끊겼음, 파이어폭스는 옵션을 무시해서 멀쩡했음 */
 // 가격 숫자는 자릿수마다 같은 폭으로 (글꼴 숫자 폭이 제각각이라 라벨끼리 자간이 달라 보이던 것) — CSS의 tabular-nums 대신
 const tabW = t => { const dw = ctx.measureText('0').width; let w = 0; for (const c of t) w += c >= '0' && c <= '9' ? dw : ctx.measureText(c).width; return w; };
@@ -3058,9 +3060,9 @@ function showPop(id){
   if (popEl){ popEl.remove(); popEl = null; popFor = ''; }
   const html = id && POP[id](); if (!html) return;
   popEl = document.createElement('div'); popEl.id = 'etfPop'; popEl.innerHTML = html; popFor = id;
-  document.body.appendChild(popEl);
+  (window.CHIP_DOC || document).body.appendChild(popEl);
   const b = $(id).getBoundingClientRect(), w = popEl.offsetWidth;
-  popEl.style.top = (b.bottom + 6) + 'px'; popEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
+  popEl.style.top = (b.bottom + 6) + 'px'; popEl.style.left = Math.max(6, Math.min((window.CHIP_WIN || window).innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
 }
 for (const id of ['mkEtf', 'mkUsdt', 'mkEcon']){
   $(id).removeAttribute('title');   // 마우스를 올리면 목록 상자가 바로 뜨므로, 브라우저 설명 풍선은 빼서 상자를 가리지 않게
@@ -3792,7 +3794,8 @@ ST.econ = store.get('btcEcon') !== '0'; drawEcon();     // 주요 경제 일정 
 ST.usdt = store.get('btcUsdt') !== '0';     // 상단바 테더 원화 가격 (기본 켜짐)
 ST.etf = store.get('btcEtf') !== '0';       // 상단바 ETF 순유입 (기본 켜짐)
 ST.calc = store.get('btcCalcChip') !== '0';  // 상단바 포지션 계산기 칩 (기본 켜짐)
-const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); c.toggle('noCalc', !ST.calc); if (c.contains('ready')) fitHeader(); };
+const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); c.toggle('noCalc', !ST.calc);
+  if (window.CHIP_DOC){ const h = window.CHIP_DOC.documentElement.classList; h.toggle('noUsdt', !ST.usdt); h.toggle('noEtf', !ST.etf); h.toggle('noCalc', !ST.calc); } if (c.contains('ready')) fitHeader(); };
 drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
@@ -4065,7 +4068,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       `<label>${LL('진입가', 'Entry')}<span class="cin"><input id="cEntry" type="number" min="0" step="1" value="${C.entry}"><button type="button" class="cnow">${LL('현재가', 'Last')}</button></span></label>` +
       `<label><span id="cLevK"></span><input id="cLev" type="number" min="1" max="125" step="1" value="${lev()}"></label>` +
       `<div class="cres"></div>`;
-    document.body.appendChild(pop);
+    (window.CHIP_DOC || document).body.appendChild(pop);
     pop.querySelectorAll('input[type=number]').forEach(addSpin);
     const segSync = () => { pop.querySelectorAll('.cseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', C[s.dataset.k] === b.dataset.v)));
       pop.querySelector('#cLevK').textContent = C.side === 'S' ? LL('숏 레버리지', 'Short leverage') : LL('롱 레버리지', 'Long leverage'); const li = pop.querySelector('#cLev'); if (document.activeElement !== li) li.value = lev(); };
@@ -4095,7 +4098,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   function place(){
     if (!pop) return;
     const b = chip.getBoundingClientRect(), w = pop.offsetWidth;
-    pop.style.top = (b.bottom + 6) + 'px'; pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.right - w)) + 'px';
+    pop.style.top = (b.bottom + 6) + 'px'; pop.style.left = Math.max(6, Math.min((window.CHIP_WIN || window).innerWidth - w - 6, b.right - w)) + 'px';
   }
   function close(){ if (!pop) return; clearInterval(tick); pop.remove(); pop = null; chip.classList.remove('open'); }
   chip.addEventListener('click', e => { e.stopPropagation(); if (pop) close(); else { chip.classList.add('open'); build(); } });
@@ -4103,6 +4106,29 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target)) close(); });
   addEventListener('resize', place);
   chip.querySelector('span').textContent = LL('포지션', 'Size');
+}
+// ---------- 분할 화면: 오른쪽 위 칸의 칩(일정·펀딩비·USDT·ETF·포지션)을 맨 위 공통 바(multi.html #chipHost, Join 왼쪽)로 옮김 ----------
+// 같은 사이트라 칸(iframe)의 요소를 부모 문서로 옮겨도 이벤트·갱신 코드가 그대로 돎. 팝업도 부모 문서에 띄우고, 부모에서 누른 클릭은 칸 문서로 전달해 팝업이 닫히게. CSS는 해당 규칙만 복사
+if (window.CELL_FRAME && window.CELL_CHIPS){
+  try {
+    const PD = window.parent.document, host = PD.getElementById('chipHost');
+    if (host){
+      window.CHIP_DOC = PD; window.CHIP_WIN = window.parent;
+      host.innerHTML = '';
+      for (const id of ['mkEcon', 'mkFund', 'mkUsdt', 'mkEtf', 'mkCalc']){ const el = document.getElementById(id); if (el) host.appendChild(el); }
+      let css = '';
+      for (const sh of document.styleSheets){ let rules; try { rules = sh.cssRules; } catch (e){ continue; }
+        for (const r of rules){ const sel = r.selectorText; if (!sel) continue; const n = sel.replace(/["'\s]/g, ''), body = r.cssText.slice(r.cssText.indexOf('{'));
+          const scope = () => sel.split(',').map(x => '#calcPop ' + x.trim()).join(',') + body + '\n';   /* 계산기 안에서만 쓰는 일반 규칙: #calcPop 아래로 (부모 문서의 다른 버튼에 안 번지게, 칸 안과 같은 우선순위) */
+          if (/(^|,)\.num\b/.test(n) || /^(select,input\[type=number\]|input\[type=number\]|button|button:active|input\[type=number\]::-webkit-(inner|outer)-spin-button.*)$/.test(n)) css += scope();
+          else if (/#(mkEcon|mkFund|mkUsdt|mkEtf|mkCalc|etfPop|calcPop)\b|\.mk\b|noUsdt|noEtf|noCalc/.test(sel)) css += r.cssText.replace(/\bheader\b/g, '#chipHost') + '\n'; } }
+      let st = PD.getElementById('chipCss'); if (!st){ st = PD.createElement('style'); st.id = 'chipCss'; PD.head.appendChild(st); } st.textContent = css;
+      const fw = type => PD.addEventListener(type, ev => { if (!ev.isTrusted && ev.type !== 'pointerdown') return; try { document.dispatchEvent(new Event(type, { bubbles:true })); } catch (e){} });
+      fw('pointerdown'); fw('click');
+      window.CELL_CHIPS = false; document.documentElement.classList.remove('cellchips');   // 이 칸 상단바는 다른 칸과 같게
+      drawMk();
+    }
+  } catch (e){}
 }
 // ---------- 화면 구성 프로필 선택 (상단바 맨 왼쪽): 화면 1(기본)~5, 각각 분할 방식과 칸별 설정을 따로 기억 ----------
 {
