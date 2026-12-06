@@ -473,7 +473,8 @@ const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N 
 const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
 const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'scvd'] };   /* 고래 CVD는 크기별 CVD로 대체(사용자 요청) */   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
-const IND = { on:{}, p:indDefP(), off:{} };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
+const REC_OFF = () => ({ scvd:[true, true, true, false, true, true] });   /* 크기별 CVD 기본: $100K–1M만 켬(사용자 요청) */
+const IND = { on:{}, p:indDefP(), off:REC_OFF() };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
 let panes = PANE_DEF();
 const savePanes = () => { try { localStorage.setItem('btcPanes', JSON.stringify(panes)); } catch (e){} };
@@ -481,7 +482,7 @@ const saveInd = () => { try { localStorage.setItem('btcInd', JSON.stringify(IND)
 function setRecommended(unfold){   /* unfold: 상단바 리셋 — 아래 패널을 모두 펼침(사용자 요청) */
   // 아래 패널의 접힘 상태는 유지: 원래 있던 패널은 그대로, 새로 생기는 패널은 기존 패널이 모두 접혀 있었으면 접힌 채로
   const was = new Map(panes.map(p => [p.id, p.open])), allShut = panes.length > 0 && panes.every(p => !p.open);
-  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = {}; panes = PANE_DEF().map(p => ({ ...p, open:unfold || (was.has(p.id) ? was.get(p.id) : !allShut) })); ST.book = false;
+  IND.on = { ...REC.ov }; IND.p = indDefP(); IND.off = REC_OFF(); panes = PANE_DEF().map(p => ({ ...p, open:unfold || (was.has(p.id) ? was.get(p.id) : !allShut) })); ST.book = false;
   saveInd(); savePanes(); try { localStorage.setItem('btcBook', '0'); } catch (e){}
 }
 const prmDef = k => (OV_DEF[k] || SUB_DEF[k]).prm;
