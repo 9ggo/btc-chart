@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API",
- "updated": "2026-12-06T01:56Z",
+ "updated": "2026-12-06T07:54Z",
  "events": [
   {
    "t": 1781719200000,
@@ -48,13 +48,53 @@
   },
   {
    "t": 1796842800000,
+   "title": "FOMC Economic Projections",
+   "src": "ff"
+  },
+  {
+   "t": 1796842800000,
+   "title": "FOMC Statement",
+   "src": "ff"
+  },
+  {
+   "t": 1796842800000,
    "title": "Federal Funds Rate",
-   "src": "fed"
+   "src": "ff",
+   "fc": "4.25%",
+   "prev": "4.00%"
+  },
+  {
+   "t": 1796844600000,
+   "title": "FOMC Press Conference",
+   "src": "ff"
   },
   {
    "t": 1796909400000,
    "title": "CPI m/m",
-   "src": "bls"
+   "src": "ff",
+   "fc": "-0.1%",
+   "prev": "0.4%"
+  },
+  {
+   "t": 1796909400000,
+   "title": "CPI y/y",
+   "src": "ff",
+   "fc": "3.7%",
+   "prev": "3.7%"
+  },
+  {
+   "t": 1796909400000,
+   "title": "Core CPI m/m",
+   "src": "ff",
+   "fc": "0.2%",
+   "prev": "0.3%"
+  },
+  {
+   "t": 1796909400000,
+   "title": "Core CPI y/y",
+   "src": "ff",
+   "fc": "2.9%",
+   "prev": "2.6%"
   },
   {
    "t": 1799415000000,
