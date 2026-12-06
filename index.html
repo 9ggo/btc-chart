@@ -463,14 +463,13 @@ const SUB_DEF = {
   cvd:  { full:'CVD', desc:tr('시장가 매수 − 시장가 매도 누적 (선물·현물)'), h:62 },
   oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:32 },
   ls:   { full:tr('롱/숏 비율'), nm:tr('롱/숏'), desc:tr('바이낸스 공식 수치. 주황=상위 20% 계좌의 롱 포지션 ÷ 숏 포지션, 파랑=전체 계좌 중 롱 계좌 ÷ 숏 계좌. 1보다 크면 롱 우위'), h:62 },
-  wcvd: { full:tr('고래 CVD'), desc:tr('체결 하나가 기준 금액 이상인 큰 시장가 매수 − 매도 누적. 파랑은 선물(바이낸스·OKX·바이비트), 분홍은 현물(코인베이스). 사이트를 열어 둔 동안 늘 모음(패널을 꺼도, 최근 3일 기억)'), prm:[[tr('기준 금액(천$)'), 100, 50, 5000, 50]], h:62 },
   scvd: { full:LANG === 'en' ? 'CVD by size' : '크기별 CVD', desc:LANG === 'en' ? 'Market buy − sell, cumulated separately by trade size ($100–1K … $1M+, plus all trades). Each line is scaled to 0–1 within the visible range, so compare shapes, not amounts. Tap a size in the panel title to hide or show that line; the last chip switches futures (Binance·OKX·Bybit) / spot (Coinbase). Collected while the site is open (last 3 days)' : '체결 금액 구간별(100~1K … 1M+ 달러, 그리고 전체) 시장가 매수 − 매도 누적. 선마다 보이는 구간 안에서 0~1로 맞춰 금액이 아니라 모양을 비교해요. 패널 제목줄의 구간을 누르면 그 선을 끄고 켜고, 맨 끝 칩으로 선물(바이낸스·OKX·바이비트)/현물(코인베이스)을 바꿔요. 사이트를 열어 둔 동안 모음(최근 3일)', h:90 },
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
 // 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
 const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N > 1;   // 분할 화면의 몇 번째 칸인지 (2번째 칸부터는 가벼운 기본 화면)
 const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
-const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'wcvd'] };   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
+const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'scvd'] };   /* 고래 CVD는 크기별 CVD로 대체(사용자 요청) */   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
 const IND = { on:{}, p:indDefP(), off:{} };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
@@ -493,6 +492,7 @@ try {
     for (const k in IND.p){ const a = si.p && si.p[k]; if (Array.isArray(a)) IND.p[k] = IND.p[k].map((v, j) => a[j] == null ? v : clampPrm(k, j, +a[j])); }
     if (IND.p.sr && IND.p.sr.join() === '300,5,3') IND.p.sr = [450, 5, 2];   // 예전 기본값을 그대로 쓰던 경우만 새 기본값으로
     const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
+    if (Array.isArray(sv)){ for (const p of sv) if (p && p.id === 'wcvd') p.id = 'scvd'; }   /* 없앤 고래 CVD 패널은 크기별 CVD로 바꿔 줌 */
     if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
                                      .map(p => ({ id:p.id, open:!!p.open, h:Math.max(45, Math.min(400, +p.h || SUB_DEF[p.id].h)) }));
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
@@ -500,7 +500,7 @@ try {
 try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
 try { ST.book = localStorage.getItem('btcBook') === '1'; } catch (e){ ST.book = false; }   // 오른쪽 호가창 (기본 꺼짐, 지표 메뉴 '화면'에서 켬)
 const indP = k => IND.p[k] || [];
-const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm && id !== 'wcvd' ? ' ' + p.join(' ') : ''); };   /* 고래 CVD는 기준 금액 숫자(100 = $100K)를 이름에 붙이지 않음 */
+const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };   /* 고래 CVD는 기준 금액 숫자(100 = $100K)를 이름에 붙이지 않음 */
 // 메인 차트 지표가 안정된 값을 내려면 보이는 구간 앞쪽에 필요한 봉 수 (과거 캔들을 그만큼 더 받아 둠)
 const indWarm = () => Math.min(3000, Math.max(500,
   IND.on.ema ? Math.max(0, ...indP('ema')) * 5 : 0, IND.on.sma ? Math.max(0, ...indP('sma')) : 0,
@@ -673,10 +673,8 @@ setInterval(() => { const want = histFrom(), pm = PER_MS[OI_PERIOD[ST.interval] 
   if (panes.some(p => p.id === 'oi') && histCov.oi.from > want + pm * 2 && !histCov.oi.busy) loadOI(ST.interval);
   if (panes.some(p => p.id === 'ls') && histCov.ls.from > want + pm * 2 && !histCov.ls.busy) loadLS(ST.interval); }, 3000);
 // 고래 CVD: 실시간 체결(aggTrade) 중 큰 것만 1분 단위로 모음. 기준 금액을 바꿔도 바로 다시 그릴 수 있게 단계별로 따로 쌓음
-const WH_T = [50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6];
-const whale = { m:new Map(), ws:null, open:false };   // m: 분 시각 → [선물 매수…, 선물 매도…, 현물 매수…, 현물 매도…] 단계별 (기록된 분 = 연결돼 있던 분). 예전 형식(선물·현물 합친 14칸)은 그대로 두고 선물로만 셈
-try { const a = JSON.parse(localStorage.getItem('btcWhale') || '[]'), lim = Date.now() - 3 * 864e5; for (const [t, ...v] of a) if (t >= lim && (v.length === WH_T.length * 2 || v.length === WH_T.length * 4)) whale.m.set(t, v); } catch (e){}
-const whaleMin = t => { const k = Math.floor(t / 60000) * 60000; let v = whale.m.get(k); if (!v || v.length < WH_T.length * 4){ v = v ? v.concat(new Array(WH_T.length * 2).fill(0)) : new Array(WH_T.length * 4).fill(0); whale.m.set(k, v); } return v; };
+const whale = { ws:null, open:false };   /* 체결 웹소켓 (크기별 CVD용). 예전 고래 CVD 기록(btcWhale)은 없앰 */
+try { localStorage.removeItem('btcWhale'); } catch (e){}   // m: 분 시각 → [선물 매수…, 선물 매도…, 현물 매수…, 현물 매도…] 단계별 (기록된 분 = 연결돼 있던 분). 예전 형식(선물·현물 합친 14칸)은 그대로 두고 선물로만 셈
 // 크기별 CVD: 분 시각 → [선물 매수×6, 선물 매도×6, 현물 매수×6, 현물 매도×6]. 칸 = 체결 하나의 금액 구간 $100~1K·1K~10K·10K~100K·100K~1M·1M+ (누적 아님) + 마지막 칸 전체
 const SZ_E = [100, 1e3, 1e4, 1e5, 1e6], SZN = SZ_E.length + 1;
 const SZ_L = [['$100–1K', '100', '#f59f00'], ['$1K–10K', '1K', '#2fb344'], ['$10K–100K', '10K', '#c0392b'], ['$100K–1M', '100K', '#1f77d0'], ['$1M+', '1M+', '#8d6e63'], [LANG === 'en' ? 'All' : '전체', LANG === 'en' ? 'All' : '전체', '#7e57c2']];   // [이름, 좁을 때 이름, 색]
@@ -687,7 +685,7 @@ const szMin = t => { const k = Math.floor(t / 60000) * 60000; let v = sz.m.get(k
 // 체결 하나 반영: t(ms), 금액($), 시장가 매수면 buy=true
 const whaleAdd = (t, n, buy, spot) => { if (!(n > 0) || !(t > 0)) return;
   { const w = szMin(t), so = (spot ? SZN * 2 : 0) + (buy ? 0 : SZN); let b = -1; for (let i = 0; i < SZ_E.length && n >= SZ_E[i]; i++) b = i; if (b >= 0) w[so + b] += n; w[so + SZN - 1] += n; }   /* 크기별 칸(100달러 미만은 '전체'에만) */
-  if (n < WH_T[0]) return; const v = whaleMin(t), off = (spot ? WH_T.length * 2 : 0) + (buy ? 0 : WH_T.length); for (let i = 0; i < WH_T.length && n >= WH_T[i]; i++) v[off + i] += n; };
+};
 // 4곳 합산: 바이낸스 선물(aggTrade) · OKX 무기한 · 바이비트 무기한 · 코인베이스 현물. 기록이 이어졌는지는 바이낸스 연결 기준
 function syncWhale(){
   const want = true;   // 고래 체결은 사이트를 켜 둔 동안 늘 모음 (패널을 켜면 그동안 모은 것이 바로 보임)
@@ -706,20 +704,10 @@ function syncWhale(){
   }
   else if (!want && whale.ws){ whale.ws.close(); whale.ws = null; whale.open = false; }
 }
-setInterval(() => { if (whale.open){ whaleMin(Date.now()); szMin(Date.now()); } }, 10000);
+setInterval(() => { if (whale.open) szMin(Date.now()); }, 10000);
 // 24시간 수집기(있으면): 사이트를 안 켜 둔 동안 모인 기록을 받아 빈 구간을 채움. 2분보다 오래된 분은 수집기 값을 우선 (늘 연결돼 있어 더 완전)
 // 따로 정한 주소(btcWhaleApi)가 없으면 매매일지 수집기 주소(btcJournal.url, 윈도우 PC + Tailscale)를 씀 — 그 수집기가 /whale도 내줌
 const WHALE_API = (() => { try { return localStorage.getItem('btcWhaleApi') || (JSON.parse(localStorage.getItem('btcJournal') || '{}') || {}).url || ''; } catch (e){ return ''; } })() || '';
-async function loadWhaleApi(){
-  if (!WHALE_API) return;
-  try {
-    const r = await fetch(`${WHALE_API.replace(/\/$/, '')}/whale?since=${Date.now() - 3 * 864e5}`, { cache:'no-store' }); if (!r.ok) return;
-    const j = await r.json(); if (!j || !Array.isArray(j.rows) || !Array.isArray(j.tiers) || j.tiers.join() !== WH_T.join()) return;
-    const cut = Date.now() - 120000;
-    for (const [t, ...v] of j.rows){ if (v.length === WH_T.length * 4 ? (t < cut || !whale.m.has(t)) : v.length === WH_T.length * 2 && !whale.m.has(t)) whale.m.set(t, v); }   /* 예전 수집기(선물·현물 합친 14칸)는 빈 분만 채움 */
-    dirty = true;
-  } catch (e){}
-}
 async function loadSizeApi(){   /* 크기별 CVD도 24시간 수집기에서 빈 구간을 채움 (/whale?kind=size, 수집기를 새 버전으로 바꾼 뒤부터) */
   if (!WHALE_API) return;
   try {
@@ -730,8 +718,7 @@ async function loadSizeApi(){   /* 크기별 CVD도 24시간 수집기에서 빈
     dirty = true;
   } catch (e){}
 }
-loadWhaleApi(); setInterval(loadWhaleApi, 300000); loadSizeApi(); setInterval(loadSizeApi, 300000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
-setInterval(() => { if (!whale.m.size) return; const lim = Date.now() - 3 * 864e5; const a = []; for (const [t, v] of whale.m){ if (t < lim) whale.m.delete(t); else a.push([t, ...v.map(x => Math.round(x))]); } try { localStorage.setItem('btcWhale', JSON.stringify(a)); } catch (e){} }, 30000);
+loadSizeApi(); setInterval(loadSizeApi, 300000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
 setInterval(() => { if (!sz.m.size) return; const lim = Date.now() - 3 * 864e5, a = []; sz.min = Infinity; for (const [t, v] of sz.m){ if (t < lim) sz.m.delete(t); else { a.push([t, ...v.map(x => Math.round(x))]); if (t < sz.min) sz.min = t; } } try { localStorage.setItem('btcSize', JSON.stringify(a)); } catch (e){} }, 30000);
 // 작도: { id, k:'trend'|'ray'|'hline'|'channel'|'fib'|'box'|'text', pts:[{t,p}], txt(텍스트) } — 이 브라우저에 기억
 let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') || '[]'); return Array.isArray(a) ? a.filter(d => d && d.k && Array.isArray(d.pts)) : []; } catch (e){ return []; } })();
@@ -2803,41 +2790,6 @@ function render(){
         const la = A.filter(v => v != null), lb = B.filter(v => v != null); iSegs = segs(la[la.length - 1], lb[lb.length - 1]); info = iSegs.map(q => q[0]).join('');
         if (hIdx >= 0){ if (A[hIdx] != null || B[hIdx] != null){ hv = A[hIdx] != null ? A[hIdx] : B[hIdx]; hSegs = segs(A[hIdx], B[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
       } else info = ST.xOff > 0 ? tr('이 구간 기록 없음 (최근 약 30일까지만 제공)') : tr('불러오는 중…');
-    } else if (pn.id === 'wcvd'){
-      // 고래 CVD: 기준 금액 이상 체결만, 매수 − 매도. 막대 = 봉별 순매수, 선 = 기록이 이어진 구간의 누적 (끊긴 곳에서 다시 0부터)
-      const thr = indP('wcvd')[0] * 1000; let ti = 0; for (let i = 0; i < WH_T.length; i++) if (WH_T[i] <= thr) ti = i;
-      // 누적은 CVD 패널과 같은 기준 시점부터 (1h 미만=매일 09시, 1h~4h=매주 월요일 09시, 12h·1d=매월 1일, 그 이상=매년). 기록은 최근 3일까지라 기준 시점이 더 앞이면 기록이 있는 때부터
-      const wIvm = IV_MIN[ST.interval];
-      const wAnch = t => { const d = Math.floor(t / 864e5); if (MAGG[ST.interval]) return 0; if (wIvm < 60) return d * 864e5; if (wIvm <= 240) return (d - (d + 3) % 7) * 864e5;
-        const D = new Date(t); return wIvm <= 1440 ? Date.UTC(D.getUTCFullYear(), D.getUTCMonth(), 1) : Date.UTC(D.getUTCFullYear(), 0, 1); };
-      const wName = wIvm < 60 ? tr('오늘 09시부터') : wIvm <= 240 ? tr('이번 주') : wIvm <= 1440 ? tr('이번 달') : MAGG[ST.interval] ? tr('전체') : tr('올해');
-      const N = WH_T.length, net = [], cum = [], cumS = [], wMin = whale.m.size ? Math.min(...whale.m.keys()) : Infinity;
-      const sumMin = (ta, tb) => { let b = 0, s2 = 0, bS = 0, sS = 0, has = false, hasS = false;
-        for (let t = Math.max(Math.floor(ta / 60000) * 60000, wMin); t < tb; t += 60000){ const v = whale.m.get(t); if (v){ has = true; b += v[ti]; s2 += v[N + ti]; if (v.length >= N * 4){ hasS = true; bS += v[N * 2 + ti]; sS += v[N * 3 + ti]; } } }
-        return { f:b - s2, s:bS - sS, has, hasS }; };
-      let c = 0, cS = 0, any = false, curA = null;
-      for (let i = 0; i < vis.length; i++){
-        const t0 = vis[i].t, t1 = t0 + tStep, a = wAnch(t0);
-        if (a !== curA){ const pre = sumMin(a, t0); c = pre.f; cS = pre.s; curA = a; }   // 기준 시점이 바뀌면 0부터 (첫 봉은 기준 시점~화면 왼쪽 끝까지 미리 더함)
-        const r = sumMin(t0, t1);
-        c += r.f; cS += r.s;
-        if (r.has){ net[i] = r.f + r.s; cum[i] = c; cumS[i] = r.hasS ? cS : null; any = true; } else { net[i] = null; cum[i] = null; cumS[i] = null; }
-      }
-      if (any){
-        const cv2 = cum.filter(v => v != null), cs2 = cumS.filter(v => v != null), nv = net.filter(v => v != null);
-        lo2 = Math.min(0, ...cv2); hi2 = Math.max(0, ...cv2); const pad = (hi2 - lo2) * .1 || 1e5; lo2 -= pad; hi2 += pad; grid();   /* 격자·눈금은 선물 기준. 현물은 금액이 훨씬 작아 같은 축이면 납작해서 따로 높이를 맞춤 (CVD 패널과 같은 방식) */
-        const y0 = Y(0), nm = Math.max(1, ...nv.map(Math.abs)), bh = (bot2 - top2) * .35;
-        for (let i = 0; i < vis.length; i++) if (net[i]){ const hh = net[i] / nm * bh; ctx.fillStyle = net[i] > 0 ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)'; ctx.fillRect(xOf(i) - Math.max(1, slot * .35), Math.min(y0, y0 - hh), Math.max(2, slot * .7), Math.abs(hh)); }
-        { const yy = Math.round(y0) + .5; ctx.strokeStyle = T.mute; ctx.globalAlpha = .5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.globalAlpha = 1; }
-        if (cs2.length){ const fl = lo2, fh = hi2, yF0 = Y(0); let sl = Math.min(0, ...cs2), sh = Math.max(0, ...cs2); const sp = (sh - sl) * .1 || 1e4; lo2 = sl - sp; hi2 = sh + sp;
-          const yS0 = Math.round(Y(0)) + .5; if (Math.abs(yS0 - yF0) > 10){ ctx.strokeStyle = '#d81b60'; ctx.globalAlpha = .55; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(0, yS0); ctx.lineTo(cw, yS0); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; axTags.push([tr('현물 $0'), yS0, '#d81b60']); }
-          line(cumS.map((v, i) => [xOf(i), v]), '#d81b60'); drawnS = drawn; lo2 = fl; hi2 = fh; }
-        line(cum.map((v, i) => [xOf(i), v]), '#1f77d0');   // 색은 CVD 패널과 같게: 선물 파랑, 현물 분홍
-        const sg = v => v == null ? '—' : (v >= 0 ? '+' : '') + fmt(v);
-        const wPre = `${wName} $${(WH_T[ti] / 1000).toLocaleString('en-US')}K+ `, segs = (f, sp) => [[tr('선물 '), '#1f77d0'], [sg(f), T.ink], [' · ', T.mute], [tr('현물 '), '#d81b60'], [sg(sp), T.ink]];
-        iSegs = [...segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null)]; info = iSegs.map(q => q[0]).join('');   /* 기준 시점·금액은 제목줄에만, 커서 위치 값에는 숫자만 (CVD 패널과 같게) */
-        if (hIdx >= 0){ if (cum[hIdx] != null){ hv = cum[hIdx]; hSegs = segs(cum[hIdx], cumS[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
-      } else { info = whale.open ? tr('모으는 중… (페이지를 열어 둔 동안 쌓여요)') : tr('연결 중…'); noAxis = true; }
     } else if (pn.id === 'scvd'){
       /* 크기별 CVD: 금액 구간마다 (시장가 매수 − 매도) 누적. 선마다 보이는 구간 안에서 최저 0·최고 1로 맞춤 → 누적 시작점과 상관없이 모양이 같아서 화면 왼쪽 끝부터 누적 */
       const src = ST.szSrc || 'all', offL = IND.off.scvd || [], raw = SZ_L.map(() => []), cum = new Array(SZN).fill(0); let any = false;
@@ -2853,8 +2805,8 @@ function render(){
         drawnM = [];
         for (const j of [5, 0, 1, 2, 3, 4]){ if (offL[j]) continue;   /* 전체를 맨 아래에 */
           const a = raw[j]; let mn = Infinity, mx = -Infinity; for (const v of a) if (v != null){ if (v < mn) mn = v; if (v > mx) mx = v; }
-          const rg = mx - mn; line(a.map((v, i) => [xOf(i), v == null ? null : rg > 0 ? (v - mn) / rg : .5]), SZ_L[j][2], j === 5 ? 1.6 : 1.3); drawnM.push({ d:drawn }); }
-        if (hIdx >= 0 && raw[5][hIdx] == null) hNone = true;
+          const rg = mx - mn; line(a.map((v, i) => [xOf(i), v == null ? null : rg > 0 ? (v - mn) / rg : .5]), SZ_L[j][2], j === 5 ? 1.6 : 1.3); drawnM.push({ d:drawn, j, v:hIdx >= 0 ? a[hIdx] : null }); }
+        if (hIdx >= 0){ if (raw[5][hIdx] == null) hNone = true; else { hv = raw[5][hIdx]; hTxt = ' '; } }   /* 커서 봉: 선마다 점 + 점 옆에 화면 왼쪽 끝부터의 순매수 누적 */
       } else { noAxis = true; }
       info = '';
     } else if (SUBC[pn.id]){
@@ -2967,7 +2919,7 @@ function render(){
       // 점: 배경색 테두리를 둘러 선 위에서도 또렷하게
       const dot = (yy, col) => { ctx.beginPath(); ctx.arc(px0, yy, 3, 0, 7); ctx.fillStyle = T.bg; ctx.fill(); ctx.beginPath(); ctx.arc(px0, yy, 2.2, 0, 7); ctx.fillStyle = col; ctx.fill(); };
       const yAt = d => { const hx = px0; if (!d.length) return null; if (hx <= d[0][0]) return hx < d[0][0] - 2 ? null : d[0][1]; if (hx >= d[d.length - 1][0]) return d[d.length - 1][1]; for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2) return y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); } return null; };
-      if (drawnM && drawnM.length) for (const m of drawnM){ const yy = yAt(m.d); if (yy != null) dot(yy, T.inkS); }   // 보조 지표: 선마다 점 (검정/흰색)
+      if (drawnM && drawnM.length) for (const m of drawnM){ const yy = yAt(m.d); if (yy != null) dot(yy, m.j != null ? SZ_L[m.j][2] : T.inkS); }   // 보조 지표: 선마다 점 (검정/흰색)
       else if (!(volCols && volCols.length)) dot(vy, T.inkS);   // 거래량 막대에는 점 없음
       if (drawnS && drawnS.length){   // CVD 현물 선 위에도 점
         const d = drawnS, hx = px0; let sy = d[0][1];
@@ -2975,10 +2927,18 @@ function render(){
         else if (hx > d[0][0]) for (let k = 1; k < d.length; k++){ const [x1, y1] = d[k - 1], [x2, y2] = d[k]; if (hx <= x2){ sy = y1 + (y2 - y1) * (hx - x1) / ((x2 - x1) || 1); break; } }
         dot(sy, T.inkS);   // 선물 점과 같은 색이라 분홍 선 위에서도 잘 보임
       }
-      if (hover.y >= top2 && hover.y <= bot2 + 2){
+      if (pn.id === 'scvd' && drawnM && hover.y >= top2 && hover.y <= bot2 + 2){   /* 크기별 CVD: 선마다 점 옆에 그 선 색 상자로 값 (겹치면 위아래로 비킴) */
+        ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left';
+        const tags = drawnM.map(m => { const yy = yAt(m.d); if (yy == null || m.v == null) return null; const t = `${SZ_L[m.j][1]} ${m.v >= 0 ? '+' : '-'}${fu(Math.abs(m.v))}`; return { yy, t, w:ctx.measureText(t).width + 8, c:SZ_L[m.j][2] }; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+        const HH = Math.max(11, Math.min(14, (bot2 - top2) / Math.max(1, tags.length))); let last = -1e9; for (const g of tags){ g.ly = Math.max(g.yy, last + HH); last = g.ly; }
+        const over = last + HH / 2 - bot2; if (over > 0) for (const g of tags) g.ly -= over;   /* 아래로 넘치면 전체를 위로 */
+        last = -1e9; for (const g of tags){ g.ly = Math.max(g.ly, top2 + HH / 2, last + HH); last = g.ly; }   /* 위로 올린 뒤 위 끝에 걸린 것끼리 다시 겹치지 않게 */
+        for (const g of tags){ const right = px0 + 8 + g.w <= cw, bx = right ? px0 + 8 : px0 - 8 - g.w;
+          ctx.fillStyle = g.c; ctx.fillRect(bx, g.ly - HH / 2 + 1, g.w, HH - 2); ctx.fillStyle = '#fff'; ctx.fillText(g.t, bx + 4, g.ly + .5); }
+      } else if (hover.y >= top2 && hover.y <= bot2 + 2){
       ctx.font = '700 11px sans-serif'; const tw = ctx.measureText(hTxt).width;
       const right = hx + 8 + tw + 8 <= cw, bx = right ? hx + 8 : hx - 8 - tw - 8;
-      const ly = Math.max(top2 + 9, Math.min(bot2 - 9, vy));   // 숫자 상자만 패널 안에 머물게
+      const ly = Math.max(top2 + 9, Math.min(bot2 - 9, volCols && volCols.length ? hover.y : vy));   /* 숫자 상자만 패널 안에 머물게. 거래량은 막대 꼭대기 대신 커서 높이(봉마다 막대 높이가 달라 상자가 위아래로 튀어 화면이 흔들려 보였음) */
       ctx.fillStyle = T.inkS; ctx.fillRect(bx, ly - 9, tw + 8, 18);
       ctx.fillStyle = T.bg; ctx.textAlign = 'left'; ctx.fillText(hTxt, bx + 4, ly);
       }
