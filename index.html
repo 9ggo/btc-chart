@@ -30,7 +30,7 @@
   if (window.CELL){
     var ns = window.CELL === 'p1c1' ? '' : window.CELL + ':';
     if (ns){   // 이 칸 전용 설정: 'btc…' 키에 칸 이름을 붙여 저장 (언어·테마·프로필·수집 데이터는 모든 칸 공통)
-      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1, btcJournal:1, btcCalc:1 };
+      var G = { btcLang:1, btcTheme:1, btcProfiles:1, btcWhale:1, btcWhaleApi:1, btcForces:1, btcAlerts:1, btcAlertVol:1, btcJournal:1, btcCalc:1, btcSize:1 };
       var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem;
       var k = function(key){ return typeof key === 'string' && key.indexOf('btc') === 0 && !G[key] ? ns + key : key; };
       P.getItem = function(key){ return g.call(this, k(key)); };
@@ -464,6 +464,7 @@ const SUB_DEF = {
   oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:32 },
   ls:   { full:tr('롱/숏 비율'), nm:tr('롱/숏'), desc:tr('바이낸스 공식 수치. 주황=상위 20% 계좌의 롱 포지션 ÷ 숏 포지션, 파랑=전체 계좌 중 롱 계좌 ÷ 숏 계좌. 1보다 크면 롱 우위'), h:62 },
   wcvd: { full:tr('고래 CVD'), desc:tr('체결 하나가 기준 금액 이상인 큰 시장가 매수 − 매도 누적. 파랑은 선물(바이낸스·OKX·바이비트), 분홍은 현물(코인베이스). 사이트를 열어 둔 동안 늘 모음(패널을 꺼도, 최근 3일 기억)'), prm:[[tr('기준 금액(천$)'), 100, 50, 5000, 50]], h:62 },
+  scvd: { full:LANG === 'en' ? 'CVD by size' : '크기별 CVD', desc:LANG === 'en' ? 'Market buy − sell, cumulated separately by trade size ($100–1K … $1M+, plus all trades). Each line is scaled to 0–1 within the visible range, so compare shapes, not amounts. Tap a size in the panel title to hide or show that line; the last chip switches futures (Binance·OKX·Bybit) / spot (Coinbase). Collected while the site is open (last 3 days)' : '체결 금액 구간별(100~1K … 1M+ 달러, 그리고 전체) 시장가 매수 − 매도 누적. 선마다 보이는 구간 안에서 0~1로 맞춰 금액이 아니라 모양을 비교해요. 패널 제목줄의 구간을 누르면 그 선을 끄고 켜고, 맨 끝 칩으로 선물(바이낸스·OKX·바이비트)/현물(코인베이스)을 바꿔요. 사이트를 열어 둔 동안 모음(최근 3일)', h:90 },
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
 // 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
@@ -488,7 +489,7 @@ try {
   const si = JSON.parse(localStorage.getItem('btcInd') || 'null');
   if (si && si.on){   // 지표 메뉴가 생긴 뒤 저장된 설정
     for (const k in OV_DEF) IND.on[k] = !!si.on[k];
-    if (si.off && typeof si.off === 'object') for (const k of ['ema', 'sma']) if (Array.isArray(si.off[k])) IND.off[k] = si.off[k].map(Boolean);
+    if (si.off && typeof si.off === 'object') for (const k of ['ema', 'sma', 'scvd']) if (Array.isArray(si.off[k])) IND.off[k] = si.off[k].map(Boolean);
     for (const k in IND.p){ const a = si.p && si.p[k]; if (Array.isArray(a)) IND.p[k] = IND.p[k].map((v, j) => a[j] == null ? v : clampPrm(k, j, +a[j])); }
     if (IND.p.sr && IND.p.sr.join() === '300,5,3') IND.p.sr = [450, 5, 2];   // 예전 기본값을 그대로 쓰던 경우만 새 기본값으로
     const sv = JSON.parse(localStorage.getItem('btcPanes') || 'null');
@@ -676,8 +677,17 @@ const WH_T = [50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6];
 const whale = { m:new Map(), ws:null, open:false };   // m: 분 시각 → [선물 매수…, 선물 매도…, 현물 매수…, 현물 매도…] 단계별 (기록된 분 = 연결돼 있던 분). 예전 형식(선물·현물 합친 14칸)은 그대로 두고 선물로만 셈
 try { const a = JSON.parse(localStorage.getItem('btcWhale') || '[]'), lim = Date.now() - 3 * 864e5; for (const [t, ...v] of a) if (t >= lim && (v.length === WH_T.length * 2 || v.length === WH_T.length * 4)) whale.m.set(t, v); } catch (e){}
 const whaleMin = t => { const k = Math.floor(t / 60000) * 60000; let v = whale.m.get(k); if (!v || v.length < WH_T.length * 4){ v = v ? v.concat(new Array(WH_T.length * 2).fill(0)) : new Array(WH_T.length * 4).fill(0); whale.m.set(k, v); } return v; };
+// 크기별 CVD: 분 시각 → [선물 매수×6, 선물 매도×6, 현물 매수×6, 현물 매도×6]. 칸 = 체결 하나의 금액 구간 $100~1K·1K~10K·10K~100K·100K~1M·1M+ (누적 아님) + 마지막 칸 전체
+const SZ_E = [100, 1e3, 1e4, 1e5, 1e6], SZN = SZ_E.length + 1;
+const SZ_L = [['$100–1K', '100', '#f59f00'], ['$1K–10K', '1K', '#2fb344'], ['$10K–100K', '10K', '#c0392b'], ['$100K–1M', '100K', '#1f77d0'], ['$1M+', '1M+', '#8d6e63'], [LANG === 'en' ? 'All' : '전체', LANG === 'en' ? 'All' : '전체', '#7e57c2']];   // [이름, 좁을 때 이름, 색]
+const sz = { m:new Map(), min:Infinity, max:-Infinity };
+const szSeen = t => { if (t < sz.min) sz.min = t; if (t > sz.max) sz.max = t; };
+try { const a = JSON.parse(localStorage.getItem('btcSize') || '[]'), lim = Date.now() - 3 * 864e5; for (const [t, ...v] of a) if (t >= lim && v.length === SZN * 4){ sz.m.set(t, v); szSeen(t); } } catch (e){}
+const szMin = t => { const k = Math.floor(t / 60000) * 60000; let v = sz.m.get(k); if (!v){ v = new Array(SZN * 4).fill(0); sz.m.set(k, v); szSeen(k); } return v; };
 // 체결 하나 반영: t(ms), 금액($), 시장가 매수면 buy=true
-const whaleAdd = (t, n, buy, spot) => { const v = whaleMin(t), off = (spot ? WH_T.length * 2 : 0) + (buy ? 0 : WH_T.length); for (let i = 0; i < WH_T.length && n >= WH_T[i]; i++) v[off + i] += n; };
+const whaleAdd = (t, n, buy, spot) => { if (!(n > 0) || !(t > 0)) return;
+  { const w = szMin(t), so = (spot ? SZN * 2 : 0) + (buy ? 0 : SZN); let b = -1; for (let i = 0; i < SZ_E.length && n >= SZ_E[i]; i++) b = i; if (b >= 0) w[so + b] += n; w[so + SZN - 1] += n; }   /* 크기별 칸(100달러 미만은 '전체'에만) */
+  if (n < WH_T[0]) return; const v = whaleMin(t), off = (spot ? WH_T.length * 2 : 0) + (buy ? 0 : WH_T.length); for (let i = 0; i < WH_T.length && n >= WH_T[i]; i++) v[off + i] += n; };
 // 4곳 합산: 바이낸스 선물(aggTrade) · OKX 무기한 · 바이비트 무기한 · 코인베이스 현물. 기록이 이어졌는지는 바이낸스 연결 기준
 function syncWhale(){
   const want = true;   // 고래 체결은 사이트를 켜 둔 동안 늘 모음 (패널을 켜면 그동안 모은 것이 바로 보임)
@@ -696,7 +706,7 @@ function syncWhale(){
   }
   else if (!want && whale.ws){ whale.ws.close(); whale.ws = null; whale.open = false; }
 }
-setInterval(() => { if (whale.open) whaleMin(Date.now()); }, 10000);
+setInterval(() => { if (whale.open){ whaleMin(Date.now()); szMin(Date.now()); } }, 10000);
 // 24시간 수집기(있으면): 사이트를 안 켜 둔 동안 모인 기록을 받아 빈 구간을 채움. 2분보다 오래된 분은 수집기 값을 우선 (늘 연결돼 있어 더 완전)
 // 따로 정한 주소(btcWhaleApi)가 없으면 매매일지 수집기 주소(btcJournal.url, 윈도우 PC + Tailscale)를 씀 — 그 수집기가 /whale도 내줌
 const WHALE_API = (() => { try { return localStorage.getItem('btcWhaleApi') || (JSON.parse(localStorage.getItem('btcJournal') || '{}') || {}).url || ''; } catch (e){ return ''; } })() || '';
@@ -710,8 +720,19 @@ async function loadWhaleApi(){
     dirty = true;
   } catch (e){}
 }
-loadWhaleApi(); setInterval(loadWhaleApi, 300000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
+async function loadSizeApi(){   /* 크기별 CVD도 24시간 수집기에서 빈 구간을 채움 (/whale?kind=size, 수집기를 새 버전으로 바꾼 뒤부터) */
+  if (!WHALE_API) return;
+  try {
+    const r = await fetch(`${WHALE_API.replace(/\/$/, '')}/whale?kind=size&since=${Date.now() - 3 * 864e5}`, { cache:'no-store' }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !Array.isArray(j.rows) || !Array.isArray(j.edges) || j.edges.join() !== SZ_E.join()) return;
+    const cut = Date.now() - 120000;
+    for (const [t, ...v] of j.rows) if (v.length === SZN * 4 && (t < cut || !sz.m.has(t))){ sz.m.set(t, v); szSeen(t); }
+    dirty = true;
+  } catch (e){}
+}
+loadWhaleApi(); setInterval(loadWhaleApi, 300000); loadSizeApi(); setInterval(loadSizeApi, 300000);   // 큰 체결이 없어도 연결돼 있던 분은 '0'으로 기록 (빈 구간과 구분)
 setInterval(() => { if (!whale.m.size) return; const lim = Date.now() - 3 * 864e5; const a = []; for (const [t, v] of whale.m){ if (t < lim) whale.m.delete(t); else a.push([t, ...v.map(x => Math.round(x))]); } try { localStorage.setItem('btcWhale', JSON.stringify(a)); } catch (e){} }, 30000);
+setInterval(() => { if (!sz.m.size) return; const lim = Date.now() - 3 * 864e5, a = []; sz.min = Infinity; for (const [t, v] of sz.m){ if (t < lim) sz.m.delete(t); else { a.push([t, ...v.map(x => Math.round(x))]); if (t < sz.min) sz.min = t; } } try { localStorage.setItem('btcSize', JSON.stringify(a)); } catch (e){} }, 30000);
 // 작도: { id, k:'trend'|'ray'|'hline'|'channel'|'fib'|'box'|'text', pts:[{t,p}], txt(텍스트) } — 이 브라우저에 기억
 let draws = (() => { try { const a = JSON.parse(localStorage.getItem('btcDraw') || '[]'); return Array.isArray(a) ? a.filter(d => d && d.k && Array.isArray(d.pts)) : []; } catch (e){ return []; } })();
 let drawing = null, drawSel = null, dMove = null, keyHeld = null;
@@ -2817,6 +2838,25 @@ function render(){
         iSegs = [...segs(cv2[cv2.length - 1], cs2.length ? cs2[cs2.length - 1] : null)]; info = iSegs.map(q => q[0]).join('');   /* 기준 시점·금액은 제목줄에만, 커서 위치 값에는 숫자만 (CVD 패널과 같게) */
         if (hIdx >= 0){ if (cum[hIdx] != null){ hv = cum[hIdx]; hSegs = segs(cum[hIdx], cumS[hIdx]); hTxt = hSegs.map(q => q[0]).join(''); } else hNone = true; }
       } else { info = whale.open ? tr('모으는 중… (페이지를 열어 둔 동안 쌓여요)') : tr('연결 중…'); noAxis = true; }
+    } else if (pn.id === 'scvd'){
+      /* 크기별 CVD: 금액 구간마다 (시장가 매수 − 매도) 누적. 선마다 보이는 구간 안에서 최저 0·최고 1로 맞춤 → 누적 시작점과 상관없이 모양이 같아서 화면 왼쪽 끝부터 누적 */
+      const src = ST.szSrc || 'all', offL = IND.off.scvd || [], raw = SZ_L.map(() => []), cum = new Array(SZN).fill(0); let any = false;
+      for (let i = 0; i < vis.length; i++){
+        const t0 = vis[i].t, t1 = Math.min(t0 + tStep, sz.max + 60000); let has = false;
+        for (let t = Math.max(Math.floor(t0 / 60000) * 60000, sz.min); t < t1; t += 60000){ const v = sz.m.get(t); if (!v) continue; has = true;
+          for (let j = 0; j < SZN; j++){ if (src !== 'spot') cum[j] += v[j] - v[SZN + j]; if (src !== 'fut') cum[j] += v[SZN * 2 + j] - v[SZN * 3 + j]; } }
+        for (let j = 0; j < SZN; j++) raw[j][i] = has ? cum[j] : null;
+        if (has) any = true;
+      }
+      if (any){
+        lo2 = -.04; hi2 = 1.04; fmt = v => String(Math.round(Math.max(0, Math.min(1, v)) * 100) / 100); grid();
+        drawnM = [];
+        for (const j of [5, 0, 1, 2, 3, 4]){ if (offL[j]) continue;   /* 전체를 맨 아래에 */
+          const a = raw[j]; let mn = Infinity, mx = -Infinity; for (const v of a) if (v != null){ if (v < mn) mn = v; if (v > mx) mx = v; }
+          const rg = mx - mn; line(a.map((v, i) => [xOf(i), v == null ? null : rg > 0 ? (v - mn) / rg : .5]), SZ_L[j][2], j === 5 ? 1.6 : 1.3); drawnM.push({ d:drawn }); }
+        if (hIdx >= 0 && raw[5][hIdx] == null) hNone = true;
+      } else { noAxis = true; }
+      info = '';
     } else if (SUBC[pn.id]){
       // 보조 지표 공통: 보이는 구간 앞쪽까지 넉넉히 계산해 시작값을 안정화하고, 보이는 봉만 그림
       const endI = candles.length - Math.floor(ST.xOff) + ex, startI = endI - vis.length;
@@ -2875,6 +2915,25 @@ function render(){
     if ((hover || curIn) && iSegs && pn.id === 'cvd' && iSegs.length > 1) iSegs = iSegs.slice(1);   /* 커서가 미래 빈 공간에 있을 때도 기준 문구(오늘 09시부터 등)는 빼고 숫자만 — 커서가 차트 위에 있을 땐 늘 숫자만 */
     const segsNow = hNone ? null : hv != null ? hSegs : iSegs;
     const drawHead = () => {
+      if (pn.id === 'scvd'){   /* 크기별 CVD 제목줄: 구간 이름을 누르면 그 선 끄고 켜기, 맨 끝 칩은 선물+현물 → 선물 → 현물 */
+        const offL = IND.off.scvd || [], src = ST.szSrc || 'all', X0 = 16 + nameW, XM = cw - 108, cy = y0 + HDR / 2 + 1;
+        const sTxt = sh => ({ all:sh ? 'F+S' : LL('선물+현물', 'Fut+Spot'), fut:sh ? 'F' : LL('선물', 'Futures'), spot:sh ? 'S' : LL('현물', 'Spot') })[src];
+        ctx.save(); ctx.beginPath(); ctx.rect(0, y0, XM, HDR); ctx.clip(); ctx.textAlign = 'left'; ctx.font = '600 10.5px sans-serif';
+        const lay = lv => { const w = SZ_L.map(q => lv > 1 ? 16 : 9 + ctx.measureText(q[lv]).width + 8); return { w, sw:ctx.measureText(sTxt(lv > 0)).width + 10, tot:w.reduce((a, b) => a + b, 0) + ctx.measureText(sTxt(lv > 0)).width + 14 }; };
+        let lv = 0, L0 = lay(0); while (lv < 2 && X0 + L0.tot > XM) L0 = lay(++lv);   /* 좁으면 짧은 이름 → 색 네모만 (이름은 지표 메뉴에) */
+        const sh = lv > 0;
+        let x = X0;
+        SZ_L.forEach((q, j) => { const on = !offL[j];
+          ctx.globalAlpha = on ? 1 : .3; ctx.fillStyle = q[2]; if (lv > 1){ ctx.fillRect(x, cy - 4.5, 9, 9); if (!on){ ctx.globalAlpha = 1; ctx.strokeStyle = T.mute; ctx.strokeRect(x + .5, cy - 4, 8, 8); } ctx.globalAlpha = 1; } else ctx.fillRect(x, cy - 3.5, 7, 7);
+          if (lv < 2){ ctx.fillStyle = on ? T.ink : T.mute; ctx.fillText(q[lv], x + 9, cy); } ctx.globalAlpha = 1;
+          if (!on && lv < 2){ ctx.strokeStyle = T.mute; ctx.lineWidth = 1; const ty = Math.round(cy) + .5; ctx.beginPath(); ctx.moveTo(x + 9, ty); ctx.lineTo(x + L0.w[j] - 8, ty); ctx.stroke(); }
+          if (x + L0.w[j] <= XM) paneHits.unshift({ x0:x - 3, x1:x + L0.w[j] - 3, y0, y1:y0 + HDR, act:'szl', j, id:pn.id }); x += L0.w[j]; });
+        x += 2; ctx.strokeStyle = T.mute; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + .5, y0 + 3.5, L0.sw, HDR - 7, 4) : ctx.rect(x + .5, y0 + 3.5, L0.sw, HDR - 7); ctx.stroke();
+        ctx.fillStyle = T.ink; ctx.fillText(sTxt(sh), x + 5, cy);
+        if (x + L0.sw <= XM) paneHits.unshift({ x0:x - 2, x1:x + L0.sw + 2, y0, y1:y0 + HDR, act:'szsrc', id:pn.id });
+        if (!sz.m.size){ ctx.fillStyle = T.mute; ctx.fillText(whale.open ? LL('모으는 중…', 'Collecting…') : LL('연결 중…', 'Connecting…'), x + L0.sw + 8, cy); }
+        ctx.restore(); return;
+      }
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, cw - 104, HDR); ctx.clip();
       ctx.textAlign = 'left'; ctx.font = '600 11px sans-serif';
       if (segsNow){ let x = 16 + nameW; for (const [t, c] of segsNow){ ctx.fillStyle = c; fillTab(t, x, y0 + HDR / 2 + 1); x += tabW(t); } }   // 아래 지표 값도 자릿수 같은 폭
@@ -3438,6 +3497,8 @@ cv.addEventListener('pointerdown', e => {
     const i = panes.findIndex(p => p.id === hp.id);
     if (hp.act === 'fold'){ panes[i].open = !panes[i].open; savePanes(); redraw(); return; }
     if (hp.act === 'del'){ removePane(hp.id); return; }
+    if (hp.act === 'szl'){ const a = IND.off.scvd || (IND.off.scvd = new Array(SZN).fill(false)); a[hp.j] = !a[hp.j]; saveInd(); if (!dlg.hidden) buildMenu(); redraw(); return; }   /* 크기별 CVD 선 끄고 켜기 */
+    if (hp.act === 'szsrc'){ ST.szSrc = { all:'fut', fut:'spot', spot:'all' }[ST.szSrc || 'all']; store.set('btcSzSrc', ST.szSrc); redraw(); return; }
     if (hp.act === 'up' || hp.act === 'down'){
       const j = hp.act === 'up' ? i - 1 : i + 1; [panes[i], panes[j]] = [panes[j], panes[i]]; savePanes(); redraw(); return;
     }
@@ -3680,7 +3741,8 @@ function buildMenu(){
   const prms = (k, d) => (d.prm || []).map((q, j) => { const [nm, , mn, mx, st = 1] = q, v = indP(k)[j];
     const ln = (k === 'ema' || k === 'sma') && d.cols, lon = !(IND.off[k] && IND.off[k][j]);   // EMA·MA: 색 칩을 누르면 그 선만 켜고 끔
     return `<label class="prm${ln && !lon ? ' lnoff' : ''}">${ln ? `<button type="button" class="lnsw" data-k="${k}" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${d.cols[j]}"></button>` : d.cols ? `<i class="sw" style="background:${d.cols[j]}"></i>` : ''}<span>${escH(nm)}</span><input type="number" inputmode="decimal" data-k="${k}" data-j="${j}" min="${mn}" max="${mx}" step="${st}" value="${v ? v : mn === 0 ? '' : v}" aria-label="${escH(d.full + ' ' + nm)}"></label>`; }).join('');
-  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : ''}</div>`;
+  const szSw = () => SZ_L.map((q, j) => { const lon = !(IND.off.scvd && IND.off.scvd[j]); return `<label class="prm${lon ? '' : ' lnoff'}"><button type="button" class="lnsw" data-k="scvd" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${q[2]}"></button><span>${escH(q[0])}</span></label>`; }).join('');   /* 크기별 CVD 선별 켜기·끄기 */
+  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : k === 'scvd' ? `<div class="prms">${szSw()}</div>` : ''}</div>`;
   $('indBody').innerHTML =
     TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
     row('disp', 'liq', { full:tr('청산 매물대'), desc:LL('추정 청산이 몰린 가격대(파란·빨간·회색 띠)', 'Estimated liquidation clusters (blue·red·grey bands)') }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
@@ -3751,7 +3813,7 @@ $('indBody').addEventListener('click', e => {   // 청산 매물대 색 고르�
 });
 $('indBody').addEventListener('click', e => {   // EMA·MA 선별 켜기·끄기
   const b = e.target.closest('.lnsw'); if (!b) return; e.preventDefault();
-  const k = b.dataset.k, j = +b.dataset.j, a = IND.off[k] || (IND.off[k] = [false, false, false]); a[j] = !a[j];
+  const k = b.dataset.k, j = +b.dataset.j, a = IND.off[k] || (IND.off[k] = new Array(k === 'scvd' ? SZN : 3).fill(false)); a[j] = !a[j];
   saveInd(); buildMenu(); redraw();
 });   // 바깥 어두운 곳을 누르면 닫힘
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInd(); });
@@ -3836,6 +3898,7 @@ drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
 ST.timer = store.get('btcTimer') !== '0';
+ST.szSrc = ['all', 'fut', 'spot'].includes(store.get('btcSzSrc')) ? store.get('btcSzSrc') : 'all';   /* 크기별 CVD 출처: 선물+현물·선물·현물 */
 ST.drawHide = store.get('btcDrawHide') === '1';   // 작도 숨기기 (우클릭 메뉴)   // 다음 봉 타이머 (기본 켜짐)
 ST.tri = store.get('btcTri2') === '1';
 ST.theme = store.get('btcTheme') === 'dark' ? 'dark' : 'light';   // 기본은 라이트 모드
@@ -4197,7 +4260,7 @@ if (window.CELL_FRAME && window.CELL_CHIPS){
 {
   const SB_URL = 'https://jpulfeddodksbtyeramd.supabase.co', SB_KEY = 'sb_publishable_88oEX4vUzyXQPSL1M-o6oQ_EvXLmBD-';
   const box = $('acct'), RAW = window.LSRAW, ls = localStorage;
-  const SYNC_RE = /^(p[1-5]c[1-4]:)?btc/, SKIP = /(^|:)(btcWhale|btcTheme|btcForces)$/;   // 다크/라이트는 기기마다 따로. btcForces(실제 청산 기록)는 이 브라우저 데이터 — 청산이 날 때마다 저장돼서, 동기화하면 몇 초마다 통째 업로드가 일어나 다른 기기의 옛 작도로 덮어썼음
+  const SYNC_RE = /^(p[1-5]c[1-4]:)?btc/, SKIP = /(^|:)(btcWhale|btcSize|btcTheme|btcForces)$/;   // 다크/라이트는 기기마다 따로. btcForces(실제 청산 기록)는 이 브라우저 데이터 — 청산이 날 때마다 저장돼서, 동기화하면 몇 초마다 통째 업로드가 일어나 다른 기기의 옛 작도로 덮어썼음
   const keys = () => { const a = []; for (let i = 0; i < ls.length; i++){ const k = ls.key(i); if (k && SYNC_RE.test(k) && !SKIP.test(k)) a.push(k); } return a; };
   const snap = () => { const o = {}; for (const k of keys()) o[k] = RAW.g.call(ls, k); return o; };
   const getMeta = () => { try { return JSON.parse(RAW.g.call(ls, 'sbSync') || 'null') || {}; } catch (e){ return {}; } };
