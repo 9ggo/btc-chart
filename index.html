@@ -725,6 +725,9 @@ function ptT(d, i){
   if (d.k === 'channel' && i >= 2 && d.pts[i - 2] && d.pts[i - 2].t === q.t) return ptT(d, i - 2);   // 채널 평행선 점은 짝(기준선 점)과 같은 자리 → 늘 평행
   const C = candles, n = C.length; if (!n) return q.t;
   if (q.k && q.d && viewStepMs < q.d * 0.99){
+    if (q.e != null && q.ek === ptKey(q)){   /* 바이낸스 1분봉으로 찾아 둔 실제 시각이 있으면 그 시각이 든 봉(작은 봉 데이터가 아직 없어도 정확) */
+      const fi = Math.floor(viewCIdx(q.e) + 1e-9); if (fi >= 0 && fi < n && C[fi].t <= q.e) return C[fi].t;
+      return C[0].t + Math.floor((q.e - C[0].t) / viewStepMs) * viewStepMs; }
     let a = 0, b = n; while (a < b){ const m = (a + b) >> 1; if (C[m].t < q.t) a = m + 1; else b = m; }
     let e = a; while (e < n && C[e].t < q.t + q.d) e++;
     if (e > a){
@@ -741,6 +744,35 @@ function ptT(d, i){
   return C[fi].t;
 }
 const ptX = (d, i) => viewT2X(ptT(d, i));
+/* 고가·저가·시가·종가에 붙인 작도 점: 그 봉 안에서 실제로 그 값이 나온 1분봉 시각(q.e)을 바이낸스에서 찾아 저장 → 어떤 작은 봉으로 바꿔도 정확한 봉에 놓임.
+   전엔 지금 불러온 작은 봉 안에서만 찾아서, 오래된 작도(예: 4시간봉 2주 전 저점을 1·5분봉으로)는 데이터가 없어 큰 봉 시작 자리에 놓였음. q.ek = 찾은 기준(t·d·k·p), 점을 옮기면 다시 찾음 */
+const ptKey = q => q.t + '|' + q.d + '|' + q.k + '|' + q.p;
+const exTry = new Map(); let exBusy = false;
+async function klRange(iv, a, b){ const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${iv}&startTime=${a}&endTime=${b - 1}&limit=1500`); if (!r.ok) throw new Error('HTTP ' + r.status); return (await r.json()).map(k => ({ t:+k[0], h:+k[2], l:+k[3] })); }
+async function exactOf(q){
+  if (q.k === 'o') return q.t;
+  if (q.k === 'c') return q.t + q.d - 60000;
+  const pick = a => { let b = null; for (const c of a) if (!b || (q.k === 'h' ? c.h > b.h : c.l < b.l)) b = c; return b; };   /* 같은 값이면 먼저 나온 봉 */
+  let a = q.t, w = q.d;
+  if (w > 1500 * 36e5){ const b = pick(await klRange('1d', a, a + w)); if (!b) return null; a = b.t; w = 864e5; }   /* 1분봉은 한 번에 1500개까지: 긴 봉은 일봉 → 시간봉 → 1분봉 순서로 좁힘 */
+  if (w > 1500 * 60000){ const b = pick(await klRange('1h', a, a + w)); if (!b) return null; a = b.t; w = 36e5; }
+  const m = pick(await klRange('1m', a, a + w)); return m ? m.t : null;
+}
+async function resolveDraws(){
+  if (exBusy) return; exBusy = true; let ch = false;
+  try {
+    const now = Date.now();
+    for (const d of draws) for (const q of d.pts){
+      if (!q || !q.k || !q.d || q.d <= 60000) continue;
+      const key = ptKey(q); if (q.ek === key) continue;
+      if (q.t + q.d > now) continue;   /* 아직 안 끝난 봉은 고가·저가가 바뀔 수 있어 마감 뒤에 찾음(그 전엔 불러온 봉 안에서 찾던 방식) */
+      if (exTry.get(key) > now - 60000) continue; exTry.set(key, now);
+      try { const e = await exactOf(q); if (e != null){ q.e = e; q.ek = key; ch = true; } } catch (err){}
+    }
+  } finally { exBusy = false; }
+  if (ch){ drawLast = JSON.stringify(draws); try { localStorage.setItem('btcDraw', drawLast); } catch (e){} redraw(); }
+}
+setTimeout(resolveDraws, 1500); setInterval(resolveDraws, 60000);   /* 불러온 작도(다른 기기에서 동기화된 것 포함)·방금 마감된 봉의 점 */
 // 작도 모양: 색(d.col)·굵기(d.lw)·투명도(d.op)·선 모양(d.ds: 'solid'|'dash'|'dot'). 없으면 기본(파랑 1.3px 85% 실선)
 const DASHES = { solid:[], dash:[7, 4], dot:[1.5, 3] };
 const drawStyle = d => ({ col:d.col || '#2962ff', lw:d.lw || 1.3, op:d.op == null ? .85 : d.op, dash:DASHES[d.ds] || [] });
@@ -775,12 +807,12 @@ function syncDrawBar(){   // 작도를 고르면(그리는 중·텍스트 제외
   { const ic = (id, svg, lb) => { const b = $(id); if (b.dataset.k !== lb){ b.innerHTML = svg; b.title = lb; b.setAttribute('aria-label', lb); b.dataset.k = lb; } };
     ic('dbLock', d.lock ? ICON_UNLOCK : ICON_LOCK, d.lock ? tr('작도 잠금 해제') : tr('작도 잠금')); ic('dbHide', ICON_EYEOFF, tr('작도 숨기기')); ic('dbDel', ICON_TRASH, tr('선택한 작도 지우기')); }
 }
-const saveDraws = () => { const j = JSON.stringify(draws); if (j !== drawLast){ drawUndo.push(drawLast); if (drawUndo.length > 100) drawUndo.shift(); drawRedo.length = 0; drawLast = j; } try { localStorage.setItem('btcDraw', j); } catch (e){} };
+const saveDraws = () => { const j = JSON.stringify(draws); if (j !== drawLast){ drawUndo.push(drawLast); if (drawUndo.length > 100) drawUndo.shift(); drawRedo.length = 0; drawLast = j; } try { localStorage.setItem('btcDraw', j); } catch (e){} setTimeout(resolveDraws, 300); };
 function drawStep(redo){
   const from = redo ? drawRedo : drawUndo, to = redo ? drawUndo : drawRedo; if (!from.length) return false;
   to.push(drawLast); drawLast = from.pop();
   const sid = drawSel && drawSel.id; draws = JSON.parse(drawLast); drawSel = sid != null ? draws.find(d => d.id === sid) || null : null;
-  drawing = null; dMove = null; try { localStorage.setItem('btcDraw', drawLast); } catch (e){}
+  drawing = null; dMove = null; try { localStorage.setItem('btcDraw', drawLast); } catch (e){} setTimeout(resolveDraws, 300);
   redraw(); return true;
 }
 const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyB:'box', KeyE:'ew5', KeyA:'ewabc', KeyY:'ewtri', KeyW:'ewwxy', KeyN:'text' };
@@ -1404,7 +1436,7 @@ function render(){
   // 봉이 촘촘할 때 묶는 단위: 전체 캔들 번호 기준 2의 거듭제곱 개씩 → 살짝 확대·축소해도 묶음이 바뀌지 않아 자글거리지 않음
   const gBase = endIdx + ex - vis.length, MG = 2 / dpr, grpK = slot >= MG ? 1 : 2 ** Math.ceil(Math.log2(MG / slot)), grpOf = i => Math.floor((gBase + i) / grpK);
   viewGrp = { gBase, grpK, slot, x0:xOf(0), mg:MG };
-  const tStep = vis.length > 1 ? vis[1].t - vis[0].t : 60000, t0 = vis[0].t;
+  const tStep = vis.length > 1 ? vis[1].t - vis[0].t : candles.length > 1 ? candles[candles.length - 1].t - candles[candles.length - 2].t : (IV_MIN[ST.interval] || 1) * 60000, t0 = vis[0].t;   /* 크게 확대해 화면에 봉이 1개뿐이면 전엔 1분(60000)으로 잡혀 청산 매물대·실제 청산·작도 위치가 어긋남 */
   xsNeedFrom = t0;
   const xT = t => { const u = (t - t0) / tStep; return Math.max(0, Math.min(cw, (off + Math.floor(u) + .5) * slot)); };   /* 언제 생겼든 그 봉의 심지(가운데)에 맞춤 → 봉 사이 빈 곳에서 시작하는 띠가 없게 */   /* 시각 → x (청산 매물대 시작점). 봉 앞쪽 절반에 생긴 건 봉 가운데부터 → 봉 왼쪽으로 튀어나오지 않게 */
   // 작도·측정의 시각 ↔ x: 봉 간격을 일정하다고 가정하지 않고 실제 캔들 순서로 (월봉처럼 간격이 들쭉날쭉해도, 봉을 바꿔도 같은 시각 자리에)
@@ -2070,7 +2102,7 @@ function render(){
 
   // 실제 청산 체결 마커
   if (ST.force && vis.length){
-    const step = vis.length > 1 ? vis[1].t - vis[0].t : 60000;
+    const step = tStep;   /* 화면에 봉이 1개뿐일 때도 실제 봉 간격 */
     // 같은 캔들·같은 방향·화면상 같은 높이의 청산은 하나로 합쳐서 그림 (삼각형이 탑처럼 쌓여 차트를 가리지 않게)
     const items = [];
     for (const f of forces){
@@ -3274,7 +3306,7 @@ function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까�
   if (!ST.drawHide){
     let bp = null, bpd = 10;
     const scan = (d, upto) => { for (let i = 0; i < upto; i++){ if (dMove && dMove.handle === i && d === drawSel) continue; const q = d.pts[i]; if (!q) continue;
-      const dd = Math.hypot(ptX(d, i) - x, Yv(q.p) - yy); if (dd < bpd){ bpd = dd; bp = { t:q.t, p:q.p, snap:true, k:q.k, d:q.d }; } } };
+      const dd = Math.hypot(ptX(d, i) - x, Yv(q.p) - yy); if (dd < bpd){ bpd = dd; bp = { t:q.t, p:q.p, snap:true, k:q.k, d:q.d, e:q.e, ek:q.ek }; } } };
     for (const d of draws) scan(d, d.pts.length);
     if (drawing) scan(drawing, drawing.pts.length - 1);
     if (bp) return bp;
