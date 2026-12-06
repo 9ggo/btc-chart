@@ -333,7 +333,7 @@ html.noCalc #mkCalc{display:none!important}   /* 지표 메뉴 '화면'에서 �
   <label class="nlab" hidden>봉 개수 <select id="n"></select></label>
   <label class="bklab" hidden>구간 <select id="bucket"><option value="0" id="autoOpt">자동</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="20">$20</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option><option value="250">$250</option><option value="500">$500</option></select></label>
   <label id="minQtyHome" hidden><input id="minQty" type="number" min="0" step="0.5" value="0" style="width:64px"></label>
-  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>청산 매물대</label></span>
+  <span class="liqgrp"><label class="chip" title="추정 청산 매물대(파란·빨간·회색 띠) 표시"><input id="liqOn" type="checkbox" checked>Liq bands</label></span>
   </span>
   <span class="indgrp ck"><button id="indBtn" class="ck" type="button" aria-haspopup="dialog">지표</button><span id="ovBar" class="ovbar ck" title="메인 차트 지표 (세부 값은 지표 메뉴에서)"></span></span>
   <button id="reset" type="button">Reset</button>
@@ -463,9 +463,11 @@ const SUB_DEF = {
   cvd:  { full:'CVD', desc:tr('시장가 매수 − 시장가 매도 누적 (선물·현물)'), h:62 },
   oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:32 },
   ls:   { full:tr('롱/숏 비율'), nm:tr('롱/숏'), desc:tr('바이낸스 공식 수치. 주황=상위 20% 계좌의 롱 포지션 ÷ 숏 포지션, 파랑=전체 계좌 중 롱 계좌 ÷ 숏 계좌. 1보다 크면 롱 우위'), h:62 },
-  scvd: { full:LANG === 'en' ? 'CVD by size' : '크기별 CVD', desc:LANG === 'en' ? 'Market buy − sell, cumulated separately by trade size ($100–1K … $1M+, plus all trades). Each line is scaled to 0–1 within the visible range, so compare shapes, not amounts. Tap a size in the panel title to hide or show that line; the last chip switches futures (Binance·OKX·Bybit) / spot (Coinbase). Collected while the site is open (last 3 days)' : '체결 금액 구간별(100~1K … 1M+ 달러, 그리고 전체) 시장가 매수 − 매도 누적. 선마다 보이는 구간 안에서 0~1로 맞춰 금액이 아니라 모양을 비교해요. 패널 제목줄의 구간을 누르면 그 선을 끄고 켜고, 맨 끝 칩으로 선물(바이낸스·OKX·바이비트)/현물(코인베이스)을 바꿔요. 사이트를 열어 둔 동안 모음(최근 3일)', h:90 },
+  scvd: { full:'CVD by size', desc:LANG === 'en' ? 'Market buy − sell, cumulated separately by trade size ($100–1K … $1M+, plus all trades). Each line is scaled to 0–1 within the visible range, so compare shapes, not amounts. Tap a size in the panel title to hide or show that line; the last chip switches futures (Binance·OKX·Bybit) / spot (Coinbase). Collected while the site is open (last 3 days)' : '체결 금액 구간별(100~1K … 1M+ 달러, 그리고 전체) 시장가 매수 − 매도 누적. 선마다 보이는 구간 안에서 0~1로 맞춰 금액이 아니라 모양을 비교해요. 패널 제목줄의 구간을 누르면 그 선을 끄고 켜고, 맨 끝 칩으로 선물(바이낸스·OKX·바이비트)/현물(코인베이스)을 바꿔요. 사이트를 열어 둔 동안 모음(최근 3일)', h:90 },
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
 };
+/* 지표 이름·설정 글자는 한국어 화면에서도 영어로(사용자 요청), 지표 설명은 없앰 */
+for (const d of [...Object.values(OV_DEF), ...Object.values(SUB_DEF)]){ for (const k of ['full', 'nm', 'sh']) if (d[k]) d[k] = EN[d[k]] || d[k]; if (d.prm) for (const q of d.prm) q[0] = EN[q[0]] || q[0]; delete d.desc; }
 // 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
 const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N > 1;   // 분할 화면의 몇 번째 칸인지 (2번째 칸부터는 가벼운 기본 화면)
 const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
@@ -677,7 +679,7 @@ const whale = { ws:null, open:false };   /* 체결 웹소켓 (크기별 CVD용).
 try { localStorage.removeItem('btcWhale'); } catch (e){}   // m: 분 시각 → [선물 매수…, 선물 매도…, 현물 매수…, 현물 매도…] 단계별 (기록된 분 = 연결돼 있던 분). 예전 형식(선물·현물 합친 14칸)은 그대로 두고 선물로만 셈
 // 크기별 CVD: 분 시각 → [선물 매수×6, 선물 매도×6, 현물 매수×6, 현물 매도×6]. 칸 = 체결 하나의 금액 구간 $100~1K·1K~10K·10K~100K·100K~1M·1M+ (누적 아님) + 마지막 칸 전체
 const SZ_E = [100, 1e3, 1e4, 1e5, 1e6], SZN = SZ_E.length + 1;
-const SZ_L = [['$100–1K', '100', '#f59f00'], ['$1K–10K', '1K', '#2fb344'], ['$10K–100K', '10K', '#c0392b'], ['$100K–1M', '100K', '#1f77d0'], ['$1M+', '1M+', '#8d6e63'], [LANG === 'en' ? 'All' : '전체', LANG === 'en' ? 'All' : '전체', '#7e57c2']];   // [이름, 좁을 때 이름, 색]
+const SZ_L = [['$100–1K', '100', '#f59f00'], ['$1K–10K', '1K', '#2fb344'], ['$10K–100K', '10K', '#c0392b'], ['$100K–1M', '100K', '#1f77d0'], ['$1M+', '1M+', '#8d6e63'], ['All', 'All', '#7e57c2']];   // [이름, 좁을 때 이름, 색]
 const sz = { m:new Map(), min:Infinity, max:-Infinity };
 const szSeen = t => { if (t < sz.min) sz.min = t; if (t > sz.max) sz.max = t; };
 try { const a = JSON.parse(localStorage.getItem('btcSize') || '[]'), lim = Date.now() - 3 * 864e5; for (const [t, ...v] of a) if (t >= lim && v.length === SZN * 4){ sz.m.set(t, v); szSeen(t); } } catch (e){}
@@ -2869,7 +2871,7 @@ function render(){
     const drawHead = () => {
       if (pn.id === 'scvd'){   /* 크기별 CVD 제목줄: 구간 이름을 누르면 그 선 끄고 켜기, 맨 끝 칩은 선물+현물 → 선물 → 현물 */
         const offL = IND.off.scvd || [], src = ST.szSrc || 'all', X0 = 16 + nameW, XM = cw - 108, cy = y0 + HDR / 2 + 1;
-        const sTxt = sh => ({ all:sh ? 'F+S' : LL('선물+현물', 'Fut+Spot'), fut:sh ? 'F' : LL('선물', 'Futures'), spot:sh ? 'S' : LL('현물', 'Spot') })[src];
+        const sTxt = sh => ({ all:sh ? 'F+S' : 'Fut+Spot', fut:sh ? 'F' : 'Futures', spot:sh ? 'S' : 'Spot' })[src];
         ctx.save(); ctx.beginPath(); ctx.rect(0, y0, XM, HDR); ctx.clip(); ctx.textAlign = 'left'; ctx.font = '600 10.5px sans-serif';
         const lay = lv => { const w = SZ_L.map(q => lv > 1 ? 16 : 9 + ctx.measureText(q[lv]).width + 8); return { w, sw:ctx.measureText(sTxt(lv > 0)).width + 10, tot:w.reduce((a, b) => a + b, 0) + ctx.measureText(sTxt(lv > 0)).width + 14 }; };
         let lv = 0, L0 = lay(0); while (lv < 2 && X0 + L0.tot > XM) L0 = lay(++lv);   /* 좁으면 짧은 이름 → 색 네모만 (이름은 지표 메뉴에) */
@@ -2929,7 +2931,7 @@ function render(){
       }
       if (pn.id === 'scvd' && drawnM && hover.y >= top2 && hover.y <= bot2 + 2){   /* 크기별 CVD: 선마다 점 옆에 그 선 색 상자로 값 (겹치면 위아래로 비킴) */
         ctx.font = '700 10px sans-serif'; ctx.textAlign = 'left';
-        const tags = drawnM.map(m => { const yy = yAt(m.d); if (yy == null || m.v == null) return null; const t = `${SZ_L[m.j][1]} ${m.v >= 0 ? '+' : '-'}${fu(Math.abs(m.v))}`; return { yy, t, w:ctx.measureText(t).width + 8, c:SZ_L[m.j][2] }; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+        const tags = drawnM.map(m => { const yy = yAt(m.d); if (yy == null || m.v == null) return null; const t = `${m.v >= 0 ? '+' : '-'}${fu(Math.abs(m.v))}`;   /* 구간 이름 없이 금액만 (색으로 구분) */ return { yy, t, w:ctx.measureText(t).width + 8, c:SZ_L[m.j][2] }; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
         const HH = Math.max(11, Math.min(14, (bot2 - top2) / Math.max(1, tags.length))); let last = -1e9; for (const g of tags){ g.ly = Math.max(g.yy, last + HH); last = g.ly; }
         const over = last + HH / 2 - bot2; if (over > 0) for (const g of tags) g.ly -= over;   /* 아래로 넘치면 전체를 위로 */
         last = -1e9; for (const g of tags){ g.ly = Math.max(g.ly, top2 + HH / 2, last + HH); last = g.ly; }   /* 위로 올린 뒤 위 끝에 걸린 것끼리 다시 겹치지 않게 */
@@ -3702,11 +3704,11 @@ function buildMenu(){
     const ln = (k === 'ema' || k === 'sma') && d.cols, lon = !(IND.off[k] && IND.off[k][j]);   // EMA·MA: 색 칩을 누르면 그 선만 켜고 끔
     return `<label class="prm${ln && !lon ? ' lnoff' : ''}">${ln ? `<button type="button" class="lnsw" data-k="${k}" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${d.cols[j]}"></button>` : d.cols ? `<i class="sw" style="background:${d.cols[j]}"></i>` : ''}<span>${escH(nm)}</span><input type="number" inputmode="decimal" data-k="${k}" data-j="${j}" min="${mn}" max="${mx}" step="${st}" value="${v ? v : mn === 0 ? '' : v}" aria-label="${escH(d.full + ' ' + nm)}"></label>`; }).join('');
   const szSw = () => SZ_L.map((q, j) => { const lon = !(IND.off.scvd && IND.off.scvd[j]); return `<label class="prm${lon ? '' : ' lnoff'}"><button type="button" class="lnsw" data-k="scvd" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${q[2]}"></button><span>${escH(q[0])}</span></label>`; }).join('');   /* 크기별 CVD 선별 켜기·끄기 */
-  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b><small>${escH(d.desc)}</small></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : k === 'scvd' ? `<div class="prms">${szSw()}</div>` : ''}</div>`;
+  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b>${d.desc ? `<small>${escH(d.desc)}</small>` : ''}</span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : k === 'scvd' ? `<div class="prms">${szSw()}</div>` : ''}</div>`;
   $('indBody').innerHTML =
     TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
-    row('disp', 'liq', { full:tr('청산 매물대'), desc:LL('추정 청산이 몰린 가격대(파란·빨간·회색 띠)', 'Estimated liquidation clusters (blue·red·grey bands)') }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
-    `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>${LL('매물대 색', 'Band colors')}</b><small>${LL('파랑·빨강은 롱·숏을 색으로 구분. Viridis는 물량이 많을수록 보라→초록→노랑 (롱·숏은 라벨 글자로)', 'Blue·red shows long vs short by color. Viridis goes purple→green→yellow as size grows (long/short in the label text)')}</small></span></div><div class="prms">${[['bluered', LL('파랑·빨강', 'Blue·red'), 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ['viridis', 'Viridis', 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)']].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>` +
+    row('disp', 'liq', { full:'Liq bands' }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
+    `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ['viridis', 'Viridis', 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)']].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>` +
     TT`<h5>아래 패널<small>체크한 순서대로 맨 아래에 붙어요. 패널 제목줄의 ×로도 뺄 수 있어요</small></h5>${Object.entries(SUB_DEF).map(([k, d]) => row('sub', k, d, panes.some(p => p.id === k))).join('')}` +
     TT`<h5>화면</h5>${row('book', 'book', { full:tr('호가창'), desc:tr('오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요') }, ST.book)}` +
     row('disp', 'bookLbl', { full:tr('호가 라벨'), desc:tr('매물벽 가격·금액과 취소·체결 라벨. 끄면 막대와 강조선만 남아요') }, ST.bookLbl).replace('class="ind-row"', `class="ind-row sub${ST.book ? '' : ' off'}"`) + '<i id="mqPh"></i>' +
