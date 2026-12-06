@@ -1777,7 +1777,7 @@ function render(){
         o.x0 = xT(o.es[0].t);
       }
       { // 같은 쪽(롱·숏) 띠 사이에 빈 칸이 조금(줌인할수록 최대 3칸) 끼어 있으면, 위·아래 띠 색을 거리에 따라 섞어 채움 → 이어진 가격대가 하얗게 끊겨 보이지 않음. 줌아웃해서 또렷하게 볼 땐 채우지 않음
-        const maxGap = liqFast ? 0 : Math.round(3 * smooth * render.liqRef);   /* 칸 수가 아니라 화면 기준 길이로: 칸 크기가 한 단계 바뀌어도 이어 붙는 범위가 갑자기 달라지지 않게 */
+        const maxGap = Math.round(3 * smooth * render.liqRef);   /* 끄는 중에도 채움(빼면 끌 때 띠가 얇아졌다가 멈추면 퍼져 보였음) */   /* 칸 수가 아니라 화면 기준 길이로: 칸 크기가 한 단계 바뀌어도 이어 붙는 범위가 갑자기 달라지지 않게 */
         if (maxGap > 0){ oc.globalCompositeOperation = 'lighter';
           let prev = -1; for (let r = 0; r < rows; r++){ if (!rowSide[r]) continue;
             const gap = r - prev - 1;
@@ -1797,7 +1797,7 @@ function render(){
         if (!render.liqOff3) render.liqOff3 = document.createElement('canvas');
         const L3 = render.liqOff3; if (L3.width !== OW || L3.height !== RH){ L3.width = OW; L3.height = RH; }
         /* 세로 흐림: [1,2,1] 패스를 이동 거리 1·2·4…로 여러 번 → 가우스에 가까움 (시그마 = 칸 높이의 0.6×smooth) */
-        let V = liqFast ? 0 : Math.pow(0.6 * smooth * SUB * render.liqRef, 2); const shifts = []; for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }
+        let V = Math.pow(0.6 * smooth * SUB * render.liqRef, 2); const shifts = []; if (liqFast){ const d = Math.max(1, Math.round(Math.sqrt(V))); if (V > 0.2) shifts.push(d, d); } else for (let k = 1; V > 0.2 && shifts.length < 7; k *= 2){ const d = Math.max(1, Math.min(k, Math.floor(Math.sqrt(2 * V)))); shifts.push(d); V -= d * d / 2; }   /* 끄는 중엔 같은 퍼짐(분산)을 2번에 나눠 근사 → 가볍게, 굵기는 멈췄을 때와 같게 */
         let src = LO, dst = L2;
         for (const d of shifts){ const c2 = dst.getContext('2d'); c2.globalCompositeOperation = 'copy'; c2.globalAlpha = 1; c2.clearRect(0, 0, OW, RH); c2.globalCompositeOperation = 'lighter';
           c2.globalAlpha = .5; c2.drawImage(src, 0, 0); c2.globalAlpha = .25; c2.drawImage(src, 0, -d); c2.drawImage(src, 0, d); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1;
