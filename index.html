@@ -3695,7 +3695,7 @@ const MQ_IN = $('minQty');   // 최소 규모 입력칸: 메뉴를 닫으면 문
 addSpin(MQ_IN);
 // 최소 규모 칸: 지표 메뉴 '화면'의 호가창 아래로 (메뉴를 다시 그려도 같은 입력칸을 옮겨 붙임)
 const mqRow = document.createElement('div'); mqRow.className = 'ind-row sub';
-mqRow.innerHTML = `<div class="ind-on nt"><span><b>${tr('최소 규모')}</b><small>${LL('입력한 금액보다 작은 매물벽은 숨겨요', 'Hides order book walls smaller than this amount')}</small></span></div><div class="prms"><label class="prm"><span>$</span><i class="mqSlot"></i><span>M</span></label></div>`;
+mqRow.innerHTML = `<div class="ind-on nt"><span><b>${tr('최소 규모')}</b></span></div><div class="prms"><label class="prm"><span>$</span><i class="mqSlot"></i><span>M</span></label></div>`;
 mqRow.querySelector('.mqSlot').replaceWith($('minQty').parentNode);
 $('minQtyHome').remove();
 const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
@@ -3704,7 +3704,7 @@ function buildMenu(){
     const ln = (k === 'ema' || k === 'sma') && d.cols, lon = !(IND.off[k] && IND.off[k][j]);   // EMA·MA: 색 칩을 누르면 그 선만 켜고 끔
     return `<label class="prm${ln && !lon ? ' lnoff' : ''}">${ln ? `<button type="button" class="lnsw" data-k="${k}" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${d.cols[j]}"></button>` : d.cols ? `<i class="sw" style="background:${d.cols[j]}"></i>` : ''}<span>${escH(nm)}</span><input type="number" inputmode="decimal" data-k="${k}" data-j="${j}" min="${mn}" max="${mx}" step="${st}" value="${v ? v : mn === 0 ? '' : v}" aria-label="${escH(d.full + ' ' + nm)}"></label>`; }).join('');
   const szSw = () => SZ_L.map((q, j) => { const lon = !(IND.off.scvd && IND.off.scvd[j]); return `<label class="prm${lon ? '' : ' lnoff'}"><button type="button" class="lnsw" data-k="scvd" data-j="${j}" aria-pressed="${lon}" title="${escH(tr('이 선 켜기·끄기'))}" style="--c:${q[2]}"></button><span>${escH(q[0])}</span></label>`; }).join('');   /* 크기별 CVD 선별 켜기·끄기 */
-  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b>${d.desc ? `<small>${escH(d.desc)}</small>` : ''}</span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : k === 'scvd' ? `<div class="prms">${szSw()}</div>` : ''}</div>`;
+  const row = (grp, k, d, on) => `<div class="ind-row"><label class="ind-on"><input type="checkbox" data-grp="${grp}" data-k="${k}"${on ? ' checked' : ''}><span><b>${escH(d.full)}</b></span></label>${d.prm ? `<div class="prms">${prms(k, d)}</div>` : k === 'scvd' ? `<div class="prms">${szSw()}</div>` : ''}</div>`;
   $('indBody').innerHTML =
     TT`<h5>메인 차트</h5>${Object.entries(OV_DEF).map(([k, d]) => row('ov', k, d, IND.on[k])).join('')}` +
     row('disp', 'liq', { full:'Liq bands' }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
@@ -3721,7 +3721,7 @@ function buildMenu(){
     row('disp', 'calc', { full:LL('포지션 계산기', 'Position size'), desc:LL('상단바 계산기 칩. 최신 ATR × 배수로 손절거리를 잡고, 감당할 손실에 맞는 수량·포지션 크기를 알려줘요', 'Calculator chip in the top bar. Sets the stop from the latest ATR × multiple and sizes the position to your risk') }, ST.calc) +
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess) +
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp) +
-    `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b><small>${LL('차트를 우클릭해 그 가격에 알림을 걸어요. 닿으면 초인종 소리가 나고 알림은 사라져요', 'Right-click the chart to set an alert at that price. It rings a doorbell when hit, then clears')}</small></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>` +
+    `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>` +
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer);
   mqRow.classList.toggle('off', !ST.book); $('mqPh').replaceWith(mqRow);
   $('indBody').querySelectorAll('input[type=number]').forEach(addSpin);
