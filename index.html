@@ -473,7 +473,7 @@ const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N 
 const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
 const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'scvd'] };   /* 고래 CVD는 크기별 CVD로 대체(사용자 요청) */   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
-const REC_OFF = () => ({ scvd:[true, true, true, false, true, true] });   /* 크기별 CVD 기본: $100K–1M만 켬(사용자 요청) */
+const REC_OFF = () => ({ scvd:[true, true, true, false, false, true] });   /* 크기별 CVD 기본: $100K–1M·$1M+만 켬(사용자 요청) */
 const IND = { on:{}, p:indDefP(), off:REC_OFF() };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
 const PANE_DEF = () => REC.panes.map(id => ({ id, open:true, h:SUB_DEF[id].h }));
 let panes = PANE_DEF();
