@@ -1049,8 +1049,8 @@ const SOLO = { aurora:['Aurora', [106,76,147], [43,182,115], [249,231,30]], lava
   gray:['Grayscale', [74,74,74], [160,160,160], [255,255,255]], viridis:['Viridis'], deepblue:['Deep blue', [29,78,216], [34,211,238], [251,191,36]], ocean:['Ocean', [30,91,184], [54,163,224], [255,255,255]],
   spectrum:['Spectrum', [34,197,94], [245,158,11], [239,68,68]], ink:['Ink', [107,114,128], [192,196,204], [255,255,255]] };
 for (const [k, [, a, b, c]] of Object.entries(SOLO)) if (a) PALS[k] = { A:[[0, a], [.5, b], [1, c]] };
-/* 팔레트는 다크 배경 기준(작은 물량 = 어두운 색 → 큰 물량 = 밝은 색) → 라이트 모드는 같은 색을 순서만 반대로(작은 물량 = 밝은 색 → 큰 물량 = 어두운 색). 색 자체는 바꾸지 않음(사용자 요청). Viridis도 같은 규칙 */
-for (const k of Object.keys(SOLO)) PALS[k].AL = PALS[k].A.map(([t, c]) => [1 - t, c]).reverse();
+/* 라이트 모드도 다크 모드 색 그대로(사용자 요청: 다크 색으로 통일) — 라이트 전용 색(AL·LL·SL)은 쓰지 않음 */
+for (const P of Object.values(PALS)){ delete P.AL; delete P.LL; delete P.SL; }
 const solGrad = k => { const st = PALS[k].A; return `linear-gradient(90deg,${st.map(([, c]) => `rgb(${c})`).join(',')})`; };
 /* 유동성 히트맵 두 가지 색(매수 호가, 매도 호가) */
 const DUO = { candle:['Candle', [38,166,154], [239,83,80]], heat:['Heat', [45,212,191], [251,146,60]], emerald:['Emerald', [16,185,129], [239,68,68]], orchid:['Orchid', [168,85,247], [236,72,153]],
