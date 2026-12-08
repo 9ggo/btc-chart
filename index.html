@@ -203,6 +203,7 @@ footer{position:relative}
 .palbtn{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;font:inherit;font-size:12px;font-weight:600;color:inherit;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer}
 .palbtn i{width:22px;height:10px;border-radius:3px;flex:none}
 .palbtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.palgrid{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:520px}.palgrid .palbtn{height:22px;padding:0 7px;font-size:11.5px;gap:5px}.palgrid .palbtn i{width:18px}.palgrid .pgsep{flex-basis:100%;height:0}
 .prm.lnoff span,.prm.lnoff input{opacity:.45}
 .sheet-bd .prm input{width:62px;padding:5px 7px;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}   /* 16px 미만이면 아이폰·아이패드가 입력할 때 화면을 확대함 */
 .sheet-ft{display:flex;gap:8px;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line)}
@@ -1041,7 +1042,22 @@ const PALS = {
   viridis: { A:[[0,[132,70,190]],[.25,[80,120,205]],[.5,[38,170,160]],[.75,[110,212,100]],[1,[253,231,37]]],   // 히트맵 Viridis: 보라→파랑→청록→초록→노랑 (롱·숏 같은 색, 물량만 표시). 다크 모드: 원래 짙은 보라(68,1,84)는 검은 배경에 묻혀서 밝게 올림
              AL:[[0,[68,1,84]],[.25,[59,82,139]],[.5,[33,145,140]],[.75,[94,201,98]],[1,[200,175,0]]] }   // 라이트 모드: 흰 배경에서 노랑이 묻히지 않게 끝을 진한 금색으로
 };
+/* 단색 팔레트(사용자 요청, 스크린샷 목록): 어두운 쪽 → 가운데 → 밝은 쪽. 청산 매물대(물량만)와 유동성 히트맵 단색 모드가 같이 씀.
+   라이트 모드는 순서를 뒤집고 살짝 어둡게(큰 물량이 진한 색) — 밝은 배경에서 흰색·노랑 끝이 묻히지 않게. Viridis는 원래 정의 그대로 */
+const SOLO = { aurora:['Aurora', [106,76,147], [43,182,115], [249,231,30]], lava:['Lava', [43,11,63], [176,48,106], [253,224,160]], afterglow:['Afterglow', [217,102,122], [242,169,130], [255,241,201]],
+  classic:['Classic', [107,122,58], [184,208,138], [255,255,255]], cool:['Cool', [74,100,120], [169,205,224], [255,255,255]], flame:['Flame', [122,90,42], [224,160,80], [255,246,224]],
+  gray:['Grayscale', [74,74,74], [160,160,160], [255,255,255]], viridis:['Viridis'], deepblue:['Deep blue', [29,78,216], [34,211,238], [251,191,36]], ocean:['Ocean', [30,91,184], [54,163,224], [255,255,255]],
+  spectrum:['Spectrum', [34,197,94], [245,158,11], [239,68,68]], ink:['Ink', [107,114,128], [192,196,204], [255,255,255]] };
+for (const [k, [, a, b, c]] of Object.entries(SOLO)) if (a){ const dk = v => v.map(x => Math.round(x * .85)); PALS[k] = { A:[[0, a], [.5, b], [1, c]], AL:[[0, dk(c)], [.5, dk(b)], [1, dk(a)]] }; }
+const solGrad = k => { const st = PALS[k].A; return `linear-gradient(90deg,${st.map(([, c]) => `rgb(${c})`).join(',')})`; };
+/* 유동성 히트맵 두 가지 색(매수 호가, 매도 호가) */
+const DUO = { candle:['Candle', [38,166,154], [239,83,80]], heat:['Heat', [45,212,191], [251,146,60]], emerald:['Emerald', [16,185,129], [239,68,68]], orchid:['Orchid', [168,85,247], [236,72,153]],
+  polar:['Polar', [59,130,246], [250,204,21]], coral:['Coral', [20,184,166], [251,113,133]], circuit:['Circuit', [163,230,53], [139,92,246]], hicon:['High contrast', [34,255,0], [255,0,204]] };
+const LQ = (() => { try { const o = JSON.parse(localStorage.getItem('btcLqh') || '{}'); return { m:o.m === 1 ? 1 : 2, p1:PALS[o.p1] && SOLO[o.p1] ? o.p1 : 'aurora', p2:DUO[o.p2] ? o.p2 : 'candle' }; } catch (e){ return { m:2, p1:'aurora', p2:'candle' }; } })();
+const lqSave = () => { try { localStorage.setItem('btcLqh', JSON.stringify(LQ)); } catch (e){} };
+const solRGB = (k, r) => { const st = (ST.theme === 'light' && PALS[k].AL) || PALS[k].A; for (let i = 1; i < st.length; i++) if (r <= st[i][0]){ const [a, ca] = st[i - 1], [b, cb] = st[i], f = (r - a) / (b - a || 1); return ca.map((v, j) => Math.round(v + (cb[j] - v) * f)); } return st[st.length - 1][1]; };
 let T = THEMES.dark;
+const palRGBk = (k, r) => { const s0 = ST.pal; ST.pal = k; const c = palRGB('L', r); ST.pal = s0; return c; };   /* 지정한 팔레트로 색 하나 */
 function palRGB(side, r){
   const P = PALS[ST.pal] || PALS.bluered;
   const lt = ST.theme === 'light';
@@ -1057,7 +1073,7 @@ function palRGB(side, r){
 function heat(side, r, am){
   r = Math.min(1, Math.max(0, r)) ** 0.6;
   const [R, G, B] = palRGB(side, r);
-  const a = ST.pal === 'viridis' ? (ST.theme === 'light' ? 0.14 + 0.76 * r ** 1.25 : 0.20 + 0.70 * r ** 1.25) : ST.theme === 'light' ? 0.22 + 0.73 * r : 0.12 + 0.68 * r;   /* Viridis: 작은 물량(보라·파랑)은 거의 비치게, 큰 물량(초록·노랑)만 진하게 */
+  const a = PALS[ST.pal] && PALS[ST.pal].A ? (ST.theme === 'light' ? 0.14 + 0.76 * r ** 1.25 : 0.20 + 0.70 * r ** 1.25) : ST.theme === 'light' ? 0.22 + 0.73 * r : 0.12 + 0.68 * r;   /* Viridis: 작은 물량(보라·파랑)은 거의 비치게, 큰 물량(초록·노랑)만 진하게 */
   return `rgba(${R},${G},${B},${Math.min(1, a * am).toFixed(3)})`;
 }
 function liqText(side){   // 라벨 글자색: 팔레트의 밝은 쪽, 라이트 모드에선 어둡게
@@ -2105,11 +2121,15 @@ function render(){
     for (const [side, mp] of [[0, futBook.bids], [1, futBook.asks]]) for (const [p, [q]] of mp){ if (p < lo - Bq || p > hi + Bq) continue; const k = Math.floor(p / Bq), o = bk.get(k) || [0, 0]; o[side] += p * q; bk.set(k, o); }
     let mx = 0; for (const o of bk.values()) mx = Math.max(mx, o[0] + o[1]);
     if (mx > 0){
-      const LW = Math.max(80, cw * .22), x1 = cw, hpx = Bq * phh / rng;
-      const gB = ctx.createLinearGradient(x1 - LW, 0, x1, 0), gA = ctx.createLinearGradient(x1 - LW, 0, x1, 0);
-      gB.addColorStop(0, 'rgba(38,166,154,.12)'); gB.addColorStop(1, 'rgba(38,166,154,.85)'); gA.addColorStop(0, 'rgba(239,83,80,.12)'); gA.addColorStop(1, 'rgba(239,83,80,.85)');
+      const LW = Math.max(80, cw * .22), x1 = cw, hpx = Bq * phh / rng, lt = ST.theme === 'light';
+      /* 두 가지 색: 매수·매도 호가 색, 왼쪽으로 옅어짐. 단색: 물량이 클수록 팔레트 끝 색·진하게(매수·매도 구분 없음) */
+      const D2 = DUO[LQ.p2] || DUO.candle, dk = c => lt ? c.map(v => Math.round(v * .85)) : c, mkG = c => { const g = ctx.createLinearGradient(x1 - LW, 0, x1, 0); g.addColorStop(0, `rgba(${c},.12)`); g.addColorStop(1, `rgba(${c},.85)`); return g; };
+      const gB = LQ.m === 2 ? mkG(dk(D2[1])) : null, gA = LQ.m === 2 ? mkG(dk(D2[2])) : null;
       for (const [k, [b, a]] of bk){ const yb = y((k + 1) * Bq), hh = Math.max(1, hpx - (hpx >= 4 ? 1 : 0)); if (yb > bot || yb + hh < top) continue;
-        const len = (b + a) / mx * LW; if (len < .5) continue; ctx.fillStyle = b >= a ? gB : gA; ctx.fillRect(x1 - len, yb, len, hh); }
+        const r = (b + a) / mx, len = r * LW; if (len < .5) continue;
+        if (LQ.m === 2) ctx.fillStyle = b >= a ? gB : gA;
+        else { const q = Math.min(1, r) ** .6, c = LQ.p1 === 'viridis' ? palRGBk('viridis', q) : solRGB(LQ.p1, q); ctx.fillStyle = `rgba(${c},${(.25 + .65 * q).toFixed(3)})`; }
+        ctx.fillRect(x1 - len, yb, len, hh); }
     }
   }
   // 캔들
@@ -3974,7 +3994,7 @@ function editText(d, isNew){
 const store = { get(k){ try { return localStorage.getItem(k); } catch (e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e){} }, del(k){ try { localStorage.removeItem(k); } catch (e){} } };
 // 청산 매물대 색: 라이트·다크 모드마다 따로 기억 (기본: 라이트 파랑·빨강, 다크 Viridis)
 const palKey = () => ST.theme === 'dark' ? 'btcLiqPalD' : 'btcLiqPalL';
-const loadPal = () => { const v = store.get(palKey()); ST.pal = v === 'viridis' || v === 'bluered' ? v : ST.theme === 'dark' ? 'viridis' : 'bluered'; };
+const loadPal = () => { const v = store.get(palKey()); ST.pal = PALS[v] ? v : ST.theme === 'dark' ? 'viridis' : 'bluered'; };
 function applyLook(){
   loadPal();
   document.documentElement.dataset.theme = ST.theme;
@@ -4017,9 +4037,13 @@ function buildMenu(){
   /* 항목: [분류, 구역, html, 검색 글자, 켜짐] → 고른 분류·검색어로 거름 */
   const items = [], it = (cat, sec, html, q, on) => items.push({ cat, sec, html, q:(q || '').toLowerCase(), on:!!on });
   const ko = nm => Object.keys(EN).filter(kk => EN[kk] === nm).join(' ');   /* 한국어로도 찾을 수 있게(이름은 영어로 보임) */
-  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]), [k, d.full, d.sh, ko(d.full)].join(' '), IND.on[k]);
+  const lqRow = () => `<div class="ind-row sub${IND.on.lqh ? '' : ' off'}"><div class="ind-on nt"><span><b>Colors</b></span></div><div class="prms palgrid">` +
+    [[1, LL('단색', 'Single')], [2, LL('두 가지 색', 'Two colors')]].map(([m, nm]) => `<button type="button" class="palbtn lqmode" data-m="${m}" aria-pressed="${LQ.m === m}">${nm}</button>`).join('') + '<i class="pgsep"></i>' +
+    (LQ.m === 1 ? Object.entries(SOLO).map(([k, [nm]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p1 === k}"><i style="background:${k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)}"></i>${nm}</button>`)
+                : Object.entries(DUO).map(([k, [nm, b, a]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p2 === k}"><i style="background:linear-gradient(90deg,rgb(${b}) 50%,rgb(${a}) 50%)"></i>${nm}</button>`)).join('') + '</div></div>';
+  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]) + (k === 'lqh' ? lqRow() : ''), [k, d.full, d.sh, ko(d.full), k === 'lqh' ? '유동성 히트맵 호가' : ''].join(' '), IND.on[k]);
   it('main', 'main', row('disp', 'liq', { full:'Liq bands' }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
-    `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ['viridis', 'Viridis', 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)']].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>`, 'liq bands liquidation heatmap 청산 매물대 히트맵', ST.liq);
+    `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms palgrid">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ...Object.entries(SOLO).map(([k, [nm]]) => [k, nm, k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)])].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>`, 'liq bands liquidation heatmap 청산 매물대 히트맵', ST.liq);
   for (const [k, d] of Object.entries(SUB_DEF)) it(SUB_CAT[k] || 'osc', SUB_CAT[k] || 'osc', row('sub', k, d, panes.some(p => p.id === k)), [k, d.full, d.nm, ko(d.full), ko(d.nm)].join(' '), panes.some(p => p.id === k));
   const dsp = [   /* 호가창·호가 라벨·최소 규모 항목은 없앰(사용자 요청, 호가창은 늘 꺼짐) */
     row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트 아래쪽에 앞으로 12주 일정 표시(▲)', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, upcoming 12 weeks marked (▲) at the bottom of 4h and smaller charts') }, ST.econ),
@@ -4098,6 +4122,9 @@ $('indDone').addEventListener('click', closeInd);
 dlg.addEventListener('click', e => { if (e.target === dlg) closeInd(); });
 $('indBody').addEventListener('click', e => {   // 청산 매물대 색 고르기
   const b = e.target.closest('.palbtn'); if (!b) return;
+  if (b.classList.contains('lqmode') || b.classList.contains('lqpal')){   /* 유동성 히트맵 색: 단색/두 가지 색 + 팔레트 */
+    if (b.dataset.m) LQ.m = +b.dataset.m; else if (LQ.m === 1) LQ.p1 = b.dataset.p; else LQ.p2 = b.dataset.p;
+    lqSave(); buildMenu(); redraw(); return; }
   ST.pal = b.dataset.pal; store.set(palKey(), ST.pal); applyLook(); buildMenu();
 });
 $('indBody').addEventListener('click', e => {   // EMA·MA 선별 켜기·끄기
