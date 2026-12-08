@@ -1048,7 +1048,9 @@ const SOLO = { aurora:['Aurora', [106,76,147], [43,182,115], [249,231,30]], lava
   classic:['Classic', [107,122,58], [184,208,138], [255,255,255]], cool:['Cool', [74,100,120], [169,205,224], [255,255,255]], flame:['Flame', [122,90,42], [224,160,80], [255,246,224]],
   gray:['Grayscale', [74,74,74], [160,160,160], [255,255,255]], viridis:['Viridis'], deepblue:['Deep blue', [29,78,216], [34,211,238], [251,191,36]], ocean:['Ocean', [30,91,184], [54,163,224], [255,255,255]],
   spectrum:['Spectrum', [34,197,94], [245,158,11], [239,68,68]], ink:['Ink', [107,114,128], [192,196,204], [255,255,255]] };
-for (const [k, [, a, b, c]] of Object.entries(SOLO)) if (a){ const dk = v => v.map(x => Math.round(x * .85)); PALS[k] = { A:[[0, a], [.5, b], [1, c]], AL:[[0, dk(c)], [.5, dk(b)], [1, dk(a)]] }; }
+for (const [k, [, a, b, c]] of Object.entries(SOLO)) if (a) PALS[k] = { A:[[0, a], [.5, b], [1, c]] };
+/* 팔레트는 다크 배경 기준(작은 물량 = 어두운 색 → 큰 물량 = 밝은 색) → 라이트 모드는 같은 색을 순서만 반대로(작은 물량 = 밝은 색 → 큰 물량 = 어두운 색). 색 자체는 바꾸지 않음(사용자 요청). Viridis도 같은 규칙 */
+for (const k of Object.keys(SOLO)) PALS[k].AL = PALS[k].A.map(([t, c]) => [1 - t, c]).reverse();
 const solGrad = k => { const st = PALS[k].A; return `linear-gradient(90deg,${st.map(([, c]) => `rgb(${c})`).join(',')})`; };
 /* 유동성 히트맵 두 가지 색(매수 호가, 매도 호가) */
 const DUO = { candle:['Candle', [38,166,154], [239,83,80]], heat:['Heat', [45,212,191], [251,146,60]], emerald:['Emerald', [16,185,129], [239,68,68]], orchid:['Orchid', [168,85,247], [236,72,153]],
@@ -2123,7 +2125,7 @@ function render(){
     if (mx > 0){
       const LW = Math.max(80, cw * .22), x1 = cw, hpx = Bq * phh / rng, lt = ST.theme === 'light';
       /* 두 가지 색: 매수·매도 호가 색, 왼쪽으로 옅어짐. 단색: 물량이 클수록 팔레트 끝 색·진하게(매수·매도 구분 없음) */
-      const D2 = DUO[LQ.p2] || DUO.candle, dk = c => lt ? c.map(v => Math.round(v * .85)) : c, mkG = c => { const g = ctx.createLinearGradient(x1 - LW, 0, x1, 0); g.addColorStop(0, `rgba(${c},.12)`); g.addColorStop(1, `rgba(${c},.85)`); return g; };
+      const D2 = DUO[LQ.p2] || DUO.candle, dk = c => c,   /* 두 가지 색은 테마와 상관없이 같은 색 */ mkG = c => { const g = ctx.createLinearGradient(x1 - LW, 0, x1, 0); g.addColorStop(0, `rgba(${c},.12)`); g.addColorStop(1, `rgba(${c},.85)`); return g; };
       const gB = LQ.m === 2 ? mkG(dk(D2[1])) : null, gA = LQ.m === 2 ? mkG(dk(D2[2])) : null;
       for (const [k, [b, a]] of bk){ const yb = y((k + 1) * Bq), hh = Math.max(1, hpx - (hpx >= 4 ? 1 : 0)); if (yb > bot || yb + hh < top) continue;
         const r = (b + a) / mx, len = r * LW; if (len < .5) continue;
