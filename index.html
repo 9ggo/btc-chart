@@ -297,7 +297,7 @@ header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-conte
 #drawBar button{height:22px;padding:0 4px;display:inline-grid;place-items:center;color:var(--ink)}
 #drawBar button.on{background:var(--ink);color:var(--bg)}
 #drawBar .dbsep{width:1px;align-self:stretch;margin:0 2px;background:var(--line)}
-#drawBar #dbDel{color:#d04040}
+#drawBar #dbDel{color:#d04040}#drawBar #dbFx{display:none;font-size:11px;font-weight:600;padding:0 6px;border-radius:5px}#drawBar.fb #dbFx{display:inline-grid}#drawBar #dbFx.on{background:var(--ink);color:var(--bg)}   /* 피보: 확장·반대쪽 레벨 */
 #drawBar #dbFs{display:none;align-items:center;gap:2px}#drawBar #dbFs b{min-width:30px;text-align:center;font-size:11px;font-weight:600}
 #drawBar.tx #dbFs{display:flex}#drawBar.tx #dbW,#drawBar.tx #dbO,#drawBar.tx button[data-ds]{display:none}#drawBar.ed #dbLock,#drawBar.ed #dbHide,#drawBar.ed #dbDel,#drawBar.ed .dbsep{display:none}   /* 텍스트: 글씨 크기, 입력 중엔 색·크기만 */
 #wrap>.prof #profPop{left:auto;right:0}#reset svg{display:block;width:14px;height:14px}
@@ -373,7 +373,7 @@ html.noCalc #mkCalc{display:none!important}   /* 지표 메뉴 '화면'에서 �
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><button type="button" id="dbFx"></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -974,6 +974,11 @@ async function resolveDraws(){
 setTimeout(resolveDraws, 1500); setInterval(resolveDraws, 60000);   /* 불러온 작도(다른 기기에서 동기화된 것 포함)·방금 마감된 봉의 점 */
 // 작도 모양: 색(d.col)·굵기(d.lw)·투명도(d.op)·선 모양(d.ds: 'solid'|'dash'|'dot'). 없으면 기본(파랑 1.3px 85% 실선)
 const DASHES = { solid:[], dash:[7, 4], dot:[1.5, 3] };
+/* 피보나치 레벨: 되돌림(fib)은 0~1, 확장(fibext, 세 점 A·B·C → C + (B−A)×레벨). d.fx가 켜져 있으면(모양 바 'Ext') 1 너머와 0 반대쪽 레벨도 그림(사용자 요청) */
+const FIB_G = '#787b86', FIB_BASE = [[0, FIB_G], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, FIB_G]];
+const FIBE_BASE = [[0, FIB_G], [0.382, '#ff9800'], [0.618, '#089981'], [1, '#2962ff'], [1.272, '#f23645'], [1.618, '#9c27b0'], [2.618, '#00bcd4']];
+const fibLv = d => d.k === 'fibext' ? (d.fx ? [[-1.618, '#00bcd4'], [-1, '#2962ff'], [-0.618, '#089981'], ...FIBE_BASE, [3.618, '#e91e63'], [4.236, '#ff9800']] : FIBE_BASE)
+  : (d.fx ? [[-1.618, '#9c27b0'], [-0.618, '#2962ff'], [-0.272, '#f23645'], ...FIB_BASE, [1.272, '#f23645'], [1.618, '#2962ff'], [2.618, '#9c27b0']] : FIB_BASE);
 const drawStyle = d => ({ col:d.col || '#2962ff', lw:d.lw || 1.3, op:d.op == null ? .85 : d.op, dash:DASHES[d.ds] || [] });
 let dSt = { col:'#2962ff', lw:1.3, op:.85, dash:[] };
 const rgbaOf = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
@@ -1009,12 +1014,14 @@ const DB_COLS = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4
   $('dbLock').addEventListener('click', () => $('ctxLock').click());
   $('dbHide').addEventListener('click', () => $('ctxHide').click());
   $('dbDel').addEventListener('click', () => $('ctxDelSel').click());
+  $('dbFx').addEventListener('click', () => { const d = drawSel; if (!d || (d.k !== 'fib' && d.k !== 'fibext')) return; d.fx = !d.fx; store.set('btcFibX', d.fx ? '1' : '0'); saveDraws(); syncDrawBar(); redraw(); });
 }
 function syncDrawBar(){   // 작도를 고르면(그리는 중·텍스트 제외) 바를 띄우고 지금 값 표시
   const bar = $('drawBar'), d = txtEditing || drawSel, show = !!(d && (d === txtEditing || (!drawing && draws.includes(d))));
   if (bar.hidden === show) bar.hidden = !show; if (!show) return;
   const st = drawStyle(d), t = LANG === 'en', tx = d.k === 'text';
   bar.classList.toggle('tx', tx); bar.classList.toggle('ed', d === txtEditing);
+  { const fb = d.k === 'fib' || d.k === 'fibext'; bar.classList.toggle('fb', fb); if (fb){ const x = $('dbFx'), lb = LL('확장·반대쪽 레벨', 'Extension levels both sides'); x.textContent = LL('확장', 'Ext'); x.title = lb; x.classList.toggle('on', !!d.fx); } }
   if (tx){ $('dbFsV').textContent = (d.fs || 12) + 'px'; $('dbFs').title = t ? 'Text size' : '글씨 크기'; }
   for (const i of bar.querySelectorAll(".dbsw i")) i.classList.toggle('on', tx ? i.dataset.c === d.col : i.dataset.c === st.col);
   $('dbW').value = String(st.lw); $('dbO').value = String(st.op);
@@ -1038,7 +1045,7 @@ function drawFollow(p){   // 그리는 중: 두 번째 점(채널 2단계는 폭
     } else { drawing.pts[drawing.pts.length - 1] = magnetTP(x, yy); }   // 버튼을 누르지 않고 움직여도 따라옴
 }
 function drawClick(){   // 그리는 중 클릭(손가락은 뗄 때): 다음 점 확정 또는 완성
-    const fin = () => { delete drawing.stage; draws.push(drawing); drawSel = drawing; drawing = null; saveDraws(); redraw(); };
+    const fin = () => { delete drawing.stage; if (drawing.k === 'fib' || drawing.k === 'fibext') drawing.fx = store.get('btcFibX') !== '0';   /* 새 피보는 마지막에 고른 확장 레벨 켬·끔 */ draws.push(drawing); drawSel = drawing; drawing = null; saveDraws(); redraw(); };
     if (drawing.arm){ delete drawing.arm; drawing.pts = [drawing.pts[0], { ...drawing.pts[0] }]; redraw(); return; }   // 이번 클릭이 첫 점 → 이제 끝점이 따라옴
     if (drawing.stage === 2 && drawing.k === 'channel'){ drawing.pts = chPts(drawing); delete drawing.off; drawing.stage = 3; drawing.base = drawing.pts.map(q => ({ ...q })); redraw(); return; }   // 채널: 폭 다음은 커서 쪽 확장 단계
     if (drawing.stage === 3){ delete drawing.base; return fin(); }
@@ -1047,6 +1054,7 @@ function drawClick(){   // 그리는 중 클릭(손가락은 뗄 때): 다음 �
     const a = drawing.pts[drawing.pts.length - 2], b = drawing.pts[drawing.pts.length - 1], Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
     if (Math.hypot(viewT2X(b.t) - viewT2X(a.t), Yv(b.p) - Yv(a.p)) < 4) return;   // 첫 점과 같은 자리면 무시하고 계속
     if (drawing.k === 'channel'){ drawing.stage = 2; drawing.off = 0; redraw(); return; }
+    if (drawing.k === 'fibext' && drawing.pts.length < 3){ drawing.pts.push({ ...drawing.pts[drawing.pts.length - 1] }); redraw(); return; }   /* 피보 확장: 세 번째 점 */
     if (EW[drawing.k] && drawing.pts.length < EW[drawing.k].lb.length){ drawing.pts.push({ ...drawing.pts[drawing.pts.length - 1] }); redraw(); return; }   // 엘리엇: 다음 파동 점
     return fin();
   }
@@ -1058,7 +1066,7 @@ function drawStep(redo){
   drawing = null; dMove = null; try { localStorage.setItem('btcDraw', drawLast); } catch (e){} setTimeout(resolveDraws, 300);
   redraw(); return true;
 }
-const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyB:'box', KeyE:'ew5', KeyA:'ewabc', KeyY:'ewtri', KeyW:'ewwxy', KeyN:'text' };
+const DRAW_KEYS = { KeyT:'trend', KeyR:'ray', KeyH:'hline', KeyC:'channel', KeyF:'fib', KeyV:'fibext', KeyB:'box', KeyE:'ew5', KeyA:'ewabc', KeyY:'ewtri', KeyW:'ewwxy', KeyN:'text' };
 // 엘리엇 파동: 점마다 붙는 이름 (첫 점은 시작 0), 선 색
 const EW = { ew5:{ lb:['0', '1', '2', '3', '4', '5'], col:'#2962ff' }, ewabc:{ lb:['0', 'A', 'B', 'C'], col:'#f57c00' }, ewtri:{ lb:['0', 'A', 'B', 'C', 'D', 'E'], col:'#8e24aa' }, ewwxy:{ lb:['0', 'W', 'X', 'Y'], col:'#00897b' } };   // 키 위치 기준(한글 입력 상태여도 동작)
 let drawFreeze = null;   // 작도·측정 중 차트 고정: { lo, hi, lastT, added }
@@ -2493,7 +2501,7 @@ function render(){
   });
   if (!((draws.length && !ST.drawHide) || drawing || brushCur)) syncDrawBar();   // 작도가 없거나 숨김이면 모양 바도 닫음
   if ((draws.length && !ST.drawHide) || drawing || brushCur){
-    const DC0 = '#2962ff', FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#2962ff'], [1, '#787b86']];
+    const DC0 = '#2962ff';
     const fpd = v => v.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
     // 작도 선은 살짝 투명하게(85%) → 캔들이 비쳐 보여 선이 캔들 위에 붕 떠 보이는 느낌을 줄임
     const seg = (x1, y1, x2, y2, col, w, dash) => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * dSt.op; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || dSt.dash); const c = clipLn(x1, y1, x2, y2, cw, H); if (c){ ctx.lineDashOffset = c[4]; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[2], c[3]); ctx.stroke(); ctx.lineDashOffset = 0; } ctx.setLineDash([]); ctx.globalAlpha = ga; };   /* 화면 밖으로 길게 뻗은 선은 화면 안 부분만 그림(크롬 계열은 화면 밖 점선 조각까지 다 만들어 렉) */
@@ -2508,7 +2516,7 @@ function render(){
     const shown = ST.drawHide ? [] : draws;   // 숨김 중에는 지금 그리는 것만
     for (const d of [...shown, ...(drawing ? [drawing] : []), ...(brushCur ? [brushCur.d] : [])]){
       if (d.arm){   // 등장 단계: 커서 자리에 손잡이와 도구 이름 (다음 클릭이 첫 점)
-        const ax = viewT2X(d.pts[0].t), ay = y(d.pts[0].p), nm = { trend:tr('추세선'), ray:tr('레이'), channel:tr('채널'), fib:tr('피보나치'), box:tr('박스'), ew5:tr('엘리엇 충격파 1-5'), ewabc:tr('엘리엇 조정파 A-B-C'), ewtri:tr('엘리엇 삼각형 A-E'), ewwxy:tr('엘리엇 복합 조정 W-X-Y'), text:tr('텍스트') }[d.k];
+        const ax = viewT2X(d.pts[0].t), ay = y(d.pts[0].p), nm = { trend:tr('추세선'), ray:tr('레이'), channel:tr('채널'), fib:tr('피보나치'), fibext:LL('피보나치 확장', 'Fib extension'), box:tr('박스'), ew5:tr('엘리엇 충격파 1-5'), ewabc:tr('엘리엇 조정파 A-B-C'), ewtri:tr('엘리엇 삼각형 A-E'), ewwxy:tr('엘리엇 복합 조정 W-X-Y'), text:tr('텍스트') }[d.k];
         handle(ax, ay); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(nm).width;
         ctx.fillStyle = DC0; ctx.fillRect(ax + 9, ay - 18, tw + 10, 16); ctx.fillStyle = '#fff'; ctx.fillText(nm, ax + 14, ay - 9); continue;
       }
@@ -2576,12 +2584,16 @@ function render(){
           }
         }
         ctx.textBaseline = 'middle';
-      } else if (d.k === 'fib'){
-        const xa = Math.min(a[0], b[0]), xb = Math.max(a[0], b[0]), p1 = d.pts[0].p, p2 = d.pts[1].p;
-        seg(a[0], a[1], b[0], b[1], '#787b86', 1, [3, 3]);   // 두 점을 잇는 기준 점선
+      } else if (d.k === 'fib' || d.k === 'fibext'){
+        const ext = d.k === 'fibext', c = P[2];
+        seg(a[0], a[1], b[0], b[1], '#787b86', 1, [3, 3]);   // 점을 잇는 기준 점선
+        if (ext && c) seg(b[0], b[1], c[0], c[1], '#787b86', 1, [3, 3]);
+        if (ext && !c){ ctx.textBaseline = 'middle'; continue; }   /* 확장: 세 번째 점 전에는 A–B 점선만 */
+        const wd = Math.abs(b[0] - a[0]), xa = ext ? c[0] : Math.min(a[0], b[0]), xb = ext ? c[0] + Math.max(wd, 30) : Math.max(a[0], b[0]);
+        const p1 = ext ? d.pts[2].p + (d.pts[1].p - d.pts[0].p) : d.pts[0].p, p2 = ext ? d.pts[2].p : d.pts[1].p;   /* 레벨 v = p2 + (p1−p2)×lv */
         ctx.font = '500 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
         const xe = xb + (xb - xa);   // 레벨 선은 두 점 사이 폭만큼 오른쪽으로 더 (1:1)
-        for (const [lv, col] of FIB){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = .6; seg(xb, yy, xe, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = 1; ctx.fillStyle = col; const ft = `${lv} (${fpd(v)})`;
+        for (const [lv, col] of fibLv(d)){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = .6; seg(xb, yy, xe, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = 1; ctx.fillStyle = col; const ft = `${lv} (${fpd(v)})`;
           if (xa + 3 >= 2) ctx.fillText(ft, xa + 3, yy - 2); else { ctx.textAlign = 'right'; ctx.fillText(ft, Math.min(xe, cw) - 3, yy - 2); ctx.textAlign = 'left'; } }   // 왼쪽 끝이 화면 밖이면 숫자는 오른쪽 끝에
         ctx.textBaseline = 'middle';
       }
@@ -3714,7 +3726,9 @@ function drawHit(x, yy, withLocked, edgeOnly){   // edgeOnly: 선 위만 (박스
     else if (d.k === 'channel'){ const [, , c, e2] = chPts(d).map((q, i) => [d.pts.length >= 4 ? ptX(d, i) : viewT2X(q.t), Yv(q.p)]); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(c[0], c[1], e2[0], e2[1]) < 6;
     }   // 채널은 양쪽 선만 (안쪽은 눌러도 차트 이동)
     else if (EW[d.k]){ for (let k = 1; k < P.length && !hit; k++) hit = dSeg(P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]) < 6; }
-    else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + Math.abs(b[0] - a[0]) + 5) for (const lv of [0, .236, .382, .5, .618, .786, 1]){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
+    else if (d.k === 'fib'){ if (x >= Math.min(a[0], b[0]) - 5 && x <= Math.max(a[0], b[0]) + Math.abs(b[0] - a[0]) + 5) for (const [lv] of fibLv(d)){ const v = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
+    else if (d.k === 'fibext' && P[2]){ const c = P[2], wd = Math.max(Math.abs(b[0] - a[0]), 30); hit = dSeg(a[0], a[1], b[0], b[1]) < 6 || dSeg(b[0], b[1], c[0], c[1]) < 6;   /* 확장: 점선 두 개 + 레벨 선 */
+      if (!hit && x >= c[0] - 5 && x <= c[0] + wd * 2 + 5) for (const [lv] of fibLv(d)){ const v = d.pts[2].p + (d.pts[1].p - d.pts[0].p) * lv; if (Math.abs(Yv(v) - yy) < 6){ hit = true; break; } } }
     if (hit) return d;
   }
   return null;
@@ -4435,7 +4449,7 @@ $('hideBtn').addEventListener('click', () => { setDrawHide(!ST.drawHide); if (ST
 $('hideBtn').addEventListener('pointerdown', e => e.stopPropagation());
 setEraser(false);
 /* 작도 도구 목록(사용자 요청: 아이패드는 키보드가 없어 T·R·H… 키를 못 씀). 고르면 키를 누른 것과 같음 → 손가락은 눌러서 끌어 맞추고 떼면 점 확정 */
-const TOOLS = [['trend', 'T', '추세선', 'Trend line'], ['ray', 'R', '반직선', 'Ray'], ['hline', 'H', '수평선', 'Horizontal line'], ['channel', 'C', '평행 채널', 'Parallel channel'], ['fib', 'F', '피보나치', 'Fib retracement'], ['box', 'B', '박스', 'Rectangle'], ['text', 'N', '텍스트', 'Text'], ['measure', 'M', '측정', 'Measure'], ['ew5', 'E', '엘리엇 12345', 'Elliott 12345'], ['ewabc', 'A', '엘리엇 ABC', 'Elliott ABC'], ['ewtri', 'Y', '엘리엇 삼각형', 'Elliott triangle'], ['ewwxy', 'W', '엘리엇 WXY', 'Elliott WXY']];
+const TOOLS = [['trend', 'T', '추세선', 'Trend line'], ['ray', 'R', '반직선', 'Ray'], ['hline', 'H', '수평선', 'Horizontal line'], ['channel', 'C', '평행 채널', 'Parallel channel'], ['fib', 'F', '피보나치', 'Fib retracement'], ['fibext', 'V', '피보나치 확장', 'Fib extension'], ['box', 'B', '박스', 'Rectangle'], ['text', 'N', '텍스트', 'Text'], ['measure', 'M', '측정', 'Measure'], ['ew5', 'E', '엘리엇 12345', 'Elliott 12345'], ['ewabc', 'A', '엘리엇 ABC', 'Elliott ABC'], ['ewtri', 'Y', '엘리엇 삼각형', 'Elliott triangle'], ['ewwxy', 'W', '엘리엇 WXY', 'Elliott WXY']];
 function startTool(tool){
   if (brush) setBrush(false); if (eraser) setEraser(false); if (ST.drawHide) setDrawHide(false);
   const cur = tool === 'measure' ? !!(measure && measure.st) : !!(drawing && drawing.k === tool);
