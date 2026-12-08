@@ -294,6 +294,8 @@ header .right .rest{display:inline-flex;gap:6px;align-items:center;justify-conte
 #drawBar button.on{background:var(--ink);color:var(--bg)}
 #drawBar .dbsep{width:1px;align-self:stretch;margin:0 2px;background:var(--line)}
 #drawBar #dbDel{color:#d04040}
+#drawBar #dbFs{display:none;align-items:center;gap:2px}#drawBar #dbFs b{min-width:30px;text-align:center;font-size:11px;font-weight:600}
+#drawBar.tx #dbFs{display:flex}#drawBar.tx #dbW,#drawBar.tx #dbO,#drawBar.tx button[data-ds]{display:none}#drawBar.ed #dbLock,#drawBar.ed #dbHide,#drawBar.ed #dbDel,#drawBar.ed .dbsep{display:none}   /* 텍스트: 글씨 크기, 입력 중엔 색·크기만 */
 #wrap>.prof #profPop{left:auto;right:0}#reset svg{display:block;width:14px;height:14px}
 header label.chip,.ovbar label,header .mk,header .ref{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1}
 header .mk,header .ref{font-size:11px;padding-left:5px;padding-right:5px}
@@ -367,7 +369,7 @@ html.noCalc #mkCalc{display:none!important}   /* 지표 메뉴 '화면'에서 �
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -472,6 +474,7 @@ const OV_DEF = {
   dc:   { sh:'DC', full:'Donchian Channel', xb:1, prm:[['Length', 20, 2, 500]] },
   env:  { sh:'ENV', full:'Envelope', xb:1, prm:[['Length', 20, 2, 500], ['%', 2, 0.1, 20, 0.1]] },
   sar:  { sh:'SAR', full:'Parabolic SAR', xb:1, prm:[['Step', 0.02, 0.01, 0.2, 0.01], ['Max', 0.2, 0.05, 1, 0.01]] },
+  lqh:  { sh:'Liquidity', full:'Liquidity heatmap', xb:1 },
   bbi:  { sh:'BBI', full:'Bull Bear Index', xb:1, prm:[['MA1', 3, 1, 200], ['MA2', 6, 1, 200], ['MA3', 12, 1, 400], ['MA4', 24, 1, 600]] },
   ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
@@ -486,7 +489,7 @@ const SUB_DEF = {
   obv:  { full:'OBV', desc:tr('오른 봉 거래대금은 더하고 내린 봉은 빼서 누적'), h:45 },
   mfi:  { full:'MFI', desc:tr('거래대금을 반영한 RSI. 80 위 과열, 20 아래 침체'), prm:[[tr('기간'), 14, 2, 200]], h:62 },
   cvd:  { full:'CVD', desc:tr('시장가 매수 − 시장가 매도 누적 (선물·현물)'), h:62 },
-  oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:32 },
+  oi:   { full:tr('미결제약정 OI'), desc:tr('아직 정리되지 않은 선물 포지션 총액'), h:80 },
   ls:   { full:tr('롱/숏 비율'), nm:tr('롱/숏'), desc:tr('바이낸스 공식 수치. 주황=상위 20% 계좌의 롱 포지션 ÷ 숏 포지션, 파랑=전체 계좌 중 롱 계좌 ÷ 숏 계좌. 1보다 크면 롱 우위'), h:62 },
   scvd: { full:'CVD by size', desc:LANG === 'en' ? 'Market buy − sell, cumulated separately by trade size ($100–1K … $1M+, plus all trades). Each line is scaled to 0–1 within the visible range, so compare shapes, not amounts. Tap a size in the panel title to hide or show that line; the last chip switches futures (Binance·OKX·Bybit) / spot (Coinbase). Collected while the site is open (last 3 days)' : '체결 금액 구간별(100~1K … 1M+ 달러, 그리고 전체) 시장가 매수 − 매도 누적. 선마다 보이는 구간 안에서 0~1로 맞춰 금액이 아니라 모양을 비교해요. 패널 제목줄의 구간을 누르면 그 선을 끄고 켜고, 맨 끝 칩으로 선물(바이낸스·OKX·바이비트)/현물(코인베이스)을 바꿔요. 사이트를 열어 둔 동안 모음(최근 3일)', h:90 },
   cbp:  { full:tr('CB 프리미엄'), desc:tr('코인베이스와 바이낸스 현물의 가격 차이(%)'), h:32 },
@@ -548,6 +551,7 @@ try {
     if (Array.isArray(sv)){ for (const p of sv) if (p && p.id === 'wcvd') p.id = 'scvd'; }   /* 없앤 고래 CVD 패널은 크기별 CVD로 바꿔 줌 */
     if (Array.isArray(sv)) panes = sv.filter((p, i) => p && SUB_DEF[p.id] && sv.findIndex(q => q && q.id === p.id) === i)
                                      .map(p => ({ id:p.id, open:!!p.open, h:Math.max(45, Math.min(400, +p.h || SUB_DEF[p.id].h)), ...(p.m ? { m:1 } : {}) }));
+    try { if (localStorage.getItem('btcOiH') !== '1'){ for (const p of panes) if (p.id === 'oi' && p.h < 80) p.h = 80; localStorage.setItem('btcPanes', JSON.stringify(panes)); localStorage.setItem('btcOiH', '1'); } } catch (e){}   /* OI 칸이 너무 낮아 안 보임(사용자 요청) → 기본 80px, 이미 쓰던 칸도 한 번 키움 */
     if (panes[0]) delete panes[0].m;   /* 병합(m): 바로 위 패널에 겹쳐 그림. 맨 위는 병합될 곳이 없음 */
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
@@ -972,11 +976,14 @@ const rgbaOf = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.leng
 // 작도 되돌리기(Ctrl/⌘+Z)·다시 실행(Ctrl/⌘+Shift+Z, Ctrl+Y): 저장할 때마다 바로 앞 상태를 쌓아 둠 (최대 100단계)
 let drawLast = JSON.stringify(draws); const drawUndo = [], drawRedo = [];
 // ---------- 선택한 작도의 모양 바 ----------
+const TXT_FS = [8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48];   /* 텍스트 글씨 크기(만들 때 화면 기준 px) */
 const DB_COLS = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4', '#e91e63', '#787b86'];
 { const sw = document.querySelector("#drawBar .dbsw"); sw.innerHTML = DB_COLS.map(c => `<i data-c="${c}" style="background:${c}"></i>`).join('');
   $('dbW').innerHTML = [1, 1.3, 1.7, 2, 2.5, 3, 4].map(v => `<option value="${v}">${v}px</option>`).join('');
   $('dbO').innerHTML = [1, .85, .6, .4, .2].map(v => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('');
-  const set = (k, v) => { if (!drawSel) return; drawSel[k] = v; saveDraws(); syncDrawBar(); redraw(); };
+  const set = (k, v) => { const d = txtEditing || drawSel; if (!d) return; d[k] = v; if (d.k === 'text' && (k === 'fs' || k === 'col')) store.set('btcTxt', JSON.stringify({ fs:d.fs || 12, col:d.col || '' })); if (d !== txtEditing) saveDraws(); if (d === txtEditing && $('txtEd') && $('txtEd').restyle) $('txtEd').restyle(); syncDrawBar(); redraw(); };
+  $('dbFs').addEventListener('click', e => { const b = e.target.closest('button[data-fs]'); if (!b) return; const d = txtEditing || drawSel; if (!d) return; const cur = d.fs || 12, i = TXT_FS.findIndex(v => v >= cur); set('fs', TXT_FS[Math.max(0, Math.min(TXT_FS.length - 1, (i < 0 ? TXT_FS.length - 1 : i) + (+b.dataset.fs)))]); });
+  $('drawBar').addEventListener('mousedown', e => { if (txtEditing && e.target.closest('button,i')) e.preventDefault(); });   /* 입력 중에 색·크기를 눌러도 입력 칸이 닫히지 않게 */
   sw.addEventListener('click', e => { const c = e.target.dataset && e.target.dataset.c; if (c) set('col', c); });
   $('dbW').addEventListener('change', e => set('lw', +e.target.value));
   $('dbO').addEventListener('change', e => set('op', +e.target.value));
@@ -988,10 +995,12 @@ const DB_COLS = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4
   $('dbDel').addEventListener('click', () => $('ctxDelSel').click());
 }
 function syncDrawBar(){   // 작도를 고르면(그리는 중·텍스트 제외) 바를 띄우고 지금 값 표시
-  const bar = $('drawBar'), d = drawSel, show = !!(d && !drawing && d.k !== 'text' && draws.includes(d));
+  const bar = $('drawBar'), d = txtEditing || drawSel, show = !!(d && (d === txtEditing || (!drawing && draws.includes(d))));
   if (bar.hidden === show) bar.hidden = !show; if (!show) return;
-  const st = drawStyle(d), t = LANG === 'en';
-  for (const i of bar.querySelectorAll(".dbsw i")) i.classList.toggle('on', i.dataset.c === st.col);
+  const st = drawStyle(d), t = LANG === 'en', tx = d.k === 'text';
+  bar.classList.toggle('tx', tx); bar.classList.toggle('ed', d === txtEditing);
+  if (tx){ $('dbFsV').textContent = (d.fs || 12) + 'px'; $('dbFs').title = t ? 'Text size' : '글씨 크기'; }
+  for (const i of bar.querySelectorAll(".dbsw i")) i.classList.toggle('on', tx ? i.dataset.c === d.col : i.dataset.c === st.col);
   $('dbW').value = String(st.lw); $('dbO').value = String(st.op);
   for (const b of bar.querySelectorAll('button[data-ds]')) b.classList.toggle('on', b.dataset.ds === (d.ds || 'solid'));
   $('dbW').title = t ? 'Line width' : '선 굵기'; $('dbO').title = t ? 'Opacity' : '투명도';
@@ -1753,7 +1762,7 @@ function render(){
             }
           }
           const live = act.filter(f => !f.dead).slice(-N);
-          for (const f of live) boxes.push({ g:f.inv ? f.ig : f.g, lo:f.lo, hi:f.hi, col:f.up ? (lc ? '0,150,136' : '77,208,190') : (lc ? '216,27,96' : '244,143,177'), a:.16, dash:f.inv, label:f.inv ? 'iFVG' : 'FVG' });
+          for (const f of live) boxes.push({ g:f.inv ? f.ig : f.g, lo:f.lo, hi:f.hi, col:f.up ? (lc ? '0,150,136' : '77,208,190') : (lc ? '216,27,96' : '244,143,177'), a:.16, dash:f.inv, mid:true, label:f.inv ? 'iFVG' : 'FVG' });
           ovs.push({ boxes });
         } else if (k === 'ms'){
           const ev = structure(P_[0]);
@@ -2084,6 +2093,20 @@ function render(){
   }
 
   PM && PM('청산매물대');
+  // 유동성 히트맵(사용자 요청, 스크린샷처럼): 지금 바이낸스 선물 호가창의 가격대별 미체결 금액을 차트 오른쪽 끝에 가로 막대로 (매수 초록·매도 빨강, 왼쪽으로 옅어짐). 캔들 뒤에 그림
+  if (IND.on.lqh && futBook.ready){
+    const rng = hi - lo, phh = bot - top, Bq = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(b => b * phh / rng >= 3) || 1000, bk = new Map();
+    futBook.uncross();
+    for (const [side, mp] of [[0, futBook.bids], [1, futBook.asks]]) for (const [p, [q]] of mp){ if (p < lo - Bq || p > hi + Bq) continue; const k = Math.floor(p / Bq), o = bk.get(k) || [0, 0]; o[side] += p * q; bk.set(k, o); }
+    let mx = 0; for (const o of bk.values()) mx = Math.max(mx, o[0] + o[1]);
+    if (mx > 0){
+      const LW = Math.max(80, cw * .22), x1 = cw, hpx = Bq * phh / rng;
+      const gB = ctx.createLinearGradient(x1 - LW, 0, x1, 0), gA = ctx.createLinearGradient(x1 - LW, 0, x1, 0);
+      gB.addColorStop(0, 'rgba(38,166,154,.12)'); gB.addColorStop(1, 'rgba(38,166,154,.85)'); gA.addColorStop(0, 'rgba(239,83,80,.12)'); gA.addColorStop(1, 'rgba(239,83,80,.85)');
+      for (const [k, [b, a]] of bk){ const yb = y((k + 1) * Bq), hh = Math.max(1, hpx - (hpx >= 4 ? 1 : 0)); if (yb > bot || yb + hh < top) continue;
+        const len = (b + a) / mx * LW; if (len < .5) continue; ctx.fillStyle = b >= a ? gB : gA; ctx.fillRect(x1 - len, yb, len, hh); }
+    }
+  }
   // 캔들
   const drawCandle = (x, c, w) => {
     const up = c.c >= c.o;
@@ -2210,6 +2233,7 @@ function render(){
       for (const bx of o.boxes || []){
         const x0 = Math.max(0, xOf(bx.g - gV0)), y0 = y(bx.hi), y1 = y(bx.lo); if (x0 >= cw || y1 < top || y0 > bot) continue;
         ctx.fillStyle = `rgba(${bx.col},${bx.a})`; ctx.fillRect(x0, y0, cw - x0, Math.max(2, y1 - y0));
+        if (bx.mid && y1 - y0 >= 4){ const ym = Math.round((y0 + y1) / 2) + .5; ctx.strokeStyle = `rgba(${bx.col},.75)`; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x0, ym); ctx.lineTo(cw, ym); ctx.stroke(); ctx.setLineDash([]); }   /* FVG 가운데(50%) 점선 (사용자 요청). 4px보다 얇으면 생략 */
         if (bx.border || bx.dash){ ctx.strokeStyle = `rgba(${bx.col},.8)`; ctx.lineWidth = 1; ctx.setLineDash(bx.dash ? [4, 3] : []); ctx.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(cw - x0), Math.max(2, Math.round(y1 - y0))); ctx.setLineDash([]); }
         { // 라벨은 기준 봉 다음 봉의 오른쪽 끝 바깥에 (캔들 몸통과 안 겹치게) + 배경색 테두리로 또렷하게
           const tx = Math.min(cw - 30, Math.max(x0, xOf(bx.g - gV0 + 1) + slot / 2) + 4), ty = y0 + Math.min(7, (y1 - y0) / 2 + 1), bf = zoomFs(9, 6, 3), BF = `700 ${bf}px sans-serif`; ctx.font = BF; if (!bf || !lblFree(tx, ty - 6, ctx.measureText(bx.label).width, 12)) continue;   /* 줌아웃(봉 폭 1.5px 미만)이면 박스 이름 숨김 */ L.push(() => { if (ty < top + 4 || ty > bot - 4) return; ctx.font = BF; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = T.bg; ctx.strokeText(bx.label, tx, ty); ctx.fillStyle = `rgb(${bx.col})`; ctx.fillText(bx.label, tx, ty); }); }
@@ -2424,7 +2448,7 @@ function render(){
         if (d === txtEditing) continue;   // 고치는 중에는 입력 칸이 대신 보임
         // 상자는 차트와 똑같은 비율로 커지고 작아짐: 만들 때 화면 기간(d.zd) ÷ 지금 화면 기간. 7px보다 작아지면 숨김 (선택한 상자는 늘 표시), 너무 커지지 않게 64px까지
         const span = viewSpanMs(); if (!d.zd) d.zd = d.zs ? span * viewSlot / d.zs : span;   /* 예전 상자(봉 폭 d.zs만 있음)는 지금 화면 기준으로 환산 */
-        const fs = Math.min(64, 12 * d.zd / span); if (fs < 7 && !sel){ textRects.delete(d); continue; }
+        const fb = d.fs || 12, fs = Math.min(Math.max(64, fb * 1.5), fb * d.zd / span); if (fs < 7 && !sel){ textRects.delete(d); continue; }   /* d.fs: 만들 때 고른 글씨 크기(기본 12) */
         const F = Math.max(fs, 7) / 12, lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = `600 ${(12 * F).toFixed(1)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + 12 * F, bh = (lines.length * 16 + 8) * F;
         /* 점은 상자 가운데(d.ac): 줌으로 상자가 커지고 작아질 때 가운데가 그 시각·가격에 그대로 → 줌 상태에 따라 글씨 위치가 달라지지 않음(전엔 왼쪽 위 기준이라 줌아웃하면 글씨가 왼쪽 위로 쏠림). 예전 상자는 지금 화면에서 보이는 자리 그대로 가운데로 바꿔 저장 */
@@ -2432,7 +2456,7 @@ function render(){
         if (d.ac){ a[0] = viewT2X(d.pts[0].t) - bw / 2; a[1] = y(d.pts[0].p) - bh / 2; P[0] = [a[0] + bw / 2, a[1] + bh / 2]; }
         textRects.set(d, [a[0], a[1], bw, bh, F]);
         if (sel){ ctx.strokeStyle = DC; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(Math.round(a[0]) + .5, Math.round(a[1]) + .5, Math.round(bw), Math.round(bh)); ctx.setLineDash([]); }   /* 배경·테두리 없이 글씨만. 선택했을 때만 점선 테두리로 표시 */
-        ctx.fillStyle = d.txt ? T.ink : T.mute; lines.forEach((l, i) => ctx.fillText(l, a[0] + 6 * F, a[1] + (5 + i * 16) * F)); ctx.textBaseline = 'middle';
+        ctx.fillStyle = d.txt ? (d.col || T.ink) : T.mute; lines.forEach((l, i) => ctx.fillText(l, a[0] + 6 * F, a[1] + (5 + i * 16) * F)); ctx.textBaseline = 'middle';
       }
       else if (d.k === 'trend') seg(a[0], a[1], b[0], b[1], DC, w);
       else if (d.k === 'ray'){ const e = toEdge(a[0], a[1], b[0], b[1]); seg(a[0], a[1], e[0], e[1], DC, w); }
@@ -3037,19 +3061,19 @@ function render(){
         if (has) any = true;
       }
       if (any){
-        let mn = 0, mx = 0; for (let j = 0; j < SZN; j++) if (!offL[j]) for (const v of raw[j]) if (v != null){ if (v < mn) mn = v; if (v > mx) mx = v; }
-        const pad = (mx - mn) * .06 || 1; lo2 = mn - pad; hi2 = mx + pad; grid();
-        { const yy = Math.round(Y(0)) + .5; ctx.strokeStyle = T.mute; ctx.globalAlpha = .5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(cw, yy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+        /* 선마다 보이는 구간 안에서 0~1로 맞춤(사용자 요청으로 되돌림: 모양 비교용). 제목줄·커서 숫자는 실제 달러 누적 */
+        const nrm = raw.map(a => { let mn = Infinity, mx = -Infinity; for (const v of a) if (v != null){ if (v < mn) mn = v; if (v > mx) mx = v; } const d = mx - mn; return a.map(v => v == null ? null : d > 0 ? (v - mn) / d : .5); });
+        lo2 = -.06; hi2 = 1.06; noAxis = true;
         drawnM = [];
         const anyGap = gap.some(Boolean);
         for (const j of [5, 0, 1, 2, 3, 4]){ if (offL[j]) continue;   /* 전체를 맨 아래에 */
-          const a = raw[j], col = SZ_L[j][2], w = j === 5 ? 1.6 : 1.4;
+          const a = nrm[j], col = SZ_L[j][2], w = j === 5 ? 1.6 : 1.4;
           if (anyGap){ ctx.save(); ctx.globalAlpha = .35; ctx.setLineDash([2, 3]); line(a.map((v, i) => [xOf(i), v]), col, w); ctx.restore(); }   /* 빈 구간: 흐린 점선으로 이어 줌 */
           line(a.map((v, i) => [xOf(i), gap[i] && (i === 0 || gap[i - 1]) && (i === a.length - 1 || gap[i + 1]) ? null : v]), col, w);
-          drawnM.push({ d:drawn, j, v:hIdx >= 0 ? a[hIdx] : null }); }
+          drawnM.push({ d:drawn, j, v:hIdx >= 0 ? raw[j][hIdx] : null }); }
         const li = (() => { for (let i = vis.length - 1; i >= 0; i--) if (raw[5][i] != null) return i; return -1; })(), si = hIdx >= 0 && raw[5][hIdx] != null ? hIdx : li;
         szV = si >= 0 ? raw.map(a => a[si]) : null;
-        if (hIdx >= 0){ if (raw[5][hIdx] == null) hNone = true; else { hv = raw[5][hIdx]; hTxt = ' '; } }   /* 커서 봉: 선마다 점 + 점 옆에 화면 왼쪽 끝부터의 순매수 누적 */
+        if (hIdx >= 0){ if (raw[5][hIdx] == null) hNone = true; else { hv = nrm[5][hIdx]; hTxt = ' '; } }   /* 커서 봉: 선마다 점 + 점 옆에 화면 왼쪽 끝부터의 순매수 누적 */
       } else { noAxis = true; }
       info = '';
     } else if (SUBC[pn.id]){
@@ -3654,7 +3678,7 @@ cv.addEventListener('pointerdown', e => {
     if (drawing.arm){ delete drawing.arm; drawing.pts = [drawing.pts[0], { ...drawing.pts[0] }]; redraw(); return; }   // 이번 클릭이 첫 점 → 이제 끝점이 따라옴
     if (drawing.stage === 2 && drawing.k === 'channel'){ drawing.pts = chPts(drawing); delete drawing.off; drawing.stage = 3; drawing.base = drawing.pts.map(q => ({ ...q })); redraw(); return; }   // 채널: 폭 다음은 커서 쪽 확장 단계
     if (drawing.stage === 3){ delete drawing.base; return fin(); }
-    if (drawing.k === 'text'){ const d = drawing; d.txt = ''; d.zs = viewSlot; d.zd = viewSpanMs(); draws.push(d); drawSel = d; drawing = null; redraw(); setTimeout(() => editText(d, true), 0); return; }   // 텍스트: 놓은 자리에 바로 입력 칸
+    if (drawing.k === 'text'){ const d = drawing; d.txt = ''; d.zs = viewSlot; d.zd = viewSpanMs(); try { const o = JSON.parse(store.get('btcTxt') || '{}'); if (+o.fs && o.fs !== 12) d.fs = +o.fs; if (o.col) d.col = o.col; } catch (e){}   /* 새 상자는 마지막에 고른 글씨 크기·색 */ draws.push(d); drawSel = d; drawing = null; redraw(); setTimeout(() => editText(d, true), 0); return; }   // 텍스트: 놓은 자리에 바로 입력 칸
     if (drawing.stage === 2 || drawing.k === 'hline') return fin();
     const a = drawing.pts[drawing.pts.length - 2], b = drawing.pts[drawing.pts.length - 1], Yv = v => viewTop + (viewHi - v) / (viewHi - viewLo) * viewPh;
     if (Math.hypot(viewT2X(b.t) - viewT2X(a.t), Yv(b.p) - Yv(a.p)) < 4) return;   // 첫 점과 같은 자리면 무시하고 계속
@@ -3908,12 +3932,13 @@ function editText(d, isNew){
   const ta = document.createElement('textarea'); ta.id = 'txtEd'; ta.value = d.txt || ''; ta.rows = 1; ta.spellcheck = false;
   ta.style.left = Math.max(0, x) + 'px'; ta.style.top = Math.max(0, yy) + 'px'; ta.style.setProperty('--lbg', T.lbg);
   // 입력 칸도 차트에 그려진 상자와 같은 글꼴·크기·굵기·줄 간격 (글자가 그 자리 그대로 보이게)
-  const F = r && r[4] || 1, fpx = 12 * F; ta.style.fontSize = fpx + 'px'; ta.style.lineHeight = (16 * F) + 'px'; ta.style.padding = `${5 * F - 1.5}px ${6 * F - 1.5}px`;
-  const mc = document.createElement('canvas').getContext('2d'); mc.font = `600 ${fpx}px sans-serif`;
+  let F = r && r[4] || (d.fs || 12) / 12, fpx; const mc = document.createElement('canvas').getContext('2d'), fs0 = d.fs || 12;
+  const sty = () => { fpx = 12 * F; ta.style.fontSize = fpx + 'px'; ta.style.lineHeight = (16 * F) + 'px'; ta.style.padding = `${5 * F - 1.5}px ${6 * F - 1.5}px`; ta.style.color = d.col || ''; mc.font = `600 ${fpx}px sans-serif`; };
+  sty(); ta.restyle = () => { F = F * (d.fs || 12) / (ta._fs || fs0); ta._fs = d.fs || 12; sty(); fit(); };   /* 입력 중에 글씨 크기·색을 바꾸면 입력 칸도 바로 */
   const fit = () => { const n = ta.value.split('\n'); ta.rows = Math.max(1, n.length); ta.style.height = (n.length * 16 * F + 8 * F) + 'px'; ta.style.width = Math.max(60, ...n.map(l => mc.measureText(l || ' ').width + 12 * F + 8)) + 'px'; };
-  txtEditing = d; $('wrap').append(ta); fit(); ta.focus(); ta.select(); redraw();
+  txtEditing = d; $('wrap').append(ta); fit(); ta.focus(); ta.select(); syncDrawBar(); redraw();
   let done = false;
-  const end = keep => { if (done) return; done = true; const v = ta.value.replace(/\s+$/, ''); ta.remove(); txtEditing = null;
+  const end = keep => { if (done) return; done = true; const v = ta.value.replace(/\s+$/, ''); ta.remove(); txtEditing = null; syncDrawBar();
     if (!keep){ if (isNew){ draws = draws.filter(q => q !== d); drawSel = null; } }
     else if (!v){ draws = draws.filter(q => q !== d); drawSel = null; saveDraws(); }
     else if (v !== d.txt || isNew){ if (d.ac && r){ d.pts[0] = { t:viewX2Tf(x), p:viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo) }; d.ac = 0; }   /* 글이 바뀌면 왼쪽 위 자리를 그대로 두고 새 크기로 가운데를 다시 잡음(입력 칸과 같은 자리) */ d.txt = v; saveDraws(); }
@@ -3974,8 +3999,6 @@ function buildMenu(){
     `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ['viridis', 'Viridis', 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)']].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>`, 'liq bands liquidation heatmap 청산 매물대 히트맵', ST.liq);
   for (const [k, d] of Object.entries(SUB_DEF)) it(SUB_CAT[k] || 'osc', SUB_CAT[k] || 'osc', row('sub', k, d, panes.some(p => p.id === k)), [k, d.full, d.nm, ko(d.full), ko(d.nm)].join(' '), panes.some(p => p.id === k));
   const dsp = [row('book', 'book', { full:tr('호가창'), desc:tr('오른쪽 호가 매물대와 매물벽 라벨. 끄면 차트가 그만큼 넓어져요') }, ST.book), row('disp', 'bookLbl', { full:tr('호가 라벨'), desc:tr('매물벽 가격·금액과 취소·체결 라벨. 끄면 막대와 강조선만 남아요') }, ST.bookLbl).replace('class="ind-row"', `class="ind-row sub${ST.book ? '' : ' off'}"`) + '<i id="mqPh"></i>',
-    row('disp', 'tri', { full:tr('실제 청산 ▲▼'), desc:tr('실제로 체결된 롱(▼)·숏(▲) 청산 삼각형') }, ST.tri),
-    row('disp', 'liqNum', { full:tr('실제 청산 금액'), desc:tr('실제 청산 옆에 금액 숫자') }, ST.liqNum),
     row('disp', 'econ', { full:LL('주요 경제 일정', 'Economic calendar'), desc:LL('미국 금리 결정(FOMC)·CPI·고용 등 영향 큰 발표. 상단바에 다음 일정, 4시간봉 이하 차트 아래쪽에 앞으로 12주 일정 표시(▲)', 'High-impact US releases (FOMC, CPI, jobs…). Next one in the top bar, upcoming 12 weeks marked (▲) at the bottom of 4h and smaller charts') }, ST.econ),
     row('disp', 'fund', { full:tr('펀딩비'), desc:tr('상단바에 8시간 펀딩비와 다음 정산까지 남은 시간') }, ST.fund),
     row('disp', 'usdt', { full:LL('테더 원화 가격', 'USDT/KRW'), desc:LL('상단바에 업비트·빗썸 테더(USDT) 원화 가격. 누르면 전일 종가 대비 변화', 'Tether price in KRW (Upbit·Bithumb) in the top bar. Tap for change vs previous close') }, ST.usdt),
@@ -3985,7 +4008,7 @@ function buildMenu(){
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp),
     `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>`,
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer)];
-  const dspK = ['book', 'bookLbl', 'tri', 'liqNum', 'econ', 'fund', 'usdt', 'etf', 'calc', 'sess', 'vp', 'alertVol', 'timer'];
+  const dspK = ['book', 'bookLbl', 'econ', 'fund', 'usdt', 'etf', 'calc', 'sess', 'vp', 'alertVol', 'timer'];
   dsp.forEach((h, n) => { const kk = dspK[n]; it('disp', 'disp', h, h.replace(/<[^>]+>/g, ' ') + ' ' + kk, kk === 'alertVol' ? false : kk === 'book' ? ST.book : ST[kk]); });
   const cat = ST.indCat || 'all', q = (ST.indQ || '').trim().toLowerCase();
   const show = items.filter(x => q ? x.q.includes(q) || x.html.toLowerCase().includes(q) : cat === 'all' || (cat === 'on' ? x.on : x.cat === cat));
@@ -4104,7 +4127,7 @@ function toast(msg, act, fn, ms = 2000){   // ms: 긴 안내 문구만 더 오�
   el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms);
 }
 // 화면 설정 (지표 메뉴 → 화면): 실제 청산 삼각형·금액은 기본 꺼짐, 호가 라벨은 기본 켜짐
-ST.liqNum = store.get('btcLiqNum2') === '1';
+ST.liqNum = false;   /* 실제 청산 금액 항목 없앰(사용자 요청) */
 ST.bookLbl = store.get('btcBookLbl') !== '0';
 // 시간대 tz의 UTC와의 차이(ms, t 시각 기준) — 세션 구분선의 서머타임 계산용
 const tzF = {}, tzC = new Map();
@@ -4145,7 +4168,7 @@ ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 �
 ST.timer = store.get('btcTimer') !== '0';
 ST.szSrc = ['all', 'fut', 'spot'].includes(store.get('btcSzSrc')) ? store.get('btcSzSrc') : 'all';   /* 크기별 CVD 출처: 선물+현물·선물·현물 */
 ST.drawHide = store.get('btcDrawHide') === '1';   // 작도 숨기기 (우클릭 메뉴)   // 다음 봉 타이머 (기본 켜짐)
-ST.tri = store.get('btcTri2') === '1';
+ST.tri = false;   /* 실제 청산 삼각형 항목 없앰(사용자 요청) */
 ST.theme = store.get('btcTheme') === 'dark' ? 'dark' : 'light';   // 기본은 라이트 모드
 applyLook();
 // 하단 설명 접기/펼치기 (기억)
