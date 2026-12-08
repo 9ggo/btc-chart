@@ -2582,7 +2582,10 @@ function render(){
         const p1 = ext ? d.pts[2].p + (d.pts[1].p - d.pts[0].p) : d.pts[0].p, p2 = ext ? d.pts[2].p : d.pts[1].p;   /* 레벨 v = p2 + (p1−p2)×lv */
         ctx.font = '500 10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
         const xe = xb + (xb - xa);   // 레벨 선은 두 점 사이 폭만큼 오른쪽으로 더 (1:1)
-        for (const [lv, col] of fibLv(d)){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = .6; seg(xb, yy, xe, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = 1; ctx.fillStyle = col; const ft = `${lv} (${fpd(v)})`;
+        /* 레벨 숫자: 줌아웃하면 작아지다 사라짐(사용자 요청) — 가장 가까운 두 레벨 사이 거리(px)×0.75, 선 길이/9 중 작은 값으로 10px까지, 7px 미만이면 숨김(선택·그리는 중엔 늘 10px) */
+        const LV = fibLv(d), ys = LV.map(([lv]) => y(p2 + (p1 - p2) * lv)).sort((m, n) => m - n); let gap = Infinity; for (let k = 1; k < ys.length; k++) gap = Math.min(gap, ys[k] - ys[k - 1]);
+        const ffs = sel ? 10 : Math.min(10, gap * .75, (xe - xa) / 9), fShow = ffs >= 7; if (fShow) ctx.font = `500 ${Math.round(ffs * 2) / 2}px sans-serif`;
+        for (const [lv, col] of LV){ const v = p2 + (p1 - p2) * lv, yy = Math.round(y(v)) + .5; seg(xa, yy, xb, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = .6; seg(xb, yy, xe, yy, col, sel ? 1.5 : 1); ctx.globalAlpha = 1; if (!fShow) continue; ctx.fillStyle = col; const ft = `${lv} (${fpd(v)})`;
           if (xa + 3 >= 2) ctx.fillText(ft, xa + 3, yy - 2); else { ctx.textAlign = 'right'; ctx.fillText(ft, Math.min(xe, cw) - 3, yy - 2); ctx.textAlign = 'left'; } }   // 왼쪽 끝이 화면 밖이면 숫자는 오른쪽 끝에
         ctx.textBaseline = 'middle';
       }
