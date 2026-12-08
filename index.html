@@ -2483,9 +2483,10 @@ function render(){
         const fb = d.fs || 12, fs = Math.min(Math.max(64, fb * 1.5), fb * d.zd / span); if (fs < 7 && !sel){ textRects.delete(d); continue; }   /* d.fs: 만들 때 고른 글씨 크기(기본 12) */
         const F = Math.max(fs, 7) / 12, lines = (d.txt || tr('텍스트')).split('\n'); ctx.font = `600 ${(12 * F).toFixed(1)}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = tw + 12 * F, bh = (lines.length * 16 + 8) * F;
-        /* 점은 상자 가운데(d.ac): 줌으로 상자가 커지고 작아질 때 가운데가 그 시각·가격에 그대로 → 줌 상태에 따라 글씨 위치가 달라지지 않음(전엔 왼쪽 위 기준이라 줌아웃하면 글씨가 왼쪽 위로 쏠림). 예전 상자는 지금 화면에서 보이는 자리 그대로 가운데로 바꿔 저장 */
-        if (!d.ac && d.txt && d !== drawing){ d.pts[0] = { t:viewX2Tf(a[0] + bw / 2), p:viewHi - (a[1] + bh / 2 - viewTop) / viewPh * (viewHi - viewLo) }; d.ac = 1; drawLast = JSON.stringify(draws); try { localStorage.setItem('btcDraw', drawLast); } catch (e){} }
-        if (d.ac){ a[0] = viewT2X(d.pts[0].t) - bw / 2; a[1] = y(d.pts[0].p) - bh / 2; P[0] = [a[0] + bw / 2, a[1] + bh / 2]; }
+        /* 텍스트 점 위치: d.ac 없음 = 왼쪽 위(아주 예전), 1 = 가운데(지난 방식), 2 = 위쪽 가운데(지금) */
+        if (d.ac === 1){ a[0] = viewT2X(d.pts[0].t) - bw / 2; a[1] = y(d.pts[0].p) - bh / 2; }   /* 지난 방식(가운데 기준) 상자: 지금 보이는 자리 */
+        if (d.ac !== 2 && d.txt && d !== drawing){ d.pts[0] = { t:viewX2Tf(a[0] + bw / 2), p:viewHi - (a[1] - viewTop) / viewPh * (viewHi - viewLo) }; d.ac = 2; drawLast = JSON.stringify(draws); try { localStorage.setItem('btcDraw', drawLast); } catch (e){} }
+        if (d.ac === 2){ a[0] = viewT2X(d.pts[0].t) - bw / 2; a[1] = y(d.pts[0].p); P[0] = [a[0] + bw / 2, a[1]]; }   /* 점 = 상자 위쪽 가운데(d.ac=2, 사용자 요청): 세로로 늘려도 윗변이 그 가격에 붙어 있어 선 바로 아래 쓴 글씨가 선에서 떨어지지 않음(가운데 기준이면 세로 확대 때 멀어졌음), 줌으로 작아질 땐 가로 가운데·윗변 기준. 예전 상자는 지금 보이는 자리 그대로 바꿔 저장 */
         textRects.set(d, [a[0], a[1], bw, bh, F]);
         if (sel){ ctx.strokeStyle = DC; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(Math.round(a[0]) + .5, Math.round(a[1]) + .5, Math.round(bw), Math.round(bh)); ctx.setLineDash([]); }   /* 배경·테두리 없이 글씨만. 선택했을 때만 점선 테두리로 표시 */
         ctx.fillStyle = d.txt ? (d.col || T.ink) : T.mute; lines.forEach((l, i) => ctx.fillText(l, a[0] + 6 * F, a[1] + (5 + i * 16) * F)); ctx.textBaseline = 'middle';
