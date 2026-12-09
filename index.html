@@ -3764,7 +3764,7 @@ function magnetTP(x, yy){   // 약한 자석: 커서 근처 봉(좌우 2개까�
   // 이미 그려 둔 작도의 점(끝점·꼭짓점)에도 붙음: 10px 안이면 봉 값보다 우선 (지금 끌고 있는 그 점, 그리는 중인 마지막 점은 제외)
   if (!ST.drawHide){
     let bp = null, bpd = 10;
-    const scan = (d, upto) => { if (d.k === 'text' || d.k === 'free') return; for (let i = 0; i < upto; i++){ if (dMove && dMove.handle === i && d === drawSel) continue; const q = d.pts[i]; if (!q) continue;
+    const scan = (d, upto) => { if (d.k === 'text' || d.k === 'free') return; for (let i = 0; i < upto; i++){ if (dMove && d === drawSel && (dMove.handle === i || (typeof dMove.handle === 'string' && dMove.handle[0] === 'b' && +dMove.handle[2] === i))) continue;   /* 박스 변·변 가운데 손잡이로 끄는 점도 제외(자기 점에 붙어 벽에 막힌 것처럼 안 움직이던 문제) */ const q = d.pts[i]; if (!q) continue;
       const dd = Math.hypot(ptX(d, i) - x, Yv(q.p) - yy); if (dd < bpd){ bpd = dd; bp = { t:q.t, p:q.p, snap:true, k:q.k, d:q.d, e:q.e, ek:q.ek }; } } };
     for (const d of draws) scan(d, d.pts.length);
     if (drawing) scan(drawing, drawing.pts.length - 1);
@@ -3968,7 +3968,7 @@ cv.addEventListener('pointermove', e => { if (PERF && !PERF.ev) PERF.ev = e.time
       const m = magnetTP(x, yy);
       if (typeof dMove.handle === 'string' && dMove.handle[0] === 'b'){   // 박스 변: 그 점의 시각(좌우 변) 또는 가격(위아래 변)만
         const i = +dMove.handle[2], o = dMove.orig[i];
-        drawSel.pts[i] = dMove.handle[1] === 'x' ? { t:m.t, p:o.p } : { t:o.t, p:m.snap ? m.p : viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo) };
+        drawSel.pts[i] = dMove.handle[1] === 'x' ? { t:m.t, p:o.p, k:'n' } : { t:ptT({ k:drawSel.k, pts:dMove.orig }, i), p:m.snap ? m.p : viewHi - (yy - viewTop) / viewPh * (viewHi - viewLo), k:'n' };   /* k:'n' = 어느 값에도 안 붙은 점: 없으면 ptT의 예전 점 처리(그 가격이 나온 봉 찾기)가 돌아서, 변을 끌면 가격이 같은 최신 봉에 막히거나(벽) 높이만 바꿔도 가로가 튀었음 */
       } else if (dMove.handle === 'par'){   // 평행선 폭: 두 점을 같은 만큼 위아래로 (자석이 붙으면 잡은 지점이 그 가격에 정확히)
         // 커서의 가로 위치까지 반영: 원래 평행선의 '커서 시각' 가격과 커서 가격의 차이만큼 → 선이 늘 십자선을 지남
         const [, , c, d] = dMove.orig, lineAt = t => d.t === c.t ? c.p : c.p + (d.p - c.p) * (t - c.t) / (d.t - c.t);
@@ -3980,7 +3980,7 @@ cv.addEventListener('pointermove', e => { if (PERF && !PERF.ev) PERF.ev = e.time
         drawSel.pts[i] = m; drawSel.pts[j] = { t:m.t, p:m.p + off };
       } else if (drawSel.k === 'box' && dMove.handle >= 2){   // 박스의 나머지 두 꼭짓점: 두 점의 시각·가격을 하나씩 나눠 바꿈 (맞은편 꼭짓점은 고정)
         const o = dMove.orig, [ti, pi] = dMove.handle === 2 ? [1, 0] : [0, 1];
-        drawSel.pts[ti] = { t:m.t, p:o[ti].p }; drawSel.pts[pi] = { t:o[pi].t, p:m.p };
+        drawSel.pts[ti] = { t:m.t, p:o[ti].p, k:'n' }; drawSel.pts[pi] = { t:ptT({ k:drawSel.k, pts:o }, pi), p:m.p, k:'n' };   /* k:'n': 예전 점 처리로 같은 가격 봉에 막히지 않게 */
       } else drawSel.pts[dMove.handle] = m;   // 동그라미: 그 점만 자유롭게
       if (e.pointerType === 'mouse') hover = magHover(p);
       redraw(); return;
@@ -3989,7 +3989,7 @@ cv.addEventListener('pointermove', e => { if (PERF && !PERF.ev) PERF.ev = e.time
       // 통째 이동에도 자석: 십자선이 시가·고가·저가·종가에 붙으면 잡은 지점이 그 봉·가격에 정확히 오도록, 아니면 커서를 그대로 따라감
       const m = magnetTP(p.x, p.y);
       const dt = (m.snap ? m.t : viewX2T(p.x)) - dMove.t0, dp = m.snap ? m.p - dMove.gp : (viewHi - (p.y - viewTop) / viewPh * (viewHi - viewLo)) - dMove.p0;
-      drawSel.pts = dMove.orig.map(q => ({ t:q.t + dt, p:q.p + dp }));
+      drawSel.pts = dMove.orig.map(q => ({ t:q.t + dt, p:q.p + dp, k:'n' }));   /* k:'n': 옮긴 점은 어느 봉 값에도 안 붙은 점 */
       if (e.pointerType === 'mouse') hover = magHover(p);
       redraw(); }
     return;
