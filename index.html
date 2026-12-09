@@ -2290,7 +2290,9 @@ function render(){
         for (let j = 0; j < n; j++){ const c = rows[j].length; tot += c; const pc = rows[poc].length; if (c > pc || (c === pc && Math.abs(j - mid) < Math.abs(poc - mid))) poc = j; }
         let a = poc, b = poc, acc = rows[poc].length; const need = tot * vaP / 100;
         while (acc < need && (a > 0 || b < n - 1)){ const up = b < n - 1 ? rows[b + 1].length : -1, dn = a > 0 ? rows[a - 1].length : -1; if (up >= dn){ b++; acc += up; } else { a--; acc += dn; } }
-        out.push({ s:q, e, np:Math.max(1, Math.round((e - q) / perMs)), rMin, rows, poc, a, b, ibH, ibL });
+        let used = 0; per.forEach(() => used++);
+        const cq = Math.max(0, Math.min(1, (rows[poc].length / used - .12) / .28));   /* POC 집중도(사용자 요청): POC 줄 글자 수 ÷ 그 세션에서 지난 30분 기간 수. 12% 이하 = 0(약함), 40% 이상 = 1(강함) */
+        out.push({ s:q, e, np:Math.max(1, Math.round((e - q) / perMs)), rMin, rows, poc, a, b, ibH, ibL, cq });
       }
       render.tpoC = { key, out };
     }
@@ -2305,19 +2307,20 @@ function render(){
     for (const S of render.tpoC.out){
       const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
       const colW = W / S.np, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
+      const [w0, w1] = lt ? [[200, 150, 30], [196, 36, 0]] : [[240, 200, 110], [255, 72, 36]], pocC = w0.map((v, i) => Math.round(v + (w1[i] - v) * S.cq)).join(',');   /* 집중도 약함 = 옅은 노랑 → 강함 = 진한 주황빨강(+진하기·선 굵기) */
       if (letters) ctx.font = `700 ${fsL}px sans-serif`;
       const ca = Math.max(-8, x0), cb = Math.min(cw + 8, x1);
       ctx.strokeStyle = `rgba(${cOut},.28)`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, top); ctx.lineTo(Math.round(x0) + .5, bot); ctx.stroke(); ctx.setLineDash([]);   /* 세션 시작선 */
       for (let j = 0; j < S.rows.length; j++){
         const L1 = S.rows[j]; if (!L1.length || j !== S.poc) continue;   /* POC 칸만(사용자 요청: 파랑·회색 칸 없앰) */
         const yt = y((S.rMin + j + 1) * rs); if (yt > bot || yt + rowH < top) continue;
-        const col = j === S.poc ? cPoc : j >= S.a && j <= S.b ? cVA : cOut;
-        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? .6 : j >= S.a && j <= S.b ? .34 : .24})`; ctx.fillRect(x0 + 3, yt, Math.min(L1.length * colW, W - 3), hh); continue; }
-        ctx.fillStyle = `rgba(${col},${j === S.poc ? 1 : .9})`;
+        const col = j === S.poc ? pocC : j >= S.a && j <= S.b ? cVA : cOut;
+        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? (.3 + .5 * S.cq).toFixed(2) : j >= S.a && j <= S.b ? .34 : .24})`; ctx.fillRect(x0 + 3, yt, Math.min(L1.length * colW, W - 3), hh); continue; }
+        ctx.fillStyle = `rgba(${col},${j === S.poc ? (.55 + .45 * S.cq).toFixed(2) : .9})`;
         for (let m = 0; m < L1.length; m++){ const xc = x0 + 3 + (m + .5) * colW; if (xc < -colW || xc > cw + colW) continue; ctx.fillText(LET[L1[m] % 52], xc, yt + rowH / 2); }
       }
       const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5;
-      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${cPoc},.85)`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
+      ctx.lineWidth = 1 + S.cq; ctx.strokeStyle = `rgba(${pocC},${(.45 + .5 * S.cq).toFixed(2)})`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
       ctx.setLineDash([]);   /* VAH·VAL 점선·IB 막대는 뺌(사용자 요청: POC 선과 색만) */
     }
     ctx.restore();
