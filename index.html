@@ -2306,6 +2306,7 @@ function render(){
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const S of render.tpoC.out){
       const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
+      const zk = Math.max(0, Math.min(1, (W - 50) / 150)); if (!zk) continue;   /* 줌아웃(사용자 요청): 세션 폭 200px부터 POC 막대 높이·선 굵기가 줄어들고 50px 미만이면 숨김 */
       const colW = W / S.np, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
       const [w0, w1] = lt ? [[200, 150, 30], [196, 36, 0]] : [[240, 200, 110], [255, 72, 36]], pocC = w0.map((v, i) => Math.round(v + (w1[i] - v) * S.cq)).join(',');   /* 집중도 약함 = 옅은 노랑 → 강함 = 진한 주황빨강(+진하기·선 굵기) */
       if (letters) ctx.font = `700 ${fsL}px sans-serif`;
@@ -2315,12 +2316,12 @@ function render(){
         const L1 = S.rows[j]; if (!L1.length || j !== S.poc) continue;   /* POC 칸만(사용자 요청: 파랑·회색 칸 없앰) */
         const yt = y((S.rMin + j + 1) * rs); if (yt > bot || yt + rowH < top) continue;
         const col = j === S.poc ? pocC : j >= S.a && j <= S.b ? cVA : cOut;
-        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? (.3 + .5 * S.cq).toFixed(2) : j >= S.a && j <= S.b ? .34 : .24})`; ctx.fillRect(x0 + 3, yt, Math.min(L1.length * colW, W - 3), hh); continue; }
+        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? (.3 + .5 * S.cq).toFixed(2) : j >= S.a && j <= S.b ? .34 : .24})`; const hz = Math.max(1, hh * zk); ctx.fillRect(x0 + 3, yt + (hh - hz) / 2, Math.min(L1.length * colW, W - 3), hz); continue; }
         ctx.fillStyle = `rgba(${col},${j === S.poc ? (.55 + .45 * S.cq).toFixed(2) : .9})`;
         for (let m = 0; m < L1.length; m++){ const xc = x0 + 3 + (m + .5) * colW; if (xc < -colW || xc > cw + colW) continue; ctx.fillText(LET[L1[m] % 52], xc, yt + rowH / 2); }
       }
       const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5;
-      ctx.lineWidth = 1 + S.cq; ctx.strokeStyle = `rgba(${pocC},${(.45 + .5 * S.cq).toFixed(2)})`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
+      ctx.lineWidth = Math.max(.5, (1 + S.cq) * zk); ctx.strokeStyle = `rgba(${pocC},${(.45 + .5 * S.cq).toFixed(2)})`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
       ctx.setLineDash([]);   /* VAH·VAL 점선·IB 막대는 뺌(사용자 요청: POC 선과 색만) */
     }
     ctx.restore();
