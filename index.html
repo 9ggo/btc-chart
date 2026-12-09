@@ -1933,6 +1933,16 @@ function render(){
             ents.push({ g:e, p:px, ex:ev.ex, up:!up, sl, tp, ge, res, fg:f.g, flo:f.lo, fhi:f.hi, sw:i, swp:up ? C[i].h : C[i].l });
             busy = ge == null ? last : ge;   /* 한 셋업이 끝나기 전엔 새 셋업을 겹쳐 내지 않음 */
           }
+          { /* 역추세 숨김(사용자 요청, 실제 데이터 검증: 역추세 타점은 5·15분봉에서 의미 있게 손해): 상위 봉(기본 봉을 묶음, 15분→4시간 등)의 마지막 마감 종가가 EMA50 위면 상승·아래면 하락, 반대 방향 진입·대기는 버림. 상위 봉이 50개 안 되면 판단 없이 둠 */
+            const HK = { 1:15, 3:20, 5:12, 15:16, 30:8, 60:24, 120:12, 240:6, 360:4, 480:3, 720:2, 1440:7 }[IV_MIN[ST.interval]] || 0;
+            if (HK){ const span = (C[1] ? C[1].t - C[0].t : 6e4) * HK, H = []; let ema = null;
+              for (let q = 0; q <= last; q++){ const bk = Math.floor(C[q].t / span) * span; if (!H.length || H[H.length - 1].b !== bk) H.push({ b:bk, c:C[q].c }); else H[H.length - 1].c = C[q].c; }
+              for (const h of H){ ema = ema == null ? h.c : ema + (2 / 51) * (h.c - ema); h.e = ema; }
+              const trendAt = t => { let a2 = 0, b2 = H.length - 1, r = -1; while (a2 <= b2){ const mm = (a2 + b2) >> 1; if (H[mm].b + span <= t){ r = mm; a2 = mm + 1; } else b2 = mm - 1; } return r < 50 ? 0 : (H[r].c > H[r].e ? 1 : -1); };
+              const keep = (upD, t) => { const tr = trendAt(t); return !tr || (upD ? 1 : -1) === tr; };
+              for (let q = ents.length - 1; q >= 0; q--) if (!keep(ents[q].up, C[ents[q].g].t)) ents.splice(q, 1);
+              for (let q = pend.length - 1; q >= 0; q--) if (!keep(pend[q].up, C[last].t)) pend.splice(q, 1); }
+          }
           const mcol = up => up ? (lc ? '0,137,90' : '102,187,106') : (lc ? '211,47,47' : '239,108,108');
           for (const q of ms2) segs.push({ ga:q.ga, gb:q.gb, p:q.p, col:mcol(q.up), w:1.4, dash:[6, 2], label:'MSS', up:q.up });
           for (const en of ents) marks.push({ g:en.sw, p:en.swp, up:!en.up, txt:tr('스윕'), col:mcol(en.up) });
