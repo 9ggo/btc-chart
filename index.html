@@ -1886,7 +1886,7 @@ function render(){
         } else if (k === 'ict'){
           /* ICT 타점(사용자 요청): ① 확정된 스윙 고점(저점)을 꼬리로 넘고 종가는 안쪽 = 스윕 → ② MSS봉 안에 스윕 직전 짧은 스윙 저점(고점)을 종가로 깸 = MSS
              → ③ 스윕~MSS 사이 급락(급등)에서 생긴 FVG → ④ 가격이 그 FVG 가장자리로 되돌아오면 진입(지정가). 손절 = 스윕 끝, 목표 = RR배. 마감된 봉만 써서 신호가 바뀌지 않음 */
-          const [s, W, E, RR] = P_, { hi, lo } = pivots(s), sm = pivots(2), last = g1 - 1, ents = [], ms2 = [];
+          const [s, W, E, RR] = P_, { hi, lo } = pivots(s), sm = pivots(2), last = g1 - 1, ents = [], ms2 = [], pend = [];
           const evs = []; let busy = -1;
           for (const [arr, up] of [[hi, true], [lo, false]]) for (const pv of arr){   /* up=true: 고점 스윕 → 숏 셋업 */
             const lv = up ? C[pv].h : C[pv].l;
@@ -1911,23 +1911,23 @@ function render(){
               if (up ? c.h < a.l : c.l > a.h){ f = up ? { lo:c.h, hi:a.l, g:q - 1, q } : { lo:a.h, hi:c.l, g:q - 1, q }; break; } }
             if (!f) continue;
             ms2.push({ ga:k2, gb:m, p:brk, up:!up });
-            const px = up ? f.lo : f.hi; let e = -1;
+            const px = up ? f.lo : f.hi; let e = -1, dead = false;
             for (let q = Math.max(m, f.q) + 1; q <= Math.min(last, m + E); q++){
-              if (up ? C[q].h > ext : C[q].l < ext) break;
+              if (up ? C[q].h > ext : C[q].l < ext){ dead = true; break; }
               if (up ? C[q].h >= px : C[q].l <= px){ e = q; break; }
             }
-            if (e < 0){ busy = m; continue; }
+            if (e < 0){ busy = m; if (!dead && last <= m + E) pend.push({ fg:f.g, flo:f.lo, fhi:f.hi, up:!up, sl:ext }); continue; }   /* 아직 되돌림을 기다리는 셋업: 진입 대기 구간으로 표시(사용자 요청: 진입 표시를 잘 보이게) */
             const sl = ext, risk = Math.abs(sl - px); if (risk <= 0) continue;
             const tp = up ? px - risk * RR : px + risk * RR; let ge = null, res = 0;
             for (let q = e; q <= last; q++){ const hs = up ? C[q].h >= sl : C[q].l <= sl, ht = q > e && (up ? C[q].l <= tp : C[q].h >= tp); if (hs){ ge = q; res = -1; break; } if (ht){ ge = q; res = 1; break; } }
-            { let ex = up ? -Infinity : Infinity; for (let q = Math.max(0, e - 1); q <= Math.min(last, e + 1); q++) ex = up ? Math.max(ex, C[q].h) : Math.min(ex, C[q].l); ev.ex = ex; }   /* 진입 봉과 양옆 봉의 고가(숏)·저가(롱): 표시를 캔들 바깥에 */
+            ev.ex = up ? C[e].h : C[e].l;   /* 진입 봉 자기 꼬리 끝(숏은 고가·롱은 저가): 표시를 꼬리 바로 근처에(사용자 요청) */
             ents.push({ g:e, p:px, ex:ev.ex, up:!up, sl, tp, ge, res, fg:f.g, flo:f.lo, fhi:f.hi, sw:i, swp:up ? C[i].h : C[i].l });
             busy = ge == null ? last : ge;   /* 한 셋업이 끝나기 전엔 새 셋업을 겹쳐 내지 않음 */
           }
           const mcol = up => up ? (lc ? '0,137,90' : '102,187,106') : (lc ? '211,47,47' : '239,108,108');
           for (const q of ms2) segs.push({ ga:q.ga, gb:q.gb, p:q.p, col:mcol(q.up), w:1.4, dash:[6, 2], label:'MSS', up:q.up });
           for (const en of ents) marks.push({ g:en.sw, p:en.swp, up:!en.up, txt:tr('스윕'), col:mcol(en.up) });
-          ovs.push({ segs, marks, ents:ents.map(en => ({ ...en, col:mcol(en.up), lc })) });
+          ovs.push({ segs, marks, ents:ents.map(en => ({ ...en, col:mcol(en.up), lc })), pend:pend.slice(-1).map(q => ({ ...q, col:mcol(q.up) })) });
         }
         smcC[k] = { key:smcKey, ov:ovs.slice(ovN0) };
       } else if (k === 'pdl'){
@@ -2401,13 +2401,20 @@ function render(){
           for (const [yy, c, d] of [[ySL, red, [3, 3]], [yTP, grn, [3, 3]], [yE, en.lc ? '80,80,80' : '200,200,200', [1, 2]]]){ ctx.strokeStyle = `rgba(${c},.85)`; ctx.setLineDash(d); ctx.beginPath(); ctx.moveTo(a, yy); ctx.lineTo(b, yy); ctx.stroke(); }
           ctx.setLineDash([]); }
         if (xe0 < 0 || xe0 > cw || yE < top || yE > bot) continue;
-        const ts = Math.max(3, Math.min(6, slot * .45)), yX = Math.round(y(en.ex)) + (en.up ? 4 : -4);   /* 삼각형·글자는 캔들과 겹치지 않게 진입 봉(+양옆)의 저가 아래(롱)·고가 위(숏)에(사용자 요청), 진입가는 점선이 보여 줌 */
+        const ts = Math.max(4, Math.min(7, slot * .5)), yX = Math.round(y(en.ex)) + (en.up ? 2 : -2);   /* 삼각형·글자는 캔들과 겹치지 않게 진입 봉(+양옆)의 저가 아래(롱)·고가 위(숏)에(사용자 요청), 진입가는 점선이 보여 줌 */
         L.push(() => { ctx.fillStyle = `rgb(${en.col})`; ctx.beginPath(); if (en.up){ ctx.moveTo(xe0, yX); ctx.lineTo(xe0 - ts, yX + ts * 1.6); ctx.lineTo(xe0 + ts, yX + ts * 1.6); } else { ctx.moveTo(xe0, yX); ctx.lineTo(xe0 - ts, yX - ts * 1.6); ctx.lineTo(xe0 + ts, yX - ts * 1.6); } ctx.closePath(); ctx.fill(); });
-        const ef = zoomFs(10, 8, 4), EF = `700 ${ef}px sans-serif`, txt = (en.up ? LL('롱', 'Long') : LL('숏', 'Short')) + (en.res > 0 ? ' \u2713' : en.res < 0 ? ' \u2717' : '');
-        if (!ef) continue; ctx.font = EF; const tw = ctx.measureText(txt).width, ly = en.up ? yX + 2 + ts * 1.6 : yX - 2 - ts * 1.6 - 12;
-        if (!lblFree(xe0 - tw / 2, ly, tw, 12)) continue;   /* 글자는 줌아웃하면 작아지다 숨김(봉 폭 4px 미만), 겹치면 생략 */
-        L.push(() => { ctx.font = EF; ctx.textAlign = 'center'; ctx.textBaseline = en.up ? 'top' : 'bottom'; ctx.fillStyle = `rgb(${en.col})`; ctx.fillText(txt, xe0, en.up ? ly : ly + 12); });
+        const ef = zoomFs(11, 6, 2.5), EF = `700 ${ef}px sans-serif`, txt = (en.up ? LL('롱 진입', 'Long') : LL('숏 진입', 'Short')) + (en.res > 0 ? ' \u2713' : en.res < 0 ? ' \u2717' : '');
+        if (!ef) continue; ctx.font = EF; const tw = ctx.measureText(txt).width + 8, th = ef + 6, ly = en.up ? yX + 3 + ts * 1.6 : yX - 3 - ts * 1.6 - th;
+        sgPutAll.push([xe0 - tw / 2, ly, tw, th]);   /* 진입 이름표는 겹쳐도 생략하지 않고 자리만 잡음(다른 라벨이 비킴) — 줌아웃하면 작아지다 숨김(봉 폭 2.5px 미만) */
+        L.push(() => { ctx.fillStyle = `rgb(${en.col})`; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xe0 - tw / 2, ly, tw, th, 4) : ctx.rect(xe0 - tw / 2, ly, tw, th); ctx.fill(); ctx.font = EF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(txt, xe0, ly + th / 2 + .5); });
       }
+      // ICT 진입 대기: MSS까지 나왔고 FVG로 되돌아오길 기다리는 셋업 → FVG를 오른쪽 끝까지 파선 칸 + '숏 대기'·'롱 대기' 이름표
+      for (const q of o.pend || []){ const xf = Math.max(0, xOf(q.fg - gV0) - slot / 2); if (xf > cw) continue;
+        const yt = y(q.fhi), yb = y(q.flo); if (yb < top || yt > bot) continue;
+        ctx.fillStyle = `rgba(${q.col},.14)`; ctx.fillRect(xf, yt, cw - xf, Math.max(1, yb - yt)); ctx.strokeStyle = `rgba(${q.col},.9)`; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(Math.round(xf) + .5, Math.round(yt) + .5, Math.round(cw - xf), Math.max(1, Math.round(yb - yt))); ctx.setLineDash([]);
+        const pf = zoomFs(11, 4, 1.5), PF = `700 ${pf}px sans-serif`; if (!pf) continue; const txt = q.up ? LL('롱 대기', 'Long setup') : LL('숏 대기', 'Short setup');
+        ctx.font = PF; const tw = ctx.measureText(txt).width + 8, th = pf + 6, lx = cw - tw - 6, ly = q.up ? yb + 3 : yt - th - 3; sgPutAll.push([lx, ly, tw, th]);
+        L.push(() => { ctx.fillStyle = `rgb(${q.col})`; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly, tw, th, 4) : ctx.rect(lx, ly, tw, th); ctx.fill(); ctx.font = PF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + tw / 2, ly + th / 2 + .5); }); }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         if (h.mid){   // 가격 알림: 선은 차트 전체, 가격표는 오른쪽 가격 칸(현재가 라벨과 같은 자리·모양). 눈금 숫자와 겹치면 눈금을 숨기고, 현재가 라벨과 겹치면 위·아래로 비킴
