@@ -22,15 +22,15 @@ async function klines(iv, days){
   return out.slice(-need);
 }
 (async () => {
-  const lines = ['| iv | swing | filter | opp cancel | entries/day | win | loss | open |', '|---|---|---|---|---|---|---|---|'];
-  for (const [iv, days] of [['15m', 60], ['5m', 20]]){
+  const lines = ['| iv | swing | filter | MSS bars | Entry bars | entries/day | win | loss | R 합계(2R) |', '|---|---|---|---|---|---|---|---|---|'];
+  for (const [iv, days] of [['15m', 90]]){
     const C = await klines(iv, days), g0 = 0, g1 = C.length;
-    for (const sw of [2, 3]) for (const [fn, fl] of Object.entries(FILT)) for (const opp of [true, false]){
-      let body = body0.replace(KEY, fl); if (!opp) body = body.replace('if (opp){ dead = true; break; }', '');
+    for (const sw of [2, 3]) for (const fn of ['cur', 'fvgFar', 'none']) for (const W of [20, 40]) for (const E of [30, 60, 96]){
+      const body = body0.replace(KEY, FILT[fn]);
       const fn2 = new Function('C', 'g0', 'g1', 'P_', piv + body + '; return ents;');
-      const ents = fn2(C, g0, g1, [sw, 20, 30, 2]);
+      const ents = fn2(C, g0, g1, [sw, W, E, 2]);
       const w = ents.filter(e => e.res > 0).length, l = ents.filter(e => e.res < 0).length;
-      lines.push(`| ${iv} | ${sw} | ${fn} | ${opp ? 'on' : 'off'} | ${(ents.length / days).toFixed(2)} | ${w} | ${l} | ${ents.length - w - l} |`);
+      lines.push(`| ${iv} | ${sw} | ${fn} | ${W} | ${E} | ${(ents.length / days).toFixed(2)} | ${w} | ${l} | ${w * 2 - l} |`);
     }
   }
   const out = lines.join('\n'); console.log(out);
