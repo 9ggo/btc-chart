@@ -2367,7 +2367,7 @@ function render(){
           ctx.strokeStyle = T.bg; ctx.strokeText(nm, x, bot - 9); ctx.fillText(nm, x, bot - 9); last = x + tw / 2; } });
     }
   }
-  // 거래량 프로파일: 보이는 봉의 거래대금을 각 봉의 고가~저가에 고르게 나눠 가격대별로 쌓음 (왼쪽 막대, 매수 초록·매도 빨강, 가장 많은 곳 POC)
+  // 거래량 프로파일: 보이는 봉의 거래대금을 각 봉의 고가~저가에 고르게 나눠 가격대별로 쌓음 (왼쪽 막대, 매수 초록·매도 빨강, 가장 많은 곳 VPOC — TPO의 POC와 구분, 사용자 요청)
   if (ST.vp && vis.length && hi > lo){
     const nb = Math.max(24, Math.min(120, Math.round(ph / 5))), bs = (hi - lo) / nb, buy = new Float64Array(nb), sel = new Float64Array(nb);
     for (const c of vis){ const v = c.qv || 0; if (!v || c.h < lo || c.l > hi) continue; const tb = Math.min(v, c.tq || v / 2), r = Math.max(c.h - c.l, bs * 0.01);
@@ -2383,7 +2383,7 @@ function render(){
       const yp0 = y(lo + (poc + .5) * bs);
       ctx.strokeStyle = lt ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.45)'; ctx.setLineDash([1, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(yp0) + .5); ctx.lineTo(cw, Math.round(yp0) + .5); ctx.stroke(); ctx.setLineDash([]);
       ctx.restore();
-      L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = T.mute; ctx.fillText('POC', W * (buy[poc] + sel[poc]) / mx + 4, yp0); });
+      L.push(() => { ctx.font = '700 9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = T.mute; ctx.fillText('VPOC', W * (buy[poc] + sel[poc]) / mx + 4, yp0); });
     }
   }
   // 메인 차트 지표 그리기: 캔들 뒤, 메인 차트 영역 안에서만
