@@ -480,6 +480,7 @@ const OV_DEF = {
   env:  { sh:'ENV', full:'Envelope', xb:1, prm:[['Length', 20, 2, 500], ['%', 2, 0.1, 20, 0.1]] },
   sar:  { sh:'SAR', full:'Parabolic SAR', xb:1, prm:[['Step', 0.02, 0.01, 0.2, 0.01], ['Max', 0.2, 0.05, 1, 0.01]] },
   bbi:  { sh:'BBI', full:'Bull Bear Index', xb:1, prm:[['MA1', 3, 1, 200], ['MA2', 6, 1, 200], ['MA3', 12, 1, 400], ['MA4', 24, 1, 600]] },
+  tpo:  { sh:'TPO', full:'TPO (Market Profile)', xb:1, prm:[['VA %', 70, 50, 95], ['IB periods', 2, 1, 6]] },   /* 사용자 요청: 세션별 시간 가격 분포 */
   lqh:  { sh:'Liquidity', full:'Liquidity heatmap' },   /* 상단바에 늘 칩(사용자 요청), 일목 왼쪽 */
   ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
@@ -2259,6 +2260,63 @@ function render(){
         else { const q = Math.min(1, r) ** .6, c = LQ.p1 === 'viridis' ? palRGBk('viridis', q) : solRGB(LQ.p1, q); ctx.fillStyle = `rgba(${c},${(.25 + .65 * q).toFixed(3)})`; }
         ctx.fillRect(x1 - len, yb, len, hh); }
     }
+  }
+
+  PM && PM('유동성');
+  /* TPO(마켓 프로파일, 사용자 요청): 세션(1시간봉 이하 = 하루 UTC 00시 = 한국 09시, 2~4시간봉 = 한 주 월요일, 6~12시간봉 = 한 달)을 기간(30분, 봉이 더 크면 봉 하나)으로 나눠
+     가격이 지나간 칸마다 그 기간의 글자(A~Z, a~z)를 왼쪽부터 쌓음. 가장 많은 칸 POC(주황), 가치 영역 VA %(파랑, POC에서 위·아래 더 많은 쪽으로 넓힘), 나머지 회색, 세션 왼쪽 끝 세로 막대 = IB(첫 N기간 범위).
+     칸 크기는 화면 가격 폭으로만(5px 이상 되는 가장 작은 단위, 같은 배율이면 같은 칸). 열 폭 = 세션 폭 ÷ 세션 기간 수(모든 기간에 닿은 칸이면 세션 폭을 꽉 채움, 세션끼리 겹치지 않음).
+     글자는 열 폭·칸 높이로 7px 이상일 때만, 작아지면 막대로. 앞이 잘린(불러온 봉보다 먼저 시작한) 세션은 안 그림. 1일봉 이상은 안 그림. 계산은 render.tpoC에 캐시. 캔들 뒤 */
+  if (IND.on.tpo && (IV_MIN[ST.interval] || 1e9) <= 720 && candles.length > 1 && vis.length && hi > lo){
+    const ivm = IV_MIN[ST.interval], perMs = Math.max(30, ivm) * 60000, DAY = 864e5;
+    const sOf = ivm <= 60 ? t => Math.floor(t / DAY) * DAY : ivm <= 240 ? t => Math.floor((t - 4 * DAY) / (7 * DAY)) * 7 * DAY + 4 * DAY : t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+    const sNx = ivm <= 60 ? q => q + DAY : ivm <= 240 ? q => q + 7 * DAY : q => { const d = new Date(q); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
+    const rng = hi - lo, rs = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(b => b * ph / rng >= 5) || 5000;
+    const [vaP, ibN] = indP('tpo'), lc = candles[candles.length - 1], c0 = candles[0].t;
+    const sA = Math.max(sOf(vis[0].t), sOf(c0) === c0 ? c0 : sNx(sOf(c0))), sB = sOf(vis[vis.length - 1].t);
+    const key = [ST.interval, rs, sA, sB, c0, candles.length, lc.t, lc.h, lc.l, lc.c, vaP, ibN].join('|');
+    if (!render.tpoC || render.tpoC.key !== key){
+      const out = []; let i = 0, b0 = 0, b1 = candles.length;
+      while (b0 < b1){ const m = (b0 + b1) >> 1; if (candles[m].t < sA) b0 = m + 1; else b1 = m; } i = b0;
+      for (let q = sA; q <= sB && out.length < 400; q = sNx(q)){
+        const e = sNx(q), per = [];
+        for (; i < candles.length && candles[i].t < e; i++){ const c = candles[i], k = Math.floor((c.t - q) / perMs), r = per[k] || (per[k] = [c.h, c.l]); if (c.h > r[0]) r[0] = c.h; if (c.l < r[1]) r[1] = c.l; }
+        let rMin = Infinity, rMax = -Infinity, ibH = -Infinity, ibL = Infinity;
+        per.forEach((r, k) => { rMin = Math.min(rMin, Math.floor(r[1] / rs)); rMax = Math.max(rMax, Math.floor(r[0] / rs)); if (k < ibN){ ibH = Math.max(ibH, r[0]); ibL = Math.min(ibL, r[1]); } });
+        if (!isFinite(rMin)) continue;
+        const n = rMax - rMin + 1, rows = Array.from({ length:n }, () => []);
+        per.forEach((r, k) => { for (let j = Math.floor(r[1] / rs) - rMin, j1 = Math.floor(r[0] / rs) - rMin; j <= j1; j++) rows[j].push(k); });
+        let tot = 0, poc = 0, mid = (n - 1) / 2;
+        for (let j = 0; j < n; j++){ const c = rows[j].length; tot += c; const pc = rows[poc].length; if (c > pc || (c === pc && Math.abs(j - mid) < Math.abs(poc - mid))) poc = j; }
+        let a = poc, b = poc, acc = rows[poc].length; const need = tot * vaP / 100;
+        while (acc < need && (a > 0 || b < n - 1)){ const up = b < n - 1 ? rows[b + 1].length : -1, dn = a > 0 ? rows[a - 1].length : -1; if (up >= dn){ b++; acc += up; } else { a--; acc += dn; } }
+        out.push({ s:q, e, np:Math.max(1, Math.round((e - q) / perMs)), rMin, rows, poc, a, b, ibH, ibL });
+      }
+      render.tpoC = { key, out };
+    }
+    const lt = ST.theme === 'light', cVA = lt ? '33,90,230' : '96,145,255', cOut = lt ? '80,90,102' : '150,160,172', cPoc = lt ? '214,72,0' : '255,128,64';
+    const rowH = rs * ph / rng, LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const S of render.tpoC.out){
+      const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
+      const colW = W / S.np, fs = Math.floor(Math.min(11, rowH - 1, colW * 1.25)), letters = fs >= 7, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
+      if (letters) ctx.font = `700 ${fs}px sans-serif`;
+      const ca = Math.max(-8, x0), cb = Math.min(cw + 8, x1);
+      ctx.strokeStyle = `rgba(${cOut},.28)`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, top); ctx.lineTo(Math.round(x0) + .5, bot); ctx.stroke(); ctx.setLineDash([]);   /* 세션 시작선 */
+      for (let j = 0; j < S.rows.length; j++){
+        const L1 = S.rows[j]; if (!L1.length) continue;
+        const yt = y((S.rMin + j + 1) * rs); if (yt > bot || yt + rowH < top) continue;
+        const col = j === S.poc ? cPoc : j >= S.a && j <= S.b ? cVA : cOut;
+        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? .6 : j >= S.a && j <= S.b ? .34 : .24})`; ctx.fillRect(x0 + 3, yt, Math.min(L1.length * colW, W - 3), hh); continue; }
+        ctx.fillStyle = `rgba(${col},${j === S.poc ? 1 : .9})`;
+        for (let m = 0; m < L1.length; m++){ const xc = x0 + 3 + (m + .5) * colW; if (xc < -colW || xc > cw + colW) continue; ctx.fillText(LET[L1[m] % 52], xc, yt + rowH / 2); }
+      }
+      const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5, yH = Math.round(y((S.rMin + S.b + 1) * rs)) + .5, yL = Math.round(y((S.rMin + S.a) * rs)) + .5;
+      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${cPoc},.85)`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
+      ctx.strokeStyle = `rgba(${cVA},.55)`; ctx.setLineDash([1, 3]); ctx.beginPath(); ctx.moveTo(ca, yH); ctx.lineTo(cb, yH); ctx.moveTo(ca, yL); ctx.lineTo(cb, yL); ctx.stroke(); ctx.setLineDash([]);   /* VAH·VAL */
+      if (isFinite(S.ibH)){ ctx.strokeStyle = `rgba(${cOut},.9)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.round(x0) + 1.5, y(S.ibH)); ctx.lineTo(Math.round(x0) + 1.5, y(S.ibL)); ctx.stroke(); }   /* IB */
+    }
+    ctx.restore();
   }
   // 캔들
   const drawCandle = (x, c, w) => {
@@ -4200,7 +4258,7 @@ function buildMenu(){
     [[1, LL('단색', 'Single')], [2, LL('두 가지 색', 'Two colors')]].map(([m, nm]) => `<button type="button" class="palbtn lqmode" data-m="${m}" aria-pressed="${LQ.m === m}">${nm}</button>`).join('') + '<i class="pgsep"></i>' +
     (LQ.m === 1 ? Object.entries(SOLO).map(([k, [nm]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p1 === k}"><i style="background:${k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)}"></i>${nm}</button>`)
                 : Object.entries(DUO).map(([k, [nm, b, a]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p2 === k}"><i style="background:linear-gradient(90deg,rgb(${b}) 50%,rgb(${a}) 50%)"></i>${nm}</button>`)).join('') + '</div></div>';
-  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]) + (k === 'lqh' ? lqRow() : ''), [k, d.full, d.sh, ko(d.full), k === 'lqh' ? '유동성 히트맵 호가' : ''].join(' '), IND.on[k]);
+  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]) + (k === 'lqh' ? lqRow() : ''), [k, d.full, d.sh, ko(d.full), k === 'lqh' ? '유동성 히트맵 호가' : k === 'tpo' ? '마켓 프로파일 시장 프로파일 티피오' : ''].join(' '), IND.on[k]);
   it('main', 'main', row('disp', 'liq', { full:'Liq bands' }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
     `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms palgrid">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ...Object.entries(SOLO).map(([k, [nm]]) => [k, nm, k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)])].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>`, 'liq bands liquidation heatmap 청산 매물대 히트맵', ST.liq);
   for (const [k, d] of Object.entries(SUB_DEF)) it(SUB_CAT[k] || 'osc', SUB_CAT[k] || 'osc', row('sub', k, d, panes.some(p => p.id === k)), [k, d.full, d.nm, ko(d.full), ko(d.nm)].join(' '), panes.some(p => p.id === k));
