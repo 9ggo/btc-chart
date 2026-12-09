@@ -22,18 +22,27 @@ async function klines(iv, days){
   return out.slice(-need);
 }
 (async () => {
-  /* 수수료 포함 기대값·t값: 지정가 진입(메이커 0.02%) + 손절 시장가(테이커 0.05%)·목표 지정가(메이커 0.02%) → 왕복 0.07%·0.04%. 보수적으로 둘 다 0.1%로도 계산 */
-  const lines = ['| 봉 | 기간 | 진입 수 | 하루 | 승률 | 평균 R(수수료 전) | 평균 R(실제 수수료) | t | 평균 R(수수료 0.1%) | t |', '|---|---|---|---|---|---|---|---|---|---|'];
-  for (const [iv, days] of [['5m', 365], ['15m', 1095], ['30m', 1460], ['1h', 1825], ['2h', 2190], ['4h', 2555], ['12h', 2555], ['1d', 2555]]){
-    const C = await klines(iv, days), g0 = 0, g1 = C.length, d = (C[g1 - 1].t - C[0].t) / 864e5;
+  /* 상위 봉 추세와 같은 방향(순추세) vs 반대(역추세): 상위 봉 = 기본 봉을 묶어 만든 봉, 추세 = 마지막으로 마감된 상위 봉 종가가 그 봉들의 EMA50 위면 상승·아래면 하락 */
+  const HT = { '5m':['1h', 12], '15m':['4h', 16], '30m':['4h', 8], '1h':['1d', 24], '2h':['1d', 12], '4h':['1d', 6] };
+  const st = arr => { const n = arr.length, m = arr.reduce((x, y) => x + y, 0) / (n || 1), sd = Math.sqrt(arr.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, n - 1)); return [m, n > 1 ? m / (sd / Math.sqrt(n)) : 0]; };
+  const lines = ['| 봉 | 상위 봉 | 구분 | 진입 수 | 승률 | 평균 R(수수료 전) | 평균 R(수수료 0.1%) | t |', '|---|---|---|---|---|---|---|---|'];
+  for (const [iv, days] of [['5m', 365], ['15m', 1095], ['30m', 1460], ['1h', 1825], ['2h', 2190], ['4h', 2555]]){
+    const C = await klines(iv, days), g0 = 0, g1 = C.length, [hn, k] = HT[iv];
     const fn2 = new Function('C', 'g0', 'g1', 'P_', piv + body0 + '; return ents;');
     const E = fn2(C, g0, g1, [3, 20, 30, 2]).filter(e => e.res);
-    const st = arr => { const n = arr.length, m = arr.reduce((x, y) => x + y, 0) / (n || 1), sd = Math.sqrt(arr.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, n - 1)); return [m, n > 1 ? m / (sd / Math.sqrt(n)) : 0]; };
-    const r0 = E.map(e => e.res > 0 ? 2 : -1), rk = E.map(e => (e.res > 0 ? 2 : -1) - e.p * (e.res > 0 ? 0.0004 : 0.0007) / Math.abs(e.sl - e.p)), r1 = E.map(e => (e.res > 0 ? 2 : -1) - e.p * 0.001 / Math.abs(e.sl - e.p));
-    const [m0] = st(r0), [mk, tk] = st(rk), [m1, t1] = st(r1);
-    lines.push(`| ${iv} | ${d.toFixed(0)}일 | ${E.length} | ${(E.length / d).toFixed(2)} | ${(100 * E.filter(e => e.res > 0).length / (E.length || 1)).toFixed(0)}% | ${m0.toFixed(3)} | ${mk.toFixed(3)} | ${tk.toFixed(2)} | ${m1.toFixed(3)} | ${t1.toFixed(2)} |`);
-    console.log(lines[lines.length - 1]);
+    /* 상위 봉: UTC 기준으로 k개씩 묶음, 각 봉 끝 시각과 종가 → EMA50 */
+    const step = C[1].t - C[0].t, span = step * k, H = [];
+    for (const c of C){ const b = Math.floor(c.t / span) * span; if (!H.length || H[H.length - 1].b !== b) H.push({ b, c:c.c }); else H[H.length - 1].c = c.c; }
+    let ema = null; const al = 2 / 51; for (const h of H){ ema = ema == null ? h.c : ema + al * (h.c - ema); h.e = ema; h.end = h.b + span; }
+    const trendAt = t => { let lo = 0, hi = H.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (H[m].end <= t){ r = m; lo = m + 1; } else hi = m - 1; } return r < 50 ? 0 : (H[r].c > H[r].e ? 1 : -1); };
+    const grp = { '순추세':[], '역추세':[] };
+    for (const e of E){ const tr = trendAt(C[e.g].t); if (!tr) continue; grp[(e.up ? 1 : -1) === tr ? '순추세' : '역추세'].push(e); }
+    for (const [nm, A] of Object.entries(grp)){
+      const r0 = A.map(e => e.res > 0 ? 2 : -1), r1 = A.map(e => (e.res > 0 ? 2 : -1) - e.p * 0.001 / Math.abs(e.sl - e.p)), [m0] = st(r0), [m1, t1] = st(r1);
+      lines.push(`| ${iv} | ${hn} | ${nm} | ${A.length} | ${(100 * A.filter(e => e.res > 0).length / (A.length || 1)).toFixed(0)}% | ${m0.toFixed(3)} | ${m1.toFixed(3)} | ${t1.toFixed(2)} |`);
+      console.log(lines[lines.length - 1]);
+    }
   }
   const out = lines.join('\n');
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ICT 타점 봉별 수수료 포함 결과 (바이낸스 현물 BTCUSDT, 2R)\n\n' + out + '\n');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ICT 타점: 상위 봉 순추세 vs 역추세 (바이낸스 현물 BTCUSDT, 2R)\n\n' + out + '\n');
 })();
