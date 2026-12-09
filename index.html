@@ -480,7 +480,7 @@ const OV_DEF = {
   env:  { sh:'ENV', full:'Envelope', xb:1, prm:[['Length', 20, 2, 500], ['%', 2, 0.1, 20, 0.1]] },
   sar:  { sh:'SAR', full:'Parabolic SAR', xb:1, prm:[['Step', 0.02, 0.01, 0.2, 0.01], ['Max', 0.2, 0.05, 1, 0.01]] },
   bbi:  { sh:'BBI', full:'Bull Bear Index', xb:1, prm:[['MA1', 3, 1, 200], ['MA2', 6, 1, 200], ['MA3', 12, 1, 400], ['MA4', 24, 1, 600]] },
-  tpo:  { sh:'TPO', full:'TPO (Market Profile)', xb:1, prm:[['VA %', 70, 50, 95]] },   /* 사용자 요청: 세션별 시간 가격 분포. VAH·VAL 선·IB 막대는 뺌(POC 선과 색만) */
+  tpo:  { sh:'TPO', full:'TPO (Market Profile)', xb:1 },   /* 사용자 요청: 세션별 시간 가격 분포. 가치 영역(파랑)·바깥(회색) 칸·VAH·VAL 선·IB 막대는 뺌 → POC 칸·선만 */
   lqh:  { sh:'Liquidity', full:'Liquidity heatmap' },   /* 상단바에 늘 칩(사용자 요청), 일목 왼쪽 */
   ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
@@ -2272,7 +2272,7 @@ function render(){
     const sOf = ivm <= 60 ? t => Math.floor(t / DAY) * DAY : ivm <= 240 ? t => Math.floor((t - 4 * DAY) / (7 * DAY)) * 7 * DAY + 4 * DAY : t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
     const sNx = ivm <= 60 ? q => q + DAY : ivm <= 240 ? q => q + 7 * DAY : q => { const d = new Date(q); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
     const rng = hi - lo, rs = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(b => b * ph / rng >= 5) || 5000;
-    const [vaP] = indP('tpo'), ibN = 0, lc = candles[candles.length - 1], c0 = candles[0].t;
+    const vaP = 70, ibN = 0, lc = candles[candles.length - 1], c0 = candles[0].t;
     const sA = Math.max(sOf(vis[0].t), sOf(c0) === c0 ? c0 : sNx(sOf(c0))), sB = sOf(vis[vis.length - 1].t);
     const key = [ST.interval, rs, sA, sB, c0, candles.length, lc.t, lc.h, lc.l, lc.c, vaP, ibN].join('|');
     if (!render.tpoC || render.tpoC.key !== key){
@@ -2309,7 +2309,7 @@ function render(){
       const ca = Math.max(-8, x0), cb = Math.min(cw + 8, x1);
       ctx.strokeStyle = `rgba(${cOut},.28)`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, top); ctx.lineTo(Math.round(x0) + .5, bot); ctx.stroke(); ctx.setLineDash([]);   /* 세션 시작선 */
       for (let j = 0; j < S.rows.length; j++){
-        const L1 = S.rows[j]; if (!L1.length) continue;
+        const L1 = S.rows[j]; if (!L1.length || j !== S.poc) continue;   /* POC 칸만(사용자 요청: 파랑·회색 칸 없앰) */
         const yt = y((S.rMin + j + 1) * rs); if (yt > bot || yt + rowH < top) continue;
         const col = j === S.poc ? cPoc : j >= S.a && j <= S.b ? cVA : cOut;
         if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? .6 : j >= S.a && j <= S.b ? .34 : .24})`; ctx.fillRect(x0 + 3, yt, Math.min(L1.length * colW, W - 3), hh); continue; }
