@@ -480,7 +480,7 @@ const OV_DEF = {
   env:  { sh:'ENV', full:'Envelope', xb:1, prm:[['Length', 20, 2, 500], ['%', 2, 0.1, 20, 0.1]] },
   sar:  { sh:'SAR', full:'Parabolic SAR', xb:1, prm:[['Step', 0.02, 0.01, 0.2, 0.01], ['Max', 0.2, 0.05, 1, 0.01]] },
   bbi:  { sh:'BBI', full:'Bull Bear Index', xb:1, prm:[['MA1', 3, 1, 200], ['MA2', 6, 1, 200], ['MA3', 12, 1, 400], ['MA4', 24, 1, 600]] },
-  tpo:  { sh:'TPO', full:'TPO (Market Profile)', xb:1, prm:[['VA %', 70, 50, 95], ['IB periods', 2, 1, 6]] },   /* 사용자 요청: 세션별 시간 가격 분포 */
+  tpo:  { sh:'TPO', full:'TPO (Market Profile)', xb:1, prm:[['VA %', 70, 50, 95]] },   /* 사용자 요청: 세션별 시간 가격 분포. VAH·VAL 선·IB 막대는 뺌(POC 선과 색만) */
   lqh:  { sh:'Liquidity', full:'Liquidity heatmap' },   /* 상단바에 늘 칩(사용자 요청), 일목 왼쪽 */
   ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
@@ -2272,7 +2272,7 @@ function render(){
     const sOf = ivm <= 60 ? t => Math.floor(t / DAY) * DAY : ivm <= 240 ? t => Math.floor((t - 4 * DAY) / (7 * DAY)) * 7 * DAY + 4 * DAY : t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
     const sNx = ivm <= 60 ? q => q + DAY : ivm <= 240 ? q => q + 7 * DAY : q => { const d = new Date(q); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
     const rng = hi - lo, rs = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(b => b * ph / rng >= 5) || 5000;
-    const [vaP, ibN] = indP('tpo'), lc = candles[candles.length - 1], c0 = candles[0].t;
+    const [vaP] = indP('tpo'), ibN = 0, lc = candles[candles.length - 1], c0 = candles[0].t;
     const sA = Math.max(sOf(vis[0].t), sOf(c0) === c0 ? c0 : sNx(sOf(c0))), sB = sOf(vis[vis.length - 1].t);
     const key = [ST.interval, rs, sA, sB, c0, candles.length, lc.t, lc.h, lc.l, lc.c, vaP, ibN].join('|');
     if (!render.tpoC || render.tpoC.key !== key){
@@ -2316,10 +2316,9 @@ function render(){
         ctx.fillStyle = `rgba(${col},${j === S.poc ? 1 : .9})`;
         for (let m = 0; m < L1.length; m++){ const xc = x0 + 3 + (m + .5) * colW; if (xc < -colW || xc > cw + colW) continue; ctx.fillText(LET[L1[m] % 52], xc, yt + rowH / 2); }
       }
-      const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5, yH = Math.round(y((S.rMin + S.b + 1) * rs)) + .5, yL = Math.round(y((S.rMin + S.a) * rs)) + .5;
+      const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5;
       ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${cPoc},.85)`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
-      ctx.strokeStyle = `rgba(${cVA},.55)`; ctx.setLineDash([1, 3]); ctx.beginPath(); ctx.moveTo(ca, yH); ctx.lineTo(cb, yH); ctx.moveTo(ca, yL); ctx.lineTo(cb, yL); ctx.stroke(); ctx.setLineDash([]);   /* VAH·VAL */
-      if (isFinite(S.ibH)){ ctx.strokeStyle = `rgba(${cOut},.9)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.round(x0) + 1.5, y(S.ibH)); ctx.lineTo(Math.round(x0) + 1.5, y(S.ibL)); ctx.stroke(); }   /* IB */
+      ctx.setLineDash([]);   /* VAH·VAL 점선·IB 막대는 뺌(사용자 요청: POC 선과 색만) */
     }
     ctx.restore();
   }
