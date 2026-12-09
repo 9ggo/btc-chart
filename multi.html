@@ -65,18 +65,16 @@ body.dragging #grid iframe{pointer-events:none}   /* 끄는 동안 칸(iframe)�
 body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,body.dragging.h *{cursor:row-resize!important}
 #ratioReset{font-size:12px}#ratioReset[hidden]{display:none}
 #grid iframe{border:0;width:100%;height:100%;display:block;background:var(--bg);min-width:0;min-height:0}
-#grid[data-l="2h"]{grid-template-columns:1fr 1fr}
-#grid[data-l="2v"]{grid-template-rows:1fr 1fr}
-#grid[data-l="3"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-#grid[data-l="3"] iframe:first-child{grid-row:1/3}
-#grid[data-l="3h"]{grid-template-columns:1fr 1fr 1fr}
-#grid[data-l="4"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#layBox{display:flex;flex-direction:column;gap:3px;font-size:12px}#layLbl{font-weight:600;opacity:.75;margin-bottom:2px}   /* 분할 레이아웃 아이콘 선택 */
+.lay-row{display:flex;align-items:center;gap:2px}.lay-row>span{width:16px;font-size:11px;font-weight:600;opacity:.6;text-align:center}
+#layBox .lay-b{box-sizing:border-box;width:30px;height:24px;padding:0;margin:0;display:inline-grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--ink);cursor:pointer}
+#layBox .lay-b svg{display:block}#layBox .lay-b:hover{background:var(--btn2)}#layBox .lay-b.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
 </style>
 </head>
 <body>
 <div class="bar">
   <b title="BINANCE USDⓈ-M BTCUSDT perpetual">BINANCE:BTCUSDT.P</b>
-  <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><label><span id="layLbl"></span><select id="laySel"></select></label></span></span>
+  <span class="prof"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><span id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><div id="layBox"><div id="layLbl"></div><div id="layGrid"></div></div></span></span>
   <button id="ratioReset" type="button" hidden></button>
   <span class="sp"></span>
   <span id="chipHost"></span>
@@ -90,34 +88,51 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
 <script>
 (function(){
   var L = function(ko, en){ return LANG === 'en' ? en : ko; };
-  var LAYS = [['1', L('1칸', 'Single')], ['2h', L('2칸 좌우', '2 side by side')], ['2v', L('2칸 위아래', '2 stacked')], ['3', L('3칸 (왼쪽 크게)', '3 (big left)')], ['3h', L('3칸 가로', '3 in a row')], ['4', L('4칸', '4 grid')]];
-  var N = { '2h':2, '2v':2, '3':3, '3h':3, '4':4 }[LAY] || 1;
-  var CHIPS = { '2h':2, '2v':1, '3':2, '3h':3, '4':2 }[LAY] || 1;   // 화면 오른쪽 위 칸에만 펀딩비·USDT·ETF 등 표시
+  /* 분할 레이아웃 정의(사용자 요청: TradingView식 아이콘 선택): [열, 행, 큰 칸 위치 l·r·t·b(없으면 균등)]. 칸 순서는 큰 칸 먼저, 그다음 읽는 순서 → 예전 '3'(왼쪽 크게) 등 칸 번호·설정 그대로. multi.html에도 같은 정의 */
+  var LAYDEF = { '1':[1,1,''], '2h':[2,1,''], '2v':[1,2,''], '3h':[3,1,''], '3v':[1,3,''], '3':[2,2,'l'], '3r':[2,2,'r'], '3t':[2,2,'t'], '3b':[2,2,'b'], '4':[2,2,''], '4h':[4,1,''], '4v':[1,4,''], '4l':[2,3,'l'], '4r':[2,3,'r'], '4t':[3,2,'t'] };
+  var LAYROWS = [['1'], ['2h', '2v'], ['3h', '3v', '3', '3r', '3t', '3b'], ['4', '4h', '4v', '4l', '4r', '4t']];
+  var LAYNAME = { '1':['1칸', 'Single'], '2h':['2칸 좌우', '2 side by side'], '2v':['2칸 위아래', '2 stacked'], '3h':['3칸 가로', '3 columns'], '3v':['3칸 세로', '3 rows'], '3':['왼쪽 크게 + 2칸', 'Big left + 2'], '3r':['오른쪽 크게 + 2칸', 'Big right + 2'], '3t':['위 크게 + 2칸', 'Big top + 2'], '3b':['아래 크게 + 2칸', 'Big bottom + 2'], '4':['4칸 격자', '2×2 grid'], '4h':['4칸 가로', '4 columns'], '4v':['4칸 세로', '4 rows'], '4l':['왼쪽 크게 + 3칸', 'Big left + 3'], '4r':['오른쪽 크게 + 3칸', 'Big right + 3'], '4t':['위 크게 + 3칸', 'Big top + 3'] };
+  var layCells = function(k){   /* 칸마다 [열 시작, 열 끝, 행 시작, 행 끝] (0부터, 끝은 포함 안 함) */
+    var d = LAYDEF[k] || LAYDEF['1'], C = d[0], R = d[1], b = d[2], a = [], i, j;
+    if (!b){ for (j = 0; j < R; j++) for (i = 0; i < C; i++) a.push([i, i + 1, j, j + 1]); }
+    else if (b === 'l' || b === 'r'){ var bc = b === 'l' ? 0 : 1; a.push([bc, bc + 1, 0, R]); for (j = 0; j < R; j++) a.push([1 - bc, 2 - bc, j, j + 1]); }
+    else { var br = b === 't' ? 0 : 1; a.push([0, C, br, br + 1]); for (i = 0; i < C; i++) a.push([i, i + 1, 1 - br, 2 - br]); }
+    return a;
+  };
+  var layIcon = function(k){
+    var d = LAYDEF[k], C = d[0], R = d[1], x = function(c){ return +(1 + c * 20 / C).toFixed(2); }, y = function(r){ return +(1 + r * 14 / R).toFixed(2); }, p = '';
+    layCells(k).forEach(function(a){ if (a[1] < C) p += 'M' + x(a[1]) + ' ' + y(a[2]) + 'V' + y(a[3]); if (a[3] < R) p += 'M' + x(a[0]) + ' ' + y(a[3]) + 'H' + x(a[1]); });
+    return '<svg viewBox="0 0 22 16" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="2.5"/>' + (p ? '<path d="' + p + '"/>' : '') + '</svg>';
+  };
+  var layPicker = function(host, cur, tr, pick){   /* 숫자(칸 수) 줄마다 아이콘 버튼, 지금 분할은 칠함 */
+    host.innerHTML = LAYROWS.map(function(row, i){ return '<div class="lay-row"><span>' + (i + 1) + '</span>' + row.map(function(k){ var n = tr(LAYNAME[k][0], LAYNAME[k][1]); return '<button type="button" class="lay-b' + (k === cur ? ' on' : '') + '" data-k="' + k + '" title="' + n + '" aria-label="' + n + '" aria-pressed="' + (k === cur) + '">' + layIcon(k) + '</button>'; }).join('') + '</div>'; }).join('');
+    host.onclick = function(e){ var b = e.target.closest('.lay-b'); if (b && b.dataset.k !== cur) pick(b.dataset.k); };
+  };
+  if (!LAYDEF[LAY]) LAY = '4';
+  var DIM = LAYDEF[LAY].slice(0, 2), BIG = LAYDEF[LAY][2], CELLS = layCells(LAY), N = CELLS.length;
+  var CHIPS = 1; CELLS.forEach(function(a, i){ if (a[1] === DIM[0] && a[2] === 0) CHIPS = i + 1; });   // 화면 오른쪽 위 칸에만 펀딩비·USDT·ETF 등 표시
   var save = function(){ try { localStorage.setItem('btcProfiles', JSON.stringify(PR)); } catch (e){} };
   var go = function(){ save(); var lay = PR.lay[PR.cur] || '1'; if (lay === '1') location.href = 'index.html' + (PR.cur === 1 ? '' : '?cell=p' + PR.cur + 'c1'); else location.reload(); };
-  var ps = document.getElementById('profSel'), ls = document.getElementById('laySel');
+  var ps = document.getElementById('profSel');
   ps.innerHTML = [1, 2, 3, 4, 5].map(function(i){ return '<option value="' + i + '">' + (i === 1 ? L('화면 1 (기본)', 'Layout 1 (default)') : L('화면 ', 'Layout ') + i) + '</option>'; }).join('');
-  ls.innerHTML = LAYS.map(function(a){ return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join('');
-  ps.value = String(PR.cur); ls.value = LAY;
+  ps.value = String(PR.cur);
   ps.title = L('화면 구성 프로필: 화면마다 분할 방식과 칸별 봉·지표 설정을 따로 기억해요', "Layout profiles: each one remembers its split and each pane's interval and indicators");
-  ls.title = L('이 화면을 몇 칸으로 나눌지', 'How to split this layout');
-  document.getElementById('profLbl').textContent = L('화면', 'Layout'); document.getElementById('layLbl').textContent = L('분할', 'Split');
+  document.getElementById('profLbl').textContent = L('화면', 'Layout'); document.getElementById('layLbl').textContent = L('분할 레이아웃', 'Split layout');
   var pb = document.getElementById('profBtn'), pop = document.getElementById('profPop');
-  pb.title = L('화면 구성 프로필·분할', 'Layout profile & split') + ' · ' + ps.options[ps.selectedIndex].text + ' · ' + ls.options[ls.selectedIndex].text;
+  pb.title = L('화면 구성 프로필·분할', 'Layout profile & split') + ' · ' + ps.options[ps.selectedIndex].text + ' · ' + L(LAYNAME[LAY][0], LAYNAME[LAY][1]);
   pb.onclick = function(e){ e.stopPropagation(); pop.hidden = !pop.hidden; };
   document.addEventListener('pointerdown', function(e){ if (!pop.hidden && !pb.parentNode.contains(e.target)) pop.hidden = true; });
   ps.onchange = function(){ PR.cur = +ps.value; go(); };
-  ls.onchange = function(){ PR.lay[PR.cur] = ls.value; go(); };
+  layPicker(document.getElementById('layGrid'), LAY, L, function(k){ PR.lay[PR.cur] = k; go(); });
   var g = document.getElementById('grid'); g.dataset.l = LAY;
   for (var i = 1; i <= N; i++){
     var f = document.createElement('iframe');
     f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '') + '&r=' + Math.floor(Date.now() / 60000);   // r: 업데이트 직후에도 캐시된 옛 화면이 뜨지 않게
-    f.title = L('차트 ', 'Chart ') + i; g.appendChild(f);
+    f.title = L('차트 ', 'Chart ') + i; var cc = CELLS[i - 1]; f.style.gridColumn = (cc[0] + 1) + '/' + (cc[1] + 1); f.style.gridRow = (cc[2] + 1) + '/' + (cc[3] + 1); g.appendChild(f);
     // 칸 안을 눌러도 맨 위 바에 뜬 칩 팝업(포지션 계산기 등)이 닫히게: 칸 문서의 실제 누름을 이 문서로 전달
     f.addEventListener('load', function(){ var fr = this; try { fr.contentDocument.addEventListener('pointerdown', function(e){ if (e.isTrusted) document.dispatchEvent(new CustomEvent('pointerdown', { bubbles:true, detail:'cell' })); }, true); } catch (e){} });
   }
   // ---------- 칸 비율 조절: 칸 사이를 끌어서 가로·세로 비율을 바꿈. 프로필마다 분할 방식별로 기억(PR.ratio[프로필] = { l:분할, c:[열 비율], r:[행 비율] }) ----------
-  var DIM = { '2h':[2, 1], '2v':[1, 2], '3':[2, 2], '3h':[3, 1], '4':[2, 2] }[LAY] || [1, 1];
   var eq = function(n){ var a = []; for (var j = 0; j < n; j++) a.push(1 / n); return a; };
   PR.ratio = PR.ratio && typeof PR.ratio === 'object' ? PR.ratio : {};
   var RT = PR.ratio[PR.cur], ok = function(a, n){ return Array.isArray(a) && a.length === n && a.every(function(v){ return v > 0.05; }); };
@@ -127,14 +142,17 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
   var isDef = function(){ var d = function(a){ return a.every(function(v){ return Math.abs(v - 1 / a.length) < 0.002; }); }; return d(C) && d(Rw); };
   var GAP = 3, hs = [];
   var lay = function(){
-    g.style.gridTemplateColumns = DIM[0] > 1 ? C.map(function(v){ return v + 'fr'; }).join(' ') : '';
-    g.style.gridTemplateRows = DIM[1] > 1 ? Rw.map(function(v){ return v + 'fr'; }).join(' ') : '';
-    var W = g.clientWidth, H = g.clientHeight, x0 = 0;
+    g.style.gridTemplateColumns = C.map(function(v){ return v + 'fr'; }).join(' ');
+    g.style.gridTemplateRows = Rw.map(function(v){ return v + 'fr'; }).join(' ');
+    var W = g.clientWidth, H = g.clientHeight, cw = W - GAP * (DIM[0] - 1), chh = H - GAP * (DIM[1] - 1);
+    var cx = function(j){ var x = GAP * j; for (var q = 0; q < j; q++) x += C[q] * cw; return x; }, ry = function(j){ var y = GAP * j; for (var q = 0; q < j; q++) y += Rw[q] * chh; return y; };
     hs.forEach(function(h){
-      if (h.ax === 'c'){ var cw = W - GAP * (DIM[0] - 1), x = 0; for (var j = 0; j <= h.i; j++) x += C[j] * cw; x += GAP * h.i + GAP / 2; h.el.style.left = x + 'px'; h.el.style.top = '0'; h.el.style.height = H + 'px'; }
-      else { var chh = H - GAP * (DIM[1] - 1), y = 0; for (var k = 0; k <= h.i; k++) y += Rw[k] * chh; y += GAP * h.i + GAP / 2;
-        x0 = LAY === '3' ? C[0] * (W - GAP) + GAP : 0;   /* 3칸(왼쪽 크게)은 오른쪽 두 칸 사이에만 */
-        h.el.style.top = y + 'px'; h.el.style.left = x0 + 'px'; h.el.style.width = (W - x0) + 'px'; }
+      if (h.ax === 'c'){   /* 세로 손잡이: 큰 칸이 위(아래)면 아래(위) 줄에만 */
+        var y0 = BIG === 't' ? ry(1) : 0, y1 = BIG === 'b' ? ry(1) - GAP : H;
+        h.el.style.left = (cx(h.i + 1) - GAP / 2) + 'px'; h.el.style.top = y0 + 'px'; h.el.style.height = (y1 - y0) + 'px'; }
+      else {   /* 가로 손잡이: 큰 칸이 왼쪽(오른쪽)이면 오른쪽(왼쪽) 열에만 */
+        var x0 = BIG === 'l' ? cx(1) : 0, x1 = BIG === 'r' ? cx(1) - GAP : W;
+        h.el.style.top = (ry(h.i + 1) - GAP / 2) + 'px'; h.el.style.left = x0 + 'px'; h.el.style.width = (x1 - x0) + 'px'; }
     });
     rb.hidden = isDef();
   };
