@@ -2296,11 +2296,16 @@ function render(){
     }
     const lt = ST.theme === 'light', cVA = lt ? '33,90,230' : '96,145,255', cOut = lt ? '80,90,102' : '150,160,172', cPoc = lt ? '214,72,0' : '255,128,64';
     const rowH = rs * ph / rng, LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    /* 글자/막대 선택은 화면 전체에 하나(열 폭 = 봉 폭 × 기간/봉 간격). 끌기·휠·핀치 중(liqFastUntil)엔 직전 모양을 그대로 두고, 멈춘 뒤(0.2초 뒤 다시 그림) 정함.
+       멈춘 상태에서도 경계에서 깜빡이지 않게 글자로 바꿀 땐 8px 이상, 막대로 돌아갈 땐 7px 미만(사용자 요청: 줌·이동 중 막대↔글자 왔다 갔다 안 하게) */
+    const fsG = Math.floor(Math.min(11, rowH - 1, slot * perMs / tStep * 1.25));
+    if (render.tpoLet == null || performance.now() >= liqFastUntil) render.tpoLet = render.tpoLet ? fsG >= 7 : fsG >= 8;
+    const letters = render.tpoLet, fsL = Math.max(4, fsG);
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const S of render.tpoC.out){
       const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
-      const colW = W / S.np, fs = Math.floor(Math.min(11, rowH - 1, colW * 1.25)), letters = fs >= 7, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
-      if (letters) ctx.font = `700 ${fs}px sans-serif`;
+      const colW = W / S.np, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
+      if (letters) ctx.font = `700 ${fsL}px sans-serif`;
       const ca = Math.max(-8, x0), cb = Math.min(cw + 8, x1);
       ctx.strokeStyle = `rgba(${cOut},.28)`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, top); ctx.lineTo(Math.round(x0) + .5, bot); ctx.stroke(); ctx.setLineDash([]);   /* 세션 시작선 */
       for (let j = 0; j < S.rows.length; j++){
