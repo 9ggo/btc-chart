@@ -3919,6 +3919,7 @@ cv.addEventListener('pointerdown', e => {
     // 다른 곳(상단바 글자 등)이 선택된 채로 끌면 브라우저 기본 끌어서 놓기가 시작돼 차트 드래그가 멈춤 → 선택 해제 + 기본 동작 막기
     e.preventDefault(); try { const sel = window.getSelection(); if (sel && !sel.isCollapsed) sel.removeAllRanges(); } catch (_){}
     if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();   // 기본 동작을 막았으니 입력칸 포커스는 직접 해제
+    if (window.CELL_FRAME) try { window.focus(); } catch (_){}   /* 분할 칸: 기본 동작을 막아 칸(iframe)이 키보드 포커스를 못 받던 문제 → 누른 칸이 Z·X 등 키를 받게 */
     // 마우스는 포인터가 하나뿐: 지난번 버튼을 뗀 신호를 놓쳐 남아 있는 상태는 정리
     if (ptrs.size && ![...ptrs.keys()].includes(e.pointerId)) ptrs.clear();
     pinch = null; if (paneDrag && paneDrag.pid !== e.pointerId) paneDrag = null;

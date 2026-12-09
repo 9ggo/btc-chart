@@ -125,12 +125,19 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
   ps.onchange = function(){ PR.cur = +ps.value; go(); };
   layPicker(document.getElementById('layGrid'), LAY, L, function(k){ PR.lay[PR.cur] = k; go(); });
   var g = document.getElementById('grid'); g.dataset.l = LAY;
+  /* 키보드가 맨 위 바(이 문서)에 있을 때 Z·X(봉 작게·크게)는 마지막으로 누른 칸(없으면 첫 칸)에 넘김 */
+  var lastCell = null;
+  document.addEventListener('keydown', function(e){
+    if ((e.code !== 'KeyZ' && e.code !== 'KeyX') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.nodeName)) return;
+    var fr = lastCell || g.querySelector('iframe'); if (!fr) return;
+    try { fr.contentWindow.focus(); fr.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { code:e.code, key:e.key, repeat:e.repeat, bubbles:true })); e.preventDefault(); } catch (er){}
+  });
   for (var i = 1; i <= N; i++){
     var f = document.createElement('iframe');
     f.src = 'index.html?cell=p' + PR.cur + 'c' + i + (i === CHIPS ? '&chips=1' : '') + '&r=' + Math.floor(Date.now() / 60000);   // r: 업데이트 직후에도 캐시된 옛 화면이 뜨지 않게
     f.title = L('차트 ', 'Chart ') + i; var cc = CELLS[i - 1]; f.style.gridColumn = (cc[0] + 1) + '/' + (cc[1] + 1); f.style.gridRow = (cc[2] + 1) + '/' + (cc[3] + 1); g.appendChild(f);
     // 칸 안을 눌러도 맨 위 바에 뜬 칩 팝업(포지션 계산기 등)이 닫히게: 칸 문서의 실제 누름을 이 문서로 전달
-    f.addEventListener('load', function(){ var fr = this; try { fr.contentDocument.addEventListener('pointerdown', function(e){ if (e.isTrusted) document.dispatchEvent(new CustomEvent('pointerdown', { bubbles:true, detail:'cell' })); }, true); } catch (e){} });
+    f.addEventListener('load', function(){ var fr = this; try { fr.contentDocument.addEventListener('pointerdown', function(e){ if (e.isTrusted){ lastCell = fr; document.dispatchEvent(new CustomEvent('pointerdown', { bubbles:true, detail:'cell' })); } }, true); } catch (e){} });
   }
   // ---------- 칸 비율 조절: 칸 사이를 끌어서 가로·세로 비율을 바꿈. 프로필마다 분할 방식별로 기억(PR.ratio[프로필] = { l:분할, c:[열 비율], r:[행 비율] }) ----------
   var eq = function(n){ var a = []; for (var j = 0; j < n; j++) a.push(1 / n); return a; };
