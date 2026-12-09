@@ -456,7 +456,7 @@ const NUM_FONT = '700 11px sans-serif';   // 오른쪽 가격 칸 라벨(현재�
 const ST = { interval:'5m', n:180, dur:900, xOff:0, view:null, bucket:0, range:0, span:null, minQty:0, fut:true, spot:false, liq:true, ichi:false, bb:false, liqNum:true, bookLbl:true, force:true, shift:0, theme:'light', pal:'bluered' };   // 호가(선물+현물)·청산 표시는 항상 켜짐
 function durTxt(){ const m = ST.n * IV_MIN[ST.interval], big = IV_MIN[ST.interval] >= 1440, f = (v, u) => ((big ? v < 1.95 : v < 10) ? +v.toFixed(1) : Math.round(v)) + u;   /* 1일봉 이상은 2 이상이면 정수(5.9개월 → 6개월) */   // 보이는 봉 수 × 봉 길이
       const t = (m < 60 ? f(m, tr('분')) : m < 2880 ? f(m / 60, tr('시간')) : m < 60 * 24 * 60 ? f(m / 1440, tr('일')) : m < 43830 * 11.5 ? f(m / 43830, tr('개월')) : f(m / 525960, tr('년'))); return t; }   // 상단바 '기간' 값: 보이는 봉 수 × 봉 길이
-let autoHalf = 0, autoBucket = 0, autoCenter = false;   // autoCenter: '현재로 이동' 뒤 자동 맞춤을 현재가 가운데로
+let autoHalf = 0, autoBucket = 0, autoCenter = true;   /* 기본 화면 = 차트 기본값 + 현재로 이동(사용자 요청) */   // autoCenter: '현재로 이동' 뒤 자동 맞춤을 현재가 가운데로
 // ---------- 지표 정의: 메인 차트(오버레이) · 아래 패널(보조 지표) ----------
 // prm: [이름, 기본값, 최소, 최대, 간격(없으면 1)]   cols: 선마다 색   h: 패널 기본 높이
 const OV_DEF = {
@@ -470,6 +470,7 @@ const OV_DEF = {
   pdl:  { sh:'PDH/PDL', full:tr('전일·전주 고가·저가'), desc:tr('바이낸스 일봉·주봉 기준(한국 09시에 바뀜) 전날·전주의 고가와 저가') },
   ms:   { sh:'BOS', full:tr('시장 구조 BOS · CHoCH'), desc:tr('확정된 스윙 고점·저점을 종가로 돌파. 같은 방향이면 BOS(점선), 추세가 바뀌면 CHoCH(실선)'), prm:[[tr('스윙 강도'), 5, 2, 20]] },
   liqs: { sh:'EQH', full:tr('동일 고점·저점 · 스윕'), desc:tr('비슷한 높이의 스윙 고점(EQH)·저점(EQL)은 손절이 몰린 자리. 꼬리로 넘었다가 종가가 다시 안쪽이면 스윕'), prm:[[tr('스윙 강도'), 3, 2, 20]] },
+  ict:  { sh:'ICT', full:'ICT entries (Sweep · MSS · FVG)', prm:[['Swing', 3, 2, 20], ['MSS bars', 20, 5, 100], ['Entry bars', 30, 5, 200], ['RR', 2, 0.5, 10, 0.5]] },   /* 스윕 → MSS → FVG 되돌림 타점(사용자 요청, 1일봉까지) */
   ob:   { sh:'OB', full:tr('오더블록 OB'), desc:tr('BOS·CHoCH 직전 마지막 반대색 캔들. 종가로 반대편이 깨지면 사라짐'), prm:[[tr('최근 개수'), 3, 1, 10], [tr('스윙 강도'), 5, 2, 20]] },
   /* 추가한 메인 차트 지표: 상단바 칩은 켰을 때만 보임(xb) */
   wma:  { sh:'WMA', full:'Weighted MA', xb:1, prm:[['Length', 21, 1, 1000]], cols:['#c2255c'] },
@@ -478,8 +479,8 @@ const OV_DEF = {
   dc:   { sh:'DC', full:'Donchian Channel', xb:1, prm:[['Length', 20, 2, 500]] },
   env:  { sh:'ENV', full:'Envelope', xb:1, prm:[['Length', 20, 2, 500], ['%', 2, 0.1, 20, 0.1]] },
   sar:  { sh:'SAR', full:'Parabolic SAR', xb:1, prm:[['Step', 0.02, 0.01, 0.2, 0.01], ['Max', 0.2, 0.05, 1, 0.01]] },
-  lqh:  { sh:'Liquidity', full:'Liquidity heatmap', xb:1 },
   bbi:  { sh:'BBI', full:'Bull Bear Index', xb:1, prm:[['MA1', 3, 1, 200], ['MA2', 6, 1, 200], ['MA3', 12, 1, 400], ['MA4', 24, 1, 600]] },
+  lqh:  { sh:'Liquidity', full:'Liquidity heatmap' },   /* 상단바에 늘 칩(사용자 요청), 일목 왼쪽 */
   ichi: { sh:'Ichimoku', full:tr('일목균형표 구름'), desc:tr('선행스팬 1·2로 만든 구름을 기준선 기간만큼 앞에 그려요'), prm:[[tr('전환'), 9, 1, 200], [tr('기준'), 26, 1, 200], [tr('선행'), 52, 2, 400]] },
 };
 const SUB_DEF = {
@@ -527,8 +528,8 @@ const SUB_CAT = { rsi:'osc', macd:'trend', stoch:'osc', srsi:'osc', kdj:'osc', c
 for (const d of [...Object.values(OV_DEF), ...Object.values(SUB_DEF)]){ for (const k of ['full', 'nm', 'sh']) if (d[k]) d[k] = EN[d[k]] || d[k]; if (d.prm) for (const q of d.prm) q[0] = EN[q[0]] || q[0]; delete d.desc; }
 // 추천 기본 화면(사용자 지정): 추세는 EMA 20·50·200, 아래는 거래량 → RSI → 롱/숏 → 고래 CVD, 호가창은 끔
 const CELL_N = window.CELL_FRAME ? +window.CELL.slice(3) : 1, CELL_SUB = CELL_N > 1;   // 분할 화면의 몇 번째 칸인지 (2번째 칸부터는 가벼운 기본 화면)
-const CELL_IV = ['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m';   // 칸 순서대로 기본 봉
-const REC = { ov:{ ema:true, sr:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'ls', 'scvd'] };   /* 고래 CVD는 크기별 CVD로 대체(사용자 요청) */   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
+const CELL_IV = window.CELL_FRAME ? (['5m', '15m', '1h', '4h'][CELL_N - 1] || '5m') : '15m';   /* 1칸 화면 기본 봉 15분(사용자 요청), 분할 칸은 칸 순서대로 */
+const REC = { ov:CELL_SUB ? { ema:true } : { ema:true, ms:true, ob:true, liqs:true, ict:true, lqh:true }, panes:CELL_SUB ? ['vol', 'rsi'] : ['vol', 'rsi', 'scvd', 'oi'] };   /* 기본 v3(사용자 요청): SMC·Liquidity 켬, 지지저항 뺌, 아래는 거래량·RSI·크기별 CVD·OI */   /* 고래 CVD는 크기별 CVD로 대체(사용자 요청) */   // 2번째 칸부터: EMA·지지저항·거래량·RSI만
 const indDefP = () => { const o = {}; for (const [k, d] of [...Object.entries(OV_DEF), ...Object.entries(SUB_DEF)]) if (d.prm) o[k] = d.prm.map(q => q[1]); return o; };
 const REC_OFF = () => ({ scvd:[true, true, true, false, false, true] });   /* 크기별 CVD 기본: $100K–1M·$1M+만 켬(사용자 요청) */
 const IND = { on:{}, p:indDefP(), off:REC_OFF() };   // off: 여러 선 지표(EMA·MA)에서 선별로 끈 것 { ema:[false,true,false] }
@@ -559,7 +560,14 @@ try {
     if (panes[0]) delete panes[0].m;   /* 병합(m): 바로 위 패널에 겹쳐 그림. 맨 위는 병합될 곳이 없음 */
   } else { setRecommended(); }   // 처음 왔거나 지표 메뉴 이전 버전: 추천 화면으로 시작
 } catch (e){ IND.on = { ...REC.ov }; }
-try { if (!localStorage.getItem('btcSrOn')){ IND.on.sr = true; saveInd(); localStorage.setItem('btcSrOn', '1'); } } catch (e){}   // 지지·저항은 기본 켜짐 (이미 쓰던 사람도 한 번 켜 줌)
+try { localStorage.setItem('btcSrOn', '1'); } catch (e){}   /* 지지·저항 기본 켜기는 없앰(기본 v3) */
+try {   /* 기본 v3(2026-12-09, 사용자 요청)을 이미 쓰던 화면에도 한 번 적용: 켠 지표·아래 패널·봉(15분)만, 지표 설정값·작도는 그대로 */
+  if (!localStorage.getItem('btcDef3')){
+    if (CELL_SUB) IND.on.sr = false;
+    else { IND.on = { ...REC.ov }; IND.off = REC_OFF(); panes = PANE_DEF(); localStorage.removeItem('btcView'); savePanes(); }
+    saveInd(); localStorage.setItem('btcDef3', '1');
+  }
+} catch (e){}
 ST.book = false;   /* 호가창 항목 없앰(사용자 요청) → 늘 꺼짐 */   // 오른쪽 호가창 (기본 꺼짐, 지표 메뉴 '화면'에서 켬)
 const indP = k => IND.p[k] || [];
 const paneName = id => { const d = SUB_DEF[id], p = indP(id); return (d.nm || d.full) + (d.prm ? ' ' + p.join(' ') : ''); };   /* 고래 CVD는 기준 금액 숫자(100 = $100K)를 이름에 붙이지 않음 */
@@ -1627,8 +1635,8 @@ function render(){
   const axTop = bot + 4;   // 시간축은 메인 차트 바로 밑, 지표 패널은 그 아래
   { const b = $('toNow');
     { const t = durTxt(); const el = $('durLbl'); if (el.textContent !== t) el.textContent = t; }
-    const isDefault = !ST.view && !ST.span && !autoCenter && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
-    const mode = Math.abs(ST.xOff) >= 0.5 || isDefault ? 'now' : 'reset';   /* 기본값(고점·저점 꽉 채움)에서도 ▶| → 누르면 현재가 가운데로 */
+    const isDefault = !ST.view && !ST.span && autoCenter && !ST.bucket && !ST.range && !ST.minQty && ST.n === Math.round(defN(ST.interval));
+    const mode = Math.abs(ST.xOff) >= 0.5 ? 'now' : isDefault ? '' : 'reset';   /* 기본값(현재가 가운데)이면 버튼 숨김 */
     const show = !!mode;
     if (b.dataset.mode !== mode){
       b.dataset.mode = mode;
@@ -1804,7 +1812,8 @@ function render(){
           const pick = kd => zones.filter(z => z.kind === kd).sort((a, b) => b.sc - a.sc).slice(0, kd === 'in' ? 1 : cnt);
           ovs.push({ zones:[...pick('r'), ...pick('s'), ...pick('in')] });
         }
-      } else if (k === 'fvg' || k === 'ms' || k === 'ob' || k === 'liqs'){
+      } else if (k === 'fvg' || k === 'ms' || k === 'ob' || k === 'liqs' || k === 'ict'){
+        if (k === 'ict' && IV_MIN[ST.interval] > 1440) continue;   /* ICT 타점은 1일봉까지만(사용자 요청) */
         // SMC 계열: 보이는 구간 앞 400봉부터 최신 봉까지 계산 (화면을 옮겨도 같은 결과), 그리는 건 화면에 걸친 것만
         const g0 = Math.max(0, gV0 - 400), g1 = candles.length, C = candles;
         if (g1 - g0 < 20) continue;
@@ -1869,6 +1878,50 @@ function render(){
             } }
           }
           ovs.push({ segs, marks });
+        } else if (k === 'ict'){
+          /* ICT 타점(사용자 요청): ① 확정된 스윙 고점(저점)을 꼬리로 넘고 종가는 안쪽 = 스윕 → ② MSS봉 안에 스윕 직전 짧은 스윙 저점(고점)을 종가로 깸 = MSS
+             → ③ 스윕~MSS 사이 급락(급등)에서 생긴 FVG → ④ 가격이 그 FVG 가장자리로 되돌아오면 진입(지정가). 손절 = 스윕 끝, 목표 = RR배. 마감된 봉만 써서 신호가 바뀌지 않음 */
+          const [s, W, E, RR] = P_, { hi, lo } = pivots(s), sm = pivots(2), last = g1 - 1, ents = [], ms2 = [];
+          const evs = []; let busy = -1;
+          for (const [arr, up] of [[hi, true], [lo, false]]) for (const pv of arr){   /* up=true: 고점 스윕 → 숏 셋업 */
+            const lv = up ? C[pv].h : C[pv].l;
+            for (let i = pv + s; i < last; i++){   /* 확정 뒤 처음 넘는 봉 */
+              if (up ? C[i].h <= lv : C[i].l >= lv) continue;
+              if (up ? C[i].c < lv : C[i].c > lv) evs.push({ up, pv, i, lv });
+              break;
+            }
+          }
+          evs.sort((a, b) => a.i - b.i);
+          for (const ev of evs){
+            const { up, i } = ev; if (i <= busy) continue;
+            const sa = up ? sm.lo : sm.hi; let k2 = -1; for (let q = sa.length - 1; q >= 0; q--) if (sa[q] + 2 <= i && sa[q] > ev.pv - 50){ k2 = sa[q]; break; }   /* 스윕 직전의 짧은 스윙(좌우 2봉) */
+            if (k2 < 0) continue;
+            const brk = up ? C[k2].l : C[k2].h; let ext = up ? C[i].h : C[i].l, m = -1;
+            for (let q = i + 1; q <= Math.min(last, i + W); q++){
+              if (up ? C[q].h > ext : C[q].l < ext) break;   /* 스윕 끝을 다시 넘으면 무효 */
+              if (up ? C[q].c < brk : C[q].c > brk){ m = q; break; }
+            }
+            if (m < 0) continue;
+            let f = null; for (let q = Math.min(last, m + 1); q >= i + 2; q--){ const a = C[q - 2], c = C[q];   /* MSS 다리 안의 가장 최근 FVG */
+              if (up ? c.h < a.l : c.l > a.h){ f = up ? { lo:c.h, hi:a.l, g:q - 1, q } : { lo:a.h, hi:c.l, g:q - 1, q }; break; } }
+            if (!f) continue;
+            ms2.push({ ga:k2, gb:m, p:brk, up:!up });
+            const px = up ? f.lo : f.hi; let e = -1;
+            for (let q = Math.max(m, f.q) + 1; q <= Math.min(last, m + E); q++){
+              if (up ? C[q].h > ext : C[q].l < ext) break;
+              if (up ? C[q].h >= px : C[q].l <= px){ e = q; break; }
+            }
+            if (e < 0){ busy = m; continue; }
+            const sl = ext, risk = Math.abs(sl - px); if (risk <= 0) continue;
+            const tp = up ? px - risk * RR : px + risk * RR; let ge = null, res = 0;
+            for (let q = e; q <= last; q++){ const hs = up ? C[q].h >= sl : C[q].l <= sl, ht = q > e && (up ? C[q].l <= tp : C[q].h >= tp); if (hs){ ge = q; res = -1; break; } if (ht){ ge = q; res = 1; break; } }
+            ents.push({ g:e, p:px, up:!up, sl, tp, ge, res, fg:f.g, flo:f.lo, fhi:f.hi, sw:i, swp:up ? C[i].h : C[i].l });
+            busy = ge == null ? last : ge;   /* 한 셋업이 끝나기 전엔 새 셋업을 겹쳐 내지 않음 */
+          }
+          const mcol = up => up ? (lc ? '0,137,90' : '102,187,106') : (lc ? '211,47,47' : '239,108,108');
+          for (const q of ms2) segs.push({ ga:q.ga, gb:q.gb, p:q.p, col:mcol(q.up), w:1.4, dash:[6, 2], label:'MSS', up:q.up });
+          for (const en of ents) marks.push({ g:en.sw, p:en.swp, up:!en.up, txt:tr('스윕'), col:mcol(en.up) });
+          ovs.push({ segs, marks, ents:ents.map(en => ({ ...en, col:mcol(en.up), lc })) });
         }
       } else if (k === 'pdl'){
         // 전일·전주 고가·저가: 바이낸스 일봉·주봉(UTC 기준, 한국 09시에 바뀜)
@@ -2330,6 +2383,24 @@ function render(){
         const kf = zoomFs(9, 8, 4), KF = `700 ${kf}px sans-serif`;
         { ctx.font = KF; const mw = ctx.measureText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt).width; if (!kf || !lblFree(x - mw / 2, mk.up ? yy - 14 : yy + 2, mw, 12)) continue; }   /* 스윕: 봉 폭 4px 미만으로 줌아웃하면 숨김, 겹쳐도 생략 */
         L.push(() => { ctx.font = KF; ctx.textAlign = 'center'; ctx.textBaseline = mk.up ? 'bottom' : 'top'; ctx.fillStyle = `rgb(${mk.col})`; ctx.fillText((mk.up ? '\u2935 ' : '\u2934 ') + mk.txt, x, mk.up ? yy - 3 : yy + 3); }); }
+      // ICT 진입 타점: FVG(스윕~진입 구간만) + 진입가 삼각형·이름 + 손절(빨강)·목표(초록) 점선은 진입부터 결과가 난 봉까지(안 났으면 12봉)
+      for (const en of o.ents || []){
+        const xe0 = xOf(en.g - gV0), xend = xOf((en.ge == null ? Math.max(en.g + 12, candles.length - 1) : en.ge) - gV0), xf = xOf(en.fg - gV0);
+        if (xend < 0 || xf > cw) continue;
+        const yE = Math.round(y(en.p)) + .5, ySL = Math.round(y(en.sl)) + .5, yTP = Math.round(y(en.tp)) + .5, red = en.lc ? '211,47,47' : '239,108,108', grn = en.lc ? '0,137,90' : '102,187,106';
+        { const a = Math.max(0, xf - slot / 2), b = Math.min(cw, xe0), yt = y(en.fhi), yb = y(en.flo); if (b > a){ ctx.fillStyle = `rgba(${en.col},.13)`; ctx.fillRect(a, yt, b - a, Math.max(1, yb - yt)); } }
+        const a = Math.max(0, xe0), b = Math.min(cw, xend);
+        if (b > a){ ctx.lineWidth = 1;
+          for (const [yy, c, d] of [[ySL, red, [3, 3]], [yTP, grn, [3, 3]], [yE, en.lc ? '80,80,80' : '200,200,200', [1, 2]]]){ ctx.strokeStyle = `rgba(${c},.85)`; ctx.setLineDash(d); ctx.beginPath(); ctx.moveTo(a, yy); ctx.lineTo(b, yy); ctx.stroke(); }
+          ctx.setLineDash([]); }
+        if (xe0 < 0 || xe0 > cw || yE < top || yE > bot) continue;
+        const ts = Math.max(3, Math.min(6, slot * .45)), dy = en.up ? ts + 3 : -(ts + 3);   /* 삼각형은 진입가 바로 아래(롱)·위(숏) */
+        L.push(() => { ctx.fillStyle = `rgb(${en.col})`; ctx.beginPath(); if (en.up){ ctx.moveTo(xe0, yE + 2); ctx.lineTo(xe0 - ts, yE + 2 + ts * 1.6); ctx.lineTo(xe0 + ts, yE + 2 + ts * 1.6); } else { ctx.moveTo(xe0, yE - 2); ctx.lineTo(xe0 - ts, yE - 2 - ts * 1.6); ctx.lineTo(xe0 + ts, yE - 2 - ts * 1.6); } ctx.closePath(); ctx.fill(); });
+        const ef = zoomFs(10, 8, 4), EF = `700 ${ef}px sans-serif`, txt = (en.up ? LL('롱', 'Long') : LL('숏', 'Short')) + (en.res > 0 ? ' \u2713' : en.res < 0 ? ' \u2717' : '');
+        if (!ef) continue; ctx.font = EF; const tw = ctx.measureText(txt).width, ly = en.up ? yE + 4 + ts * 1.6 : yE - 4 - ts * 1.6 - 12;
+        if (!lblFree(xe0 - tw / 2, ly, tw, 12)) continue;   /* 글자는 줌아웃하면 작아지다 숨김(봉 폭 4px 미만), 겹치면 생략 */
+        L.push(() => { ctx.font = EF; ctx.textAlign = 'center'; ctx.textBaseline = en.up ? 'top' : 'bottom'; ctx.fillStyle = `rgb(${en.col})`; ctx.fillText(txt, xe0, en.up ? ly : ly + 12); });
+      }
       // 전일·전주 고저: 화면 전체 수평선 + 오른쪽(가격축 왼쪽) 이름표
       for (const h of o.hls || []){ const yy = Math.round(y(h.p)) + .5; if (yy < top || yy > bot) continue;
         if (h.mid){   // 가격 알림: 선은 차트 전체, 가격표는 오른쪽 가격 칸(현재가 라벨과 같은 자리·모양). 눈금 숫자와 겹치면 눈금을 숨기고, 현재가 라벨과 겹치면 위·아래로 비킴
@@ -2591,6 +2662,7 @@ function render(){
       }
       // 잠긴 작도는 차트에 자물쇠를 따로 그리지 않음 (잠금 여부는 우클릭 메뉴에서 확인·해제)
       if (d.k === 'box' && P.length === 2) P.push([b[0], a[1]], [a[0], b[1]]);   // 박스: 나머지 두 꼭짓점에도 손잡이 (모두 4개)
+      if (d.k === 'box' && P.length === 4) P.push([(a[0] + b[0]) / 2, a[1]], [(a[0] + b[0]) / 2, b[1]], [a[0], (a[1] + b[1]) / 2], [b[0], (a[1] + b[1]) / 2]);   /* 박스 네 변 가운데 손잡이: 끌면 높이(위아래 변)나 폭(좌우 변)만 바뀜(사용자 요청) */
       if (sel && !d.lock){ for (const q of P) handle(q[0], q[1]); }   // 채널: 평행선 양 끝에도 손잡이 (모두 4개)
     }
     ctx.restore(); syncDrawBar();
@@ -3630,7 +3702,7 @@ function redraw(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; depthC
 // 두 번 탭/더블클릭: 확대해 둔 세로 비율은 유지한 채 최신 캔들·현재가 가운데로.
 // 이미 그 상태에서 한 번 더 하면 차트 기본값으로 (봉 개수 포함).
 function resetView(){
-  if (!ST.view && Math.abs(ST.xOff) < 0.5 && (autoCenter || ST.span)){ chartDefaults(); return; }   /* 이미 현재가 가운데면 기본값으로. 기본값 화면이면 아래로 가서 현재가 가운데로 */
+  if (!ST.view && Math.abs(ST.xOff) < 0.5 && (autoCenter || ST.span)){ chartDefaults(); return; }   /* 기본값도 현재가 가운데라 두 번째는 봉 개수·비율만 기본으로 */   /* 이미 현재가 가운데면 기본값으로. 기본값 화면이면 아래로 가서 현재가 가운데로 */
   // 세로 비율을 직접 바꾼 적이 있을 때만 그 비율을 유지 (드래그로 옮기기만 했다면 자동 맞춤으로)
   if (ST.view) ST.span = ST.scaled ? ST.view.hi - ST.view.lo : null;
   else if (Math.abs(ST.xOff) < 0.5) ST.span = null;
@@ -3783,6 +3855,11 @@ cv.addEventListener('pointerdown', e => {
       if (drawSel.k === 'box' && P.length === 2) P.push([P[1][0], P[0][1]], [P[0][0], P[1][1]]);   // 박스 꼭짓점 2(점1의 시각·점0의 가격), 3(점0의 시각·점1의 가격)
       let hi = P.findIndex(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= (e.pointerType === 'touch' ? 16 : 8));   // 손가락은 동그라미를 넉넉하게
    // 평행선 양 끝 손잡이 = 폭
+      if (hi === -1 && drawSel.k === 'box' && P.length === 4){   /* 변 가운데 손잡이 → 그 변만(높이 또는 폭만) */
+        const mids = [[(P[0][0] + P[1][0]) / 2, P[0][1], 'by0'], [(P[0][0] + P[1][0]) / 2, P[1][1], 'by1'], [P[0][0], (P[0][1] + P[1][1]) / 2, 'bx0'], [P[1][0], (P[0][1] + P[1][1]) / 2, 'bx1']];
+        const mh = mids.find(q => Math.hypot(q[0] - pp.x, q[1] - pp.y) <= (e.pointerType === 'touch' ? 16 : 8));
+        if (mh){ dMove = { pid:e.pointerId, handle:mh[2], moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(drawSel.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
+      }
       if (hi !== -1){ dMove = { pid:e.pointerId, handle:hi, moved:false, x:pp.x, y:pp.y, orig:JSON.parse(JSON.stringify(drawSel.pts)) }; try { cv.setPointerCapture(e.pointerId); } catch (_){} return; }
     }
     const hit = drawHit(pp.x, pp.y);
@@ -4122,7 +4199,7 @@ $('indQ').addEventListener('input', e => { ST.indQ = e.target.value; buildMenu()
 $('indQ').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape'){ if (ST.indQ){ e.preventDefault(); ST.indQ = ''; e.target.value = ''; buildMenu(); } else closeInd(); } });
 // 상단바의 메인 차트 지표 켜기·끄기 (세부 값은 지표 메뉴에서)
 // BOS·OB·EQH는 같이 봐야 의미가 있어서 상단바에서는 SMC 칩 하나로 묶음 (하나씩은 지표 메뉴에서)
-const SMC_KEYS = ['ms', 'ob', 'liqs'];
+const SMC_KEYS = ['ms', 'ob', 'liqs', 'ict'];   /* ICT 타점(MSS 포함)도 SMC 칩에 묶음 */
 function syncOvBar(){
   const bar = $('ovBar');
   if (!bar.childElementCount){
@@ -4297,7 +4374,7 @@ function chartDefaults(){
   ST.dur = defDur(ST.interval); ST.durUp = false; setN(defN(ST.interval), true);   // 봉마다 정한 기본 기간에 맞는 봉 개수
   ST.bucket = 0; $('bucket').value = '0';
   ST.minQty = 0; MQ_IN.value = '0';
-  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0; autoCenter = false;
+  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoHalf = 0; autoBucket = 0; autoCenter = true;   /* 기본값 = 현재가 가운데 */
   depthCache = null; redraw();
 }
 // 오른쪽 아래 버튼: 과거를 보고 있으면 ▶| (현재로), 최신 화면인데 기본값과 다르면 ↺ (차트 기본값으로)
@@ -4486,7 +4563,7 @@ $('reset').addEventListener('click', () => {
   ST.liqNum = false; store.set('btcLiqNum2', '0');
   ST.bookLbl = true; store.set('btcBookLbl', '1'); syncMenu();
   ST.liq = !CELL_SUB; $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); store.set('btcLiq', ST.liq ? '1' : '0');
-  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoCenter = false;
+  ST.view = null; ST.span = null; ST.scaled = false; ST.xOff = 0; autoCenter = true;
   ST.dur = defDur(CELL_IV); ST.durUp = false; $('interval').value = CELL_IV;   /* 분할 칸은 칸 순서의 기본 봉 */
   if (ST.interval !== CELL_IV) changeInterval(CELL_IV); else setN(defN(CELL_IV));
   depthCache = null;
