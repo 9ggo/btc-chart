@@ -1911,10 +1911,19 @@ function render(){
               if (up ? c.h < a.l : c.l > a.h){ f = up ? { lo:c.h, hi:a.l, g:q - 1, q } : { lo:a.h, hi:c.l, g:q - 1, q }; break; } }
             if (!f) continue;
             ms2.push({ ga:k2, gb:m, p:brk, up:!up });
-            const px = up ? f.lo : f.hi; let e = -1, dead = false;
+            const px = up ? f.lo : f.hi, tpPre = up ? px - (ext - px) * RR : px + (px - ext) * RR, oa = up ? sm.hi : sm.lo; let e = -1, dead = false, leg = up ? Infinity : -Infinity;
+            for (let q = i + 1; q <= m; q++) leg = up ? Math.min(leg, C[q].l) : Math.max(leg, C[q].h);
             for (let q = Math.max(m, f.q) + 1; q <= Math.min(last, m + E); q++){
               if (up ? C[q].h > ext : C[q].l < ext){ dead = true; break; }
-              if (up ? C[q].h >= px : C[q].l <= px){ e = q; break; }
+              /* 취소 ①(사용자 요청): 진입 전에 목표(RR)까지 먼저 가 버리면 셋업 끝 */
+              if (up ? C[q].l <= tpPre : C[q].h >= tpPre){ dead = true; break; }
+              /* 취소 ②: 진입 전에 반대 방향 MSS — MSS 뒤에 생긴 짧은 스윙 고점(숏일 때)·저점(롱일 때)을 종가로 넘음 */
+              let opp = false; for (let r = oa.length - 1; r >= 0; r--){ const j = oa[r]; if (j + 2 > q - 1) continue; if (j <= m) break; if (up ? C[q].c > C[j].h : C[q].c < C[j].l) opp = true; break; }
+              if (opp){ dead = true; break; }
+              const touch = up ? C[q].h >= px : C[q].l <= px;
+              leg = up ? Math.min(leg, C[q].l) : Math.max(leg, C[q].h);
+              /* 필터 ③: 숏은 스윕 끝~그 뒤 최저가 범위의 50% 위(프리미엄)에서만, 롱은 50% 아래(디스카운트)에서만. 아니면 이번 터치는 건너뛰고 계속 기다림 */
+              if (touch && (up ? px >= (ext + leg) / 2 : px <= (ext + leg) / 2)){ e = q; break; }
             }
             if (e < 0){ busy = m; if (!dead && last <= m + E) pend.push({ fg:f.g, flo:f.lo, fhi:f.hi, up:!up, sl:ext }); continue; }   /* 아직 되돌림을 기다리는 셋업: 진입 대기 구간으로 표시(사용자 요청: 진입 표시를 잘 보이게) */
             const sl = ext, risk = Math.abs(sl - px); if (risk <= 0) continue;
