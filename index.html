@@ -1817,6 +1817,10 @@ function render(){
         // SMC 계열: 보이는 구간 앞 400봉부터 최신 봉까지 계산 (화면을 옮겨도 같은 결과), 그리는 건 화면에 걸친 것만
         const g0 = Math.max(0, gV0 - 400), g1 = candles.length, C = candles;
         if (g1 - g0 < 20) continue;
+        /* 계산 결과 캐시: 십자선만 움직일 때(봉·화면 범위·설정이 같으면) SMC·ICT를 다시 계산하지 않음 → 커서가 늦게 따라오던 문제 */
+        const lastC = C[g1 - 1], smcKey = [g0, g1, lastC.t, lastC.h, lastC.l, lastC.c, P_.join(), lc, ST.interval, C[g0].t].join('|'), smcC = render.smcC || (render.smcC = {});
+        if (smcC[k] && smcC[k].key === smcKey){ ovs.push(...smcC[k].ov); continue; }
+        const ovN0 = ovs.length;
         const atrA = TA.rma(TA.tr(ser(g0, g1, c => c.h), ser(g0, g1, c => c.l), ser(g0, g1, c => c.c)), 14), atr = j => atrA[j - g0] || atrA[atrA.length - 1] || 1;
         const boxes = [], segs = [], marks = [];
         const pivots = s => { const hi = [], lo = []; for (let i = g0 + s; i < g1 - s; i++){ let ph = true, pl = true; for (let j = i - s; j <= i + s && (ph || pl); j++){ if (j === i) continue; if (j < i ? C[j].h > C[i].h : C[j].h >= C[i].h) ph = false; if (j < i ? C[j].l < C[i].l : C[j].l <= C[i].l) pl = false; } if (ph) hi.push(i); if (pl) lo.push(i); } return { hi, lo }; };
@@ -1923,6 +1927,7 @@ function render(){
           for (const en of ents) marks.push({ g:en.sw, p:en.swp, up:!en.up, txt:tr('스윕'), col:mcol(en.up) });
           ovs.push({ segs, marks, ents:ents.map(en => ({ ...en, col:mcol(en.up), lc })) });
         }
+        smcC[k] = { key:smcKey, ov:ovs.slice(ovN0) };
       } else if (k === 'pdl'){
         // 전일·전주 고가·저가: 바이낸스 일봉·주봉(UTC 기준, 한국 09시에 바뀜)
         const hl = [];
