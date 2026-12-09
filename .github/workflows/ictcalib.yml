@@ -1,0 +1,13 @@
+name: ICT calib
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scripts/ict_calib.js']
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/ict_calib.js
