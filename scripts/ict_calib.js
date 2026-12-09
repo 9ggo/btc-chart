@@ -14,7 +14,7 @@ const FILT = {
   none: 'if (touch){ e = q; break; }',
 };
 async function klines(iv, days){
-  const ms = { '5m':3e5, '15m':9e5, '1h':36e5 }[iv], need = Math.ceil(days * 864e5 / ms); let end = Date.now(), out = [];
+  const ms = { '1m':6e4, '3m':18e4, '5m':3e5, '15m':9e5, '30m':18e5, '1h':36e5, '2h':72e5, '4h':144e5, '12h':432e5, '1d':864e5 }[iv], need = Math.ceil(days * 864e5 / ms); let end = Date.now(), out = [];
   while (out.length < need){
     const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=${iv}&limit=1000&endTime=${end}`); const j = await r.json();
     if (!Array.isArray(j) || !j.length) break; out = j.map(k => ({ t:k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4] })).concat(out); end = j[0][0] - 1;
@@ -22,17 +22,18 @@ async function klines(iv, days){
   return out.slice(-need);
 }
 (async () => {
-  const lines = ['| iv | swing | filter | MSS bars | Entry bars | entries/day | win | loss | R 합계(2R) |', '|---|---|---|---|---|---|---|---|---|'];
-  for (const [iv, days] of [['15m', 90]]){
-    const C = await klines(iv, days), g0 = 0, g1 = C.length;
-    for (const sw of [2, 3]) for (const fn of ['cur', 'fvgFar', 'none']) for (const W of [20, 40]) for (const E of [30, 60, 96]){
-      const body = body0.replace(KEY, FILT[fn]);
-      const fn2 = new Function('C', 'g0', 'g1', 'P_', piv + body + '; return ents;');
-      const ents = fn2(C, g0, g1, [sw, W, E, 2]);
-      const w = ents.filter(e => e.res > 0).length, l = ents.filter(e => e.res < 0).length;
-      lines.push(`| ${iv} | ${sw} | ${fn} | ${W} | ${E} | ${(ents.length / days).toFixed(2)} | ${w} | ${l} | ${w * 2 - l} |`);
-    }
+  /* 수수료 포함 기대값·t값: 지정가 진입(메이커 0.02%) + 손절 시장가(테이커 0.05%)·목표 지정가(메이커 0.02%) → 왕복 0.07%·0.04%. 보수적으로 둘 다 0.1%로도 계산 */
+  const lines = ['| 봉 | 기간 | 진입 수 | 하루 | 승률 | 평균 R(수수료 전) | 평균 R(실제 수수료) | t | 평균 R(수수료 0.1%) | t |', '|---|---|---|---|---|---|---|---|---|---|'];
+  for (const [iv, days] of [['5m', 365], ['15m', 1095], ['30m', 1460], ['1h', 1825], ['2h', 2190], ['4h', 2555], ['12h', 2555], ['1d', 2555]]){
+    const C = await klines(iv, days), g0 = 0, g1 = C.length, d = (C[g1 - 1].t - C[0].t) / 864e5;
+    const fn2 = new Function('C', 'g0', 'g1', 'P_', piv + body0 + '; return ents;');
+    const E = fn2(C, g0, g1, [3, 20, 30, 2]).filter(e => e.res);
+    const st = arr => { const n = arr.length, m = arr.reduce((x, y) => x + y, 0) / (n || 1), sd = Math.sqrt(arr.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, n - 1)); return [m, n > 1 ? m / (sd / Math.sqrt(n)) : 0]; };
+    const r0 = E.map(e => e.res > 0 ? 2 : -1), rk = E.map(e => (e.res > 0 ? 2 : -1) - e.p * (e.res > 0 ? 0.0004 : 0.0007) / Math.abs(e.sl - e.p)), r1 = E.map(e => (e.res > 0 ? 2 : -1) - e.p * 0.001 / Math.abs(e.sl - e.p));
+    const [m0] = st(r0), [mk, tk] = st(rk), [m1, t1] = st(r1);
+    lines.push(`| ${iv} | ${d.toFixed(0)}일 | ${E.length} | ${(E.length / d).toFixed(2)} | ${(100 * E.filter(e => e.res > 0).length / (E.length || 1)).toFixed(0)}% | ${m0.toFixed(3)} | ${mk.toFixed(3)} | ${tk.toFixed(2)} | ${m1.toFixed(3)} | ${t1.toFixed(2)} |`);
+    console.log(lines[lines.length - 1]);
   }
-  const out = lines.join('\n'); console.log(out);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ICT entries per day (Binance spot BTCUSDT)\n\n' + out + '\n');
+  const out = lines.join('\n');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ICT 타점 봉별 수수료 포함 결과 (바이낸스 현물 BTCUSDT, 2R)\n\n' + out + '\n');
 })();
