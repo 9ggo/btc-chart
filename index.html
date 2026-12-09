@@ -4910,6 +4910,56 @@ if (window.CELL_FRAME && window.CELL_CHIPS){
       } catch (e){ ui(LL('동기화 실패', 'Sync failed')); }
       finally { busy = false; }
     }
+    /* 크기별 CVD 기록 이어 붙이기(사용자 요청: 기기마다 따로 모인 기록이 이어지게). 설정과 달리 크고 1분마다 바뀌어 별도 테이블 size_min(분마다 한 줄)에 올림.
+       같은 분은 합계(s)가 큰 쪽 = 더 완전한 기록이 이김(서버 트리거도 같은 규칙: 작은 값으로는 안 덮임). 지금 모으는 2분 안쪽은 이 기기 값 유지. 분할 화면은 첫 칸만 */
+    const SZ_OK = !window.CELL_FRAME || /c1$/.test(window.CELL || '');
+    const szS = { on:false, off:false, busy:false, up:new Map(), since:'', purged:false };
+    const szSum = v => { let n = 0; for (const x of v) n += +x || 0; return Math.round(n); };
+    const szBad = e => { if (e && /size_min|PGRST205|42P01/.test((e.code || '') + ' ' + (e.message || ''))){ szS.off = true; console.warn('size_min 테이블 없음: supabase/size_sync.sql 실행 필요'); } };
+    async function szPull(){
+      if (!user || szS.off || szS.busy) return; szS.busy = true;
+      try {
+        const lim = Date.now() - 3 * 864e5, cut = Date.now() - 120000; let off = 0, top = szS.since;
+        const from = szS.since ? new Date(new Date(szS.since).getTime() - 180000).toISOString() : '';   /* 늦게 커밋된 줄을 놓치지 않게 3분 겹침 */
+        for (;;){
+          let q = sb.from('size_min').select('t,v,s,updated_at').eq('user_id', user.id).gte('t', lim).order('updated_at').range(off, off + 999);
+          if (from) q = q.gte('updated_at', from);
+          const { data, error } = await q; if (error){ szBad(error); throw error; }
+          for (const r of data){
+            const t = +r.t, v = r.v; if (!Array.isArray(v) || v.length !== SZN * 4) continue;
+            const cur = sz.m.get(t);
+            if (!cur || (t < cut && szSum(cur) < +r.s)){ sz.m.set(t, v.map(Number)); szSeen(t); }
+            szS.up.set(t, Math.max(+r.s, szS.up.get(t) || 0));
+            if (!top || r.updated_at > top) top = r.updated_at;
+          }
+          if (data.length < 1000) break; off += 1000;
+        }
+        szS.since = top; dirty = true;
+        setTimeout(() => { try { RAW.s.call(ls, 'sbSzSince', JSON.stringify({ u:user && user.id, s:top })); } catch (e){} }, 35000);   /* btcSize 저장(30초마다) 뒤에 기억 */
+      } catch (e){}
+      finally { szS.busy = false; }
+    }
+    async function szPush(){
+      if (!user || szS.off || szS.busy) return; szS.busy = true;
+      try {
+        const now = Date.now(), cut = now - 120000, lim = now - 3 * 864e5, rows = [];
+        if (!szS.purged){ szS.purged = true; await sb.from('size_min').delete().eq('user_id', user.id).lt('t', lim); }
+        for (const [t, v] of sz.m){ if (t >= cut || t < lim) continue; const n = szSum(v); if (n <= 0 || (szS.up.get(t) || 0) >= n) continue; rows.push({ user_id:user.id, t, v:v.map(x => Math.round(+x || 0)), s:n }); }
+        for (let i = 0; i < rows.length; i += 500){
+          const part = rows.slice(i, i + 500), { error } = await sb.from('size_min').upsert(part, { onConflict:'user_id,t' });
+          if (error){ szBad(error); throw error; }
+          for (const r of part) szS.up.set(r.t, r.s);
+        }
+      } catch (e){}
+      finally { szS.busy = false; }
+    }
+    async function szStart(){
+      if (szS.on || !SZ_OK || !user) return; szS.on = true;
+      try { const m = JSON.parse(RAW.g.call(ls, 'sbSzSince') || 'null'); if (m && m.u === user.id && sz.m.size) szS.since = m.s || ''; } catch (e){}
+      await szPull(); await szPush();
+      setInterval(szPush, 60000); setInterval(szPull, 300000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') szPull().then(szPush); else szPush(); });
+    }
     const queue = () => { if (!user) return; clearTimeout(pushT); pushT = setTimeout(push, 3000); };
     window.syncFlush = () => user ? push().catch(() => {}) : Promise.resolve();   // 새로고침 직전(언어 변경 등)에 3초 기다리지 않고 바로 올림
     function apply(row){
@@ -4944,8 +4994,9 @@ if (window.CELL_FRAME && window.CELL_CHIPS){
       sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ flowType:'pkce', detectSessionInUrl:!window.CELL_FRAME, persistSession:true, autoRefreshToken:true } });
       const { data:{ session } } = await sb.auth.getSession();   // 로그인 직후(?code=)면 여기서 세션으로 바꿈
       user = session && session.user || null; ui();
-      sb.auth.onAuthStateChange((ev, s) => { const u = s && s.user || null; if ((u && u.id) !== (user && user.id)){ user = u; ui(); } });
+      sb.auth.onAuthStateChange((ev, s) => { const u = s && s.user || null; if ((u && u.id) !== (user && user.id)){ user = u; ui(); if (u) szStart(); } });
       if (user) await pull();
+      if (user && !hadCode) szStart();
       if (hadCode) location.replace(location.pathname);   // 주소의 ?code= 지우고 원래 쓰던 화면 프로필로
       document.addEventListener('visibilitychange', () => {
         if (!user) return;
