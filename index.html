@@ -1116,6 +1116,11 @@ const DUO = { candle:['Candle', [38,166,154], [239,83,80]], heat:['Heat', [45,21
   polar:['Polar', [59,130,246], [250,204,21]], coral:['Coral', [20,184,166], [251,113,133]], circuit:['Circuit', [163,230,53], [139,92,246]], hicon:['High contrast', [34,255,0], [255,0,204]] };
 const LQ = (() => { try { const o = JSON.parse(localStorage.getItem('btcLqh') || '{}'); return { m:o.m === 1 ? 1 : 2, p1:PALS[o.p1] && SOLO[o.p1] ? o.p1 : 'aurora', p2:DUO[o.p2] ? o.p2 : 'candle' }; } catch (e){ return { m:2, p1:'aurora', p2:'candle' }; } })();
 const lqSave = () => { try { localStorage.setItem('btcLqh', JSON.stringify(LQ)); } catch (e){} };
+/* TPO POC 강도 5단계 색·라벨(사용자 요청·스크린샷): 1 초강력 빨강 · 2 강력 주황 · 3 보통 노랑 · 4 약함 초록 · 5 매우 약함 파랑 */
+const TPO_DEFC = ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6'];
+const TPOC = (() => { try { const o = JSON.parse(localStorage.getItem('btcTpo') || '{}'); return { c:TPO_DEFC.map((d, j) => /^#[0-9a-f]{6}$/i.test((o.c || [])[j]) ? o.c[j] : d), lbl:o.lbl !== false }; } catch (e){ return { c:TPO_DEFC.slice(), lbl:true }; } })();
+const tpoSave = () => { try { localStorage.setItem('btcTpo', JSON.stringify(TPOC)); } catch (e){} };
+const TPO_LVN = [['초강력', 'Very strong'], ['강력', 'Strong'], ['보통', 'Normal'], ['약함', 'Weak'], ['매우 약함', 'Very weak']];
 const solRGB = (k, r) => { const st = (ST.theme === 'light' && PALS[k].AL) || PALS[k].A; for (let i = 1; i < st.length; i++) if (r <= st[i][0]){ const [a, ca] = st[i - 1], [b, cb] = st[i], f = (r - a) / (b - a || 1); return ca.map((v, j) => Math.round(v + (cb[j] - v) * f)); } return st[st.length - 1][1]; };
 let T = THEMES.dark;
 const palRGBk = (k, r) => { const s0 = ST.pal; ST.pal = k; const c = palRGB('L', r); ST.pal = s0; return c; };   /* 지정한 팔레트로 색 하나 */
@@ -2312,7 +2317,7 @@ function render(){
       const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
       const zk = Math.max(0, Math.min(1, (W - 50) / 150)); if (!zk) continue;   /* 줌아웃(사용자 요청): 세션 폭 200px부터 POC 막대 높이·선 굵기가 줄어들고 50px 미만이면 숨김 */
       const colW = W / S.np, hh = Math.max(1, rowH - (rowH >= 4 ? 1 : 0));
-      const [w0, w1] = lt ? [[200, 150, 30], [196, 36, 0]] : [[240, 200, 110], [255, 72, 36]], pocC = w0.map((v, i) => Math.round(v + (w1[i] - v) * S.cq)).join(',');   /* 집중도 약함 = 옅은 노랑 → 강함 = 진한 주황빨강(+진하기·선 굵기) */
+      const lv = S.cq >= .8 ? 0 : S.cq >= .6 ? 1 : S.cq >= .4 ? 2 : S.cq >= .2 ? 3 : 4, hx = TPOC.c[lv], pocC = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16)).join(',');   /* 집중도 5단계(사용자 요청): 집중도 0~1을 0.2씩 → 1 초강력 … 5 매우 약함, 색은 지표 메뉴에서 고름 */
       if (letters) ctx.font = `700 ${fsL}px sans-serif`;
       const ca = Math.max(-8, x0), cb = Math.min(cw + 8, x1);
       ctx.strokeStyle = `rgba(${cOut},.28)`; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, top); ctx.lineTo(Math.round(x0) + .5, bot); ctx.stroke(); ctx.setLineDash([]);   /* 세션 시작선 */
@@ -2320,12 +2325,17 @@ function render(){
         const L1 = S.rows[j]; if (!L1.length || j !== S.poc) continue;   /* POC 칸만(사용자 요청: 파랑·회색 칸 없앰) */
         const yt = y((S.rMin + j + 1) * rs); if (yt > bot || yt + rowH < top) continue;
         const col = j === S.poc ? pocC : j >= S.a && j <= S.b ? cVA : cOut;
-        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? (.3 + .5 * S.cq).toFixed(2) : j >= S.a && j <= S.b ? .34 : .24})`; const hz = Math.max(1, hh * zk * .4);   /* 사용자 요청: 반 이상 얇게(칸 높이의 40%) */ ctx.fillRect(x0 + 3, yt + (hh - hz) / 2, Math.min(L1.length * colW, W - 3), hz); continue; }
-        ctx.fillStyle = `rgba(${col},${j === S.poc ? (.55 + .45 * S.cq).toFixed(2) : .9})`;
+        if (!letters){ ctx.fillStyle = `rgba(${col},${j === S.poc ? .85 : j >= S.a && j <= S.b ? .34 : .24})`; const hz = Math.max(1, hh * zk * .4);   /* 사용자 요청: 반 이상 얇게(칸 높이의 40%) */ ctx.fillRect(x0 + 3, yt + (hh - hz) / 2, Math.min(L1.length * colW, W - 3), hz); continue; }
+        ctx.fillStyle = `rgba(${col},${j === S.poc ? 1 : .9})`;
         for (let m = 0; m < L1.length; m++){ const xc = x0 + 3 + (m + .5) * colW; if (xc < -colW || xc > cw + colW) continue; ctx.fillText(LET[L1[m] % 52], xc, yt + rowH / 2); }
       }
       const yP = Math.round(y((S.rMin + S.poc + .5) * rs)) + .5;
-      ctx.lineWidth = Math.max(.5, (1 + S.cq) * zk * .4);   /* 사용자 요청: 반 이상 얇게(0.4~0.8px) */ ctx.strokeStyle = `rgba(${pocC},${(.45 + .5 * S.cq).toFixed(2)})`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
+      ctx.lineWidth = Math.max(.5, (1 + S.cq) * zk * .4);   /* 사용자 요청: 반 이상 얇게(0.4~0.8px) */ ctx.strokeStyle = `rgba(${pocC},.9)`; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(ca, yP); ctx.lineTo(cb, yP); ctx.stroke();   /* POC */
+      if (TPOC.lbl && zk >= .5 && yP > top + 4 && yP < bot){   /* POC 라벨(단계 이름): 세션 오른쪽 끝, 선 바로 위. 세션 폭 200px부터 10→7px로 작아지고 125px 미만이면 숨김, 겹치면 lblFree로 생략 */
+        const lf = Math.round((7 + 3 * Math.min(1, (zk - .5) / .5)) * 2) / 2, tx = LL(...TPO_LVN[lv]);
+        ctx.font = `700 ${lf}px sans-serif`; const tw = ctx.measureText(tx).width, lx = Math.min(cb, x1) - 4 - tw, ly = yP - lf - 3;
+        if (lx > Math.max(ca, x0) + 4 && lblFree(lx - 2, ly - 1, tw + 4, lf + 3)){ const pc = lt ? pocC.split(',').map(v => Math.round(v * .68)).join(',') : pocC; /* 라이트에선 글자만 어둡게(노랑이 안 보여서) */ L.push(() => { ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = .8; ctx.fillStyle = T.lbg; ctx.fillRect(lx - 2, ly - 1, tw + 4, lf + 3); ctx.globalAlpha = 1; ctx.font = `700 ${lf}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = `rgb(${pc})`; ctx.fillText(tx, lx, ly + .5); ctx.restore(); }); }   /* 캔들 위에 보이게 맨 마지막(L)에, 바탕 T.lbg */
+      }
       ctx.setLineDash([]);   /* VAH·VAL 점선·IB 막대는 뺌(사용자 요청: POC 선과 색만) */
     }
     ctx.restore();
@@ -4271,7 +4281,10 @@ function buildMenu(){
     [[1, LL('단색', 'Single')], [2, LL('두 가지 색', 'Two colors')]].map(([m, nm]) => `<button type="button" class="palbtn lqmode" data-m="${m}" aria-pressed="${LQ.m === m}">${nm}</button>`).join('') + '<i class="pgsep"></i>' +
     (LQ.m === 1 ? Object.entries(SOLO).map(([k, [nm]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p1 === k}"><i style="background:${k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)}"></i>${nm}</button>`)
                 : Object.entries(DUO).map(([k, [nm, b, a]]) => `<button type="button" class="palbtn lqpal" data-p="${k}" aria-pressed="${LQ.p2 === k}"><i style="background:linear-gradient(90deg,rgb(${b}) 50%,rgb(${a}) 50%)"></i>${nm}</button>`)).join('') + '</div></div>';
-  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]) + (k === 'lqh' ? lqRow() : ''), [k, d.full, d.sh, ko(d.full), k === 'lqh' ? '유동성 히트맵 호가' : k === 'tpo' ? '마켓 프로파일 시장 프로파일 티피오' : ''].join(' '), IND.on[k]);
+  const tpoRow = () => `<div class="ind-row sub${IND.on.tpo ? '' : ' off'}"><div class="ind-on nt"><span><b>POC strength</b></span></div><div class="prms palgrid">` +
+    TPO_LVN.map(([, en], j) => `<label class="palbtn tpoclr"><input type="color" class="tpoc" data-j="${j}" value="${TPOC.c[j]}" style="width:18px;height:14px;padding:0;border:0;background:none;cursor:pointer">${j + 1} ${en}</label>`).join('') +
+    `<i class="pgsep"></i><button type="button" class="palbtn tpolbl" aria-pressed="${TPOC.lbl}">POC label</button><button type="button" class="palbtn tpodef">Reset colors</button></div></div>`;
+  for (const [k, d] of Object.entries(OV_DEF)) it('main', 'main', row('ov', k, d, IND.on[k]) + (k === 'lqh' ? lqRow() : k === 'tpo' ? tpoRow() : ''), [k, d.full, d.sh, ko(d.full), k === 'lqh' ? '유동성 히트맵 호가' : k === 'tpo' ? '마켓 프로파일 시장 프로파일 티피오' : ''].join(' '), IND.on[k]);
   it('main', 'main', row('disp', 'liq', { full:'Liq bands' }, ST.liq) +   // 상단바와 같은 순서: 일목 다음
     `<div class="ind-row sub${ST.liq ? '' : ' off'}"><div class="ind-on nt"><span><b>Band colors</b></span></div><div class="prms palgrid">${[['bluered', 'Blue·red', 'linear-gradient(90deg,#3a7bd5 50%,#e05252 50%)'], ...Object.entries(SOLO).map(([k, [nm]]) => [k, nm, k === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : solGrad(k)])].map(([v, nm, bg]) => `<button type="button" class="palbtn" data-pal="${v}" aria-pressed="${ST.pal === v}"><i style="background:${bg}"></i>${nm}</button>`).join('')}</div></div>`, 'liq bands liquidation heatmap 청산 매물대 히트맵', ST.liq);
   for (const [k, d] of Object.entries(SUB_DEF)) it(SUB_CAT[k] || 'osc', SUB_CAT[k] || 'osc', row('sub', k, d, panes.some(p => p.id === k)), [k, d.full, d.nm, ko(d.full), ko(d.nm)].join(' '), panes.some(p => p.id === k));
@@ -4350,8 +4363,12 @@ $('indBtn').addEventListener('click', openInd);
 $('indClose').addEventListener('click', closeInd);
 $('indDone').addEventListener('click', closeInd);
 dlg.addEventListener('click', e => { if (e.target === dlg) closeInd(); });
+$('indBody').addEventListener('input', e => {   /* TPO POC 강도 색 고르기(고르는 중에도 바로 반영, 메뉴는 다시 안 그림) */
+  const c = e.target.closest('.tpoc'); if (!c) return; TPOC.c[+c.dataset.j] = c.value; tpoSave(); redraw(); });
 $('indBody').addEventListener('click', e => {   // 청산 매물대 색 고르기
   const b = e.target.closest('.palbtn'); if (!b) return;
+  if (b.classList.contains('tpoclr')) return;   /* 색 칸은 input이 처리 */
+  if (b.classList.contains('tpolbl') || b.classList.contains('tpodef')){ if (b.classList.contains('tpolbl')) TPOC.lbl = !TPOC.lbl; else TPOC.c = TPO_DEFC.slice(); tpoSave(); buildMenu(); redraw(); return; }
   if (b.classList.contains('lqmode') || b.classList.contains('lqpal')){   /* 유동성 히트맵 색: 단색/두 가지 색 + 팔레트 */
     if (b.dataset.m) LQ.m = +b.dataset.m; else if (LQ.m === 1) LQ.p1 = b.dataset.p; else LQ.p2 = b.dataset.p;
     lqSave(); buildMenu(); redraw(); return; }
