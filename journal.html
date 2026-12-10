@@ -129,6 +129,7 @@ td .u{font-size:10.5px;margin-left:2px}
   <section class="card" id="openCard"><h3 id="openTtl"></h3><div id="openBody"></div></section>
   <section class="card"><div class="kpis" id="kpis"></div></section>
   <section class="card"><h3 id="ovTtl"></h3><div class="ov" id="ov"></div></section>
+  <section class="card"><h3 id="exTtl"></h3><div class="kpis" id="exK"></div><canvas id="exPay" style="height:170px;margin-top:10px"></canvas><p class="note" id="exNote" style="margin:6px 0 0"></p></section>
   <div class="grid2">
     <section class="card"><h3 id="cumTtl"></h3><canvas id="cum"></canvas></section>
     <section class="card"><h3 id="dayTtl"></h3><canvas id="day"></canvas></section>
@@ -183,6 +184,7 @@ $('sideTtl').innerHTML = `<span data-tip="side">${LL('롱·숏 / 종목별', 'Lo
 $('hourTtl').innerHTML = `<span data-tip="hour">${LL('진입 시각별 손익 (한국 시각)', 'PnL by entry hour (KST)')}</span><small>USDT</small>`;
 $('tradeTtl').textContent = LL('거래 기록', 'Trades');
 $('ovTtl').textContent = LL('한눈에 보기', 'At a glance');
+$('exTtl').textContent = LL('익절 습관', 'Exit habits');
 $('setBtn').textContent = LL('연결', 'Connect');
 $('setTtl').textContent = LL('수집기 연결', 'Connect collector');
 $('urlLbl').textContent = LL('서버 주소', 'Server URL');
@@ -246,6 +248,16 @@ const TIP = {
           3: LL('증거금이 모자라 거래소가 강제로 정리한 거래예요.', 'Force-closed by the exchange for insufficient margin.'),
           4: LL('증거금이 모자라 일부가 강제로 정리됐어요.', 'Partly force-closed for insufficient margin.'),
           5: LL('ADL(자동 디레버리징): 시장이 급변할 때 거래소가 수익 중인 포지션을 강제로 줄인 거예요.', 'ADL: the exchange reduced a profitable position during extreme moves.') },
+  xpay: LL('<b>최근 손익비</b><br>최근 20건의 평균 이익 ÷ 평균 손실이에요. 목표는 1.5 이상: 그러면 승률 40%만 돼도 플러스예요.',
+           '<b>Recent payoff</b><br>Avg win ÷ avg loss over the last 20 trades. Aim for 1.5+, which is profitable even at a 40% win rate.'),
+  xshort: LL('<b>짧은 익절</b><br>이긴 거래 중, 닫고 나서 1시간 안에 가격이 내 방향으로 <b>먹은 만큼 이상 더 간</b> 거래의 비율이에요. 높을수록 너무 일찍 닫았다는 뜻이에요.',
+             '<b>Early exits</b><br>Share of winning trades where, within 1 hour after closing, price ran <b>at least as far again</b> in your direction. Higher means exiting too early.'),
+  xmiss: LL('<b>놓친 이익</b><br>이긴 거래에서 닫은 뒤 1시간 안 최고(숏은 최저) 지점까지 더 들고 있었다면 더 벌었을 금액의 평균이에요. 꼭대기에서 닫는 건 불가능하니 최대치로만 보세요.',
+            '<b>Missed profit</b><br>Average extra you would have made on winners by holding to the best price within 1 hour after closing. Nobody exits at the top, so treat it as a ceiling.'),
+  xcap: LL('<b>잡은 비율</b><br>이긴 거래에서, 들고 있는 동안 가장 유리했던 가격 대비 실제로 가져간 가격 이동의 비율이에요. 낮으면 이익을 크게 되돌려 주고 닫은 거예요.',
+           '<b>Captured</b><br>On winners, the price move you kept vs the best move seen while holding. Low means you gave back much of the open profit.'),
+  xrun: LL('<b>익절 뒤 1시간</b><br>닫은 뒤 1시간 안에 가격이 내 방향으로 더 간 최대 거리(USDT 가격)예요. <span class="tag short">짧은 익절</span>은 먹은 거리 이상 더 간 거래예요. 바이낸스 1분봉 기준.',
+           '<b>1h after exit</b><br>Furthest price ran in your direction within 1 hour after closing. <span class="tag short">Early</span> marks runs at least as long as the move you took. Binance 1-minute candles.')
 };
 const TH = (label, key, l) => `<th${l ? ' class="l"' : ''}${key ? ` data-tip="${key}"` : ''}>${label}</th>`;
 const U = (t) => `<span class="u">${t}</span>`;
@@ -318,7 +330,7 @@ function draw(){
   const rows = filtered(), s = stats(rows);
   if (!DATA) { $('kpis').innerHTML = `<div class="empty" style="grid-column:1/-1">${LL('오른쪽 위 \'연결\'에서 수집기 주소와 비밀번호를 넣어 주세요.', 'Press “Connect” (top right) and enter your collector URL and password.')}</div>`; }
   else drawKpis(s);
-  drawFb(rows, s); drawOv(rows, s);
+  drawFb(rows, s); drawOv(rows, s); drawExit(rows);
   drawCum(rows); drawDay(rows); drawSide(rows); drawHour(rows); drawTrades(rows);
 }
 function drawOpen(){
@@ -448,8 +460,8 @@ function drawTrades(rows){
   const list = rows.slice().reverse(), shown = list.slice(0, SHOWN);
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
-  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}</tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
+  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}${TH(LL('익절 뒤 1h', '1h after'), 'xrun')}</tr>` +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
 }
@@ -542,6 +554,85 @@ function fbPaint(t, h){
   if ($('fbTtl').innerHTML !== t) $('fbTtl').innerHTML = t;
   if (drawFb.last !== h) { drawFb.last = h; $('fbBody').innerHTML = h;      /* 내용이 같으면 다시 안 그려서 펼친 상태·스크롤 유지 */
     $('fbBody').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { d.open ? FB_OPEN.add(d.dataset.id) : FB_OPEN.delete(d.dataset.id); })); }
+}
+
+// ---------- 익절 습관 (최근 손익비 추이 + 익절 뒤 1시간 동안 더 간 거리) ----------
+/* 시장 가격은 바이낸스 선물 1분봉(OKX와 몇 달러 차이 날 수 있음). 거래마다 한 번만 받아 localStorage에 둠 */
+const PAY_GOAL = 1.5, ROLL = 20, RUN_MIN = 60;
+let RUN = store.get('btcJournalRun', {}), runBusy = false, runLeft = 0;
+const runSym = r => { const m = /^([A-Z0-9]+)-USDT/.exec(r.inst || ''); return m ? m[1] + 'USDT' : null; };
+const moveOf = r => (r.close - r.open) * (r.dir === 'long' ? 1 : -1);          /* 내 방향으로 움직인 가격 */
+async function fetchRuns(rows){
+  if (runBusy || DEMO) return;
+  const now = Date.now(), todo = rows.filter(r => r.id && !(r.id in RUN) && runSym(r) && r.open && r.close && r.t1 + (RUN_MIN + 2) * 6e4 < now).slice(-80).reverse();
+  runLeft = todo.length; if (!todo.length) return;
+  runBusy = true;
+  try {
+    for (const r of todo) {
+      const m0 = Math.floor(r.t1 / 6e4) * 6e4, end = m0 + RUN_MIN * 6e4, start = Math.max(Math.floor(r.t0 / 6e4) * 6e4, end - 1499 * 6e4);
+      const res = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${runSym(r)}&interval=1m&startTime=${start}&endTime=${end}&limit=${Math.round((end - start) / 6e4) + 1}`);
+      if (res.status === 400) { RUN[r.id] = null; runLeft--; continue; }          /* 바이낸스에 없는 종목 */
+      if (!res.ok) break;
+      const k = await res.json(), L = r.dir === 'long';
+      let run = 0, mfe = 0;
+      for (const c of k) {
+        const t = c[0], hi = +c[2], lo = +c[3];
+        if (t > m0) run = Math.max(run, L ? hi - r.close : r.close - lo);         /* 닫은 다음 분부터 1시간 */
+        else mfe = Math.max(mfe, L ? hi - r.open : r.open - lo);                  /* 들고 있던 동안 */
+      }
+      RUN[r.id] = [+run.toFixed(2), +mfe.toFixed(2)]; runLeft--;
+      await new Promise(f => setTimeout(f, 300));                                /* 바이낸스 요청 한도 아래로 */
+    }
+  } catch (e) {}
+  const keep = new Set(DATA ? DATA.closed.map(r => r.id) : []);
+  for (const id in RUN) if (!keep.has(id)) delete RUN[id];
+  store.set('btcJournalRun', RUN); runBusy = false;
+  if (DATA) drawExit(filtered());
+}
+function runCell(r){
+  const x = RUN[r.id];
+  if (!x || !(r.real > 0)) return '—';
+  const mv = moveOf(r), early = mv > 0 && x[0] >= mv;
+  return `+${fmt(x[0], 1)}${early ? ` <span class="tag short">${LL('짧은 익절', 'Early')}</span>` : ''}`;
+}
+function exitStats(rows){
+  const w = rows.filter(r => r.real > 0 && RUN[r.id] && moveOf(r) > 0);
+  const early = w.filter(r => RUN[r.id][0] >= moveOf(r)).length;
+  const miss = w.length ? w.reduce((a, r) => a + RUN[r.id][0] * (r.base || 0), 0) / w.length : 0;
+  const cw = w.filter(r => RUN[r.id][1] > 0), cap = cw.length ? cw.reduce((a, r) => a + Math.min(1, moveOf(r) / RUN[r.id][1]), 0) / cw.length : 0;
+  return { n: w.length, early, miss, cap, capN: cw.length };
+}
+function payOf(rows){
+  const W = rows.filter(r => r.real > 0), Ls = rows.filter(r => r.real < 0);
+  if (W.length < 3 || Ls.length < 3) return null;
+  return (W.reduce((a, r) => a + r.real, 0) / W.length) / (-Ls.reduce((a, r) => a + r.real, 0) / Ls.length);
+}
+function drawExit(rows){
+  rows = rows.slice().sort((a, b) => a.t1 - b.t1);
+  fetchRuns(rows);
+  const all = payOf(rows), rec = payOf(rows.slice(-ROLL)), x = exitStats(rows);
+  const c = v => v == null ? '' : v >= PAY_GOAL ? 'up' : 'dn';
+  $('exK').innerHTML = !rows.length ? '' :
+    kpi(LL('최근 손익비', 'Recent payoff'), rec == null ? '—' : rec.toFixed(2), `${LL('목표', 'Goal')} ${PAY_GOAL} · ${LL('전체', 'All')} ${all == null ? '—' : all.toFixed(2)}`, c(rec), 'xpay') +
+    kpi(LL('짧은 익절', 'Early exits'), x.n ? (x.early / x.n * 100).toFixed(0) + '%' : '—', x.n ? LL(`이긴 ${x.n}건 중 ${x.early}건`, `${x.early} of ${x.n} wins`) : '', x.n ? (x.early / x.n >= .4 ? 'dn' : 'up') : '', 'xshort') +
+    kpi(LL('놓친 이익 (평균)', 'Missed (avg)'), x.n ? '+' + fmt(x.miss) : '—', LL('익절 뒤 1시간 안 최대치', 'max within 1h after exit'), '', 'xmiss', 'USDT') +
+    kpi(LL('잡은 비율', 'Captured'), x.capN ? (x.cap * 100).toFixed(0) + '%' : '—', LL('보유 중 최대 이익 대비', 'of best open move'), x.capN ? (x.cap >= .5 ? 'up' : 'dn') : '', 'xcap');
+  $('exNote').textContent = runLeft ? LL(`바이낸스 1분봉 받는 중… ${runLeft}건 남음`, `Loading Binance 1m candles… ${runLeft} left`)
+    : LL('선: 최근 20건 손익비 (점선 = 목표 1.5). 짧은 익절·놓친 이익·잡은 비율은 바이낸스 1분봉 기준이라 OKX와 몇 달러 차이 날 수 있어요.',
+         'Line: payoff over the last 20 trades (dashed = goal 1.5). Early exits, missed profit and capture use Binance 1m candles, so they can differ from OKX by a few dollars.');
+  const cv = $('exPay'), pts = [];
+  for (let i = 0; i < rows.length; i++) { const p = payOf(rows.slice(Math.max(0, i - ROLL + 1), i + 1)); if (p != null) pts.push([i, Math.min(p, 5)]); }
+  if (pts.length < 2) return emptyChart(cv);
+  const [g, W, H] = canvasCtx(cv), L = 44, R = 8, T = 10, B = 20;
+  const hi = Math.max(PAY_GOAL + .3, ...pts.map(p => p[1])), y = axes(g, W, H, 0, hi * 1.05, L, R, T, B);
+  const i0 = pts[0][0], i1 = pts[pts.length - 1][0], xx = i => L + (i - i0) / Math.max(1, i1 - i0) * (W - L - R);
+  g.save(); g.setLineDash([4, 4]); g.strokeStyle = css('--up'); g.lineWidth = 1.2; g.beginPath(); g.moveTo(L, y(PAY_GOAL)); g.lineTo(W - R, y(PAY_GOAL)); g.stroke(); g.restore();
+  g.globalAlpha = .5; g.strokeStyle = css('--dim'); g.beginPath(); g.moveTo(L, y(1)); g.lineTo(W - R, y(1)); g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(xx(p[0]), y(p[1])) : g.moveTo(xx(p[0]), y(p[1])));
+  g.strokeStyle = css('--acc'); g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
+  g.fillStyle = css('--dim'); g.textAlign = 'right'; g.fillText(LL('목표', 'Goal') + ' ' + PAY_GOAL, W - R - 4, y(PAY_GOAL) - 8);
+  cv._hit = mx => { const i = Math.round(i0 + (mx - L) / (W - L - R) * Math.max(1, i1 - i0)), p = pts.find(q => q[0] === i); if (!p) return ''; const r = rows[i];
+    return `<b>#${i + 1} · ${dstr(r.t1)}</b><br>${LL('최근 20건 손익비', 'Payoff, last 20')} <span class="tn">${p[1].toFixed(2)}</span>`; };
 }
 
 // ---------- 한눈에 보기 (원형·막대) ----------
