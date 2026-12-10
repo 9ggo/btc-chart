@@ -87,6 +87,11 @@
 - 하단 알림("…패널을 뺐어요" 등 toast)은 2초 뒤 사라짐 (예외: 설명 팝업을 처음 닫을 때 안내만 3.5초, `toast(msg, null, null, ms)`)
 - 설명(범례·면책 문구)은 하단 칸이 아니라 화면 가운데 팝업(`#foot`이 fixed로, 뒤에 `#guideBg`). 처음 접속 때(`btcGuideSeen` 없음, 분할 칸 제외)만 자동으로 띄우고, 처음 닫을 때 "설명은 오른쪽 아래 '설명 보기'에서 다시 볼 수 있어요" 안내. 닫기는 ✕·바깥 클릭·Esc. 이후엔 오른쪽 아래 '설명 보기'로 열기. `#foot`은 HTML에서 `class="folded"`로 시작(새로고침 때 번쩍임 방지), 열 때만 스크립트가 뺌. 설명에 '화면 구성'(색 띠·매물벽 설명) 칸은 넣지 않음(사용자 요청으로 뺌), '조작 방법'은 전체 폭에 두 단
 
+**심볼 (BTC ↔ 나스닥100)**
+- 상단바 왼쪽 심볼 선택칸(`#symSel`, 사용자 요청): BINANCE:BTCUSDT.P / US NAS 100. 바꾸면 새로고침, 분할 화면은 칸마다 따로(`btcSym`, 칸 이름 붙음). 나스닥100 = 하이퍼리퀴드 HIP-3 `xyz:XYZ100`(지수 수준 가격, 24시간) — 캔들 `POST api.hyperliquid.xyz/info` candleSnapshot(최근 5000개까지만), 실시간 `wss://api.hyperliquid.xyz/ws` candle 구독(30초마다 ping). 코드는 `NQ`·`hlK()`로 갈림(fetchKlines·ensureHistory·klRange·loadHtf·startKlineWS)
+- 나스닥 모드(`window.NQ`, `html.nq`)는 'btc…' 키 앞에 `nq:`를 붙여 작도·지표·알림·화면을 BTC와 따로 저장(맨 위 script의 `NQG`는 공통: 언어·테마·프로필·수집 데이터 등). 계정 동기화 `SYNC_RE`도 `nq:` 포함
+- 나스닥 모드에서 없앤 것(BTC 데이터라서): 청산 매물대, Liquidity, 아래 CVD·OI·롱숏·크기별 CVD·CB 프리미엄·Delta·Taker B/S·OI Delta·Funding·Premium, 펀딩비·ETF·포지션 계산기 칩, 6시간봉(하이퍼리퀴드에 없음 → 4시간봉). 거래량은 하이퍼리퀴드 v×종가(테이커 매수 정보 없음)
+
 **차트**
 - 상단바 리셋(설정 초기화)은 아래 지표 패널을 모두 펼침(사용자 요청). 지표 메뉴 '추천 지표 켜기'는 접힘 상태 유지
 - **호가창·호가 라벨·최소 규모 항목은 지표 메뉴 '화면'에서 없앰**(사용자 요청, `ST.book`은 늘 false — 호가 막대가 필요하면 메인 지표 'Liquidity'). 아래 호가창 관련 줄은 코드에 남은 규칙
