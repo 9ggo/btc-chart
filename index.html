@@ -2311,7 +2311,7 @@ function render(){
        멈춘 상태에서도 경계에서 깜빡이지 않게 글자로 바꿀 땐 8px 이상, 막대로 돌아갈 땐 7px 미만(사용자 요청: 줌·이동 중 막대↔글자 왔다 갔다 안 하게) */
     const fsG = Math.floor(Math.min(11, rowH - 1, slot * perMs / tStep * 1.25));
     if (render.tpoLet == null || performance.now() >= liqFastUntil) render.tpoLet = render.tpoLet ? fsG >= 7 : fsG >= 8;
-    const letters = render.tpoLet, fsL = Math.max(4, fsG);
+    const letters = false, fsL = Math.max(4, fsG);   /* 사용자 요청: POC는 늘 선(막대)으로만, 알파벳으로 바뀌지 않게 */
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, cw, ph); ctx.clip(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const S of render.tpoC.out){
       const x0 = viewT2X(S.s) - slot / 2, x1 = viewT2X(S.e) - slot / 2, W = x1 - x0; if (x1 < 0 || x0 > cw || W < 6) continue;
