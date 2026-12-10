@@ -161,6 +161,16 @@ if (SAME) CFG.url = location.origin;
 let RANGE = store.get('btcJournalRange', '30');
 let INST = store.get('btcJournalInst', 'all');
 let TROPEN = store.get('btcJournalTrades', false);
+/* 수량이 비었거나 0인 기록(수집기가 계약 크기를 못 받았던 것)은 가격 손익 ÷ 가격 차이로 되살림. USDT·USDC 선형 계약만 */
+function fixBase(d) {
+  for (const r of (d && d.closed) || []) {
+    r.estBase = false;
+    if (r.base > 0) continue;
+    const lin = !r.ccy || r.ccy === 'USDT' || r.ccy === 'USDC';
+    r.base = lin && r.close !== r.open && r.pnl ? Math.abs(r.pnl / (r.close - r.open)) : 0;
+    r.estBase = r.base > 0;
+  }
+}
 let LIVE = {}, DATA = null, DEMO = /[?&]demo\b/.test(location.search), SHOWN = 50, timer = null, lastOk = 0;
 
 // ---------- 문구 ----------
@@ -207,8 +217,8 @@ const TIP = {
           '<b>Expectancy</b> = net PnL ÷ number of trades<br>What one trade made or lost on average.'),
   mdd: LL('<b>최대 낙폭</b><br>누적 실현손익이 가장 높았던 때부터 가장 많이 떨어진 폭이에요. 미실현손익은 넣지 않았어요.<br><b>최대 연속 손실</b>: 손실이 연달아 나온 최대 횟수',
           '<b>Max drawdown</b><br>Largest fall of the cumulative realized PnL from its previous peak (unrealized excluded).<br><b>Max losing streak</b>: most losses in a row'),
-  fee: LL('<b>수수료</b><br>진입·청산 때 거래소에 낸 매매 수수료 합계예요. 시장가(테이커)는 지정가(메이커)보다 비싸요.<br><b>거래량</b>: 거래한 포지션 금액의 합(USDT)',
-          '<b>Fees</b><br>Trading fees paid on entries and exits. Market (taker) orders cost more than limit (maker).<br><b>Volume</b>: summed position notional (USDT)'),
+  fee: LL('<b>수수료</b><br>진입·청산 때 거래소에 낸 매매 수수료 합계예요. 시장가(테이커)는 지정가(메이커)보다 비싸요.<br><b>거래량</b>: 진입 금액 + 청산 금액의 합(USDT). 수수료가 매겨지는 기준이에요.',
+          '<b>Fees</b><br>Trading fees paid on entries and exits. Market (taker) orders cost more than limit (maker).<br><b>Volume</b>: entry + exit notional (USDT), the amount fees are charged on.'),
   fund: LL('<b>펀딩비</b><br>무기한 선물에서 8시간마다 롱과 숏이 서로 주고받는 돈이에요. 그 시각에 포지션을 들고 있을 때만 생겨요. −면 낸 것, +면 받은 것.',
            '<b>Funding</b><br>Paid between longs and shorts every 8 hours on perpetuals, only if you hold a position at that moment. Negative = paid, positive = received.'),
   hold: LL('<b>평균 보유</b><br>진입부터 청산까지 걸린 시간의 평균이에요.', '<b>Avg hold</b><br>Average time from entry to exit.'),
@@ -261,7 +271,7 @@ async function load(){
     if (r.status === 401) throw new Error(LL('비밀번호가 맞지 않아요', 'Wrong password'));
     if (r.status === 429) throw new Error(LL('비밀번호를 여러 번 틀려 15분 동안 막혔어요', 'Too many wrong attempts, locked for 15 min'));
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    DATA = await r.json(); lastOk = Date.now();
+    DATA = await r.json(); lastOk = Date.now(); fixBase(DATA);
     const c = DATA.connected || {};
     status(c.ws ? 'live' : 'bad', c.ws ? LL('실시간', 'Live') : LL('수집기가 OKX와 끊김', 'Collector offline from OKX'));
     draw();
@@ -289,7 +299,7 @@ function stats(rows){
     gp, gl, pf: gl ? gp / gl : (gp ? Infinity : 0), aw: wins.length ? gp / wins.length : 0, al: loss.length ? gl / loss.length : 0,
     best: n ? Math.max(...rows.map(r => r.real)) : 0, worst: n ? Math.min(...rows.map(r => r.real)) : 0,
     hold: n ? sum(rows, r => r.t1 - r.t0) / n : 0, mdd, maxL, liqN: rows.filter(r => r.type === 3 || r.type === 4 || r.type === 5).length,
-    vol: sum(rows, r => r.base * (r.open + r.close) / 2) };
+    vol: sum(rows, r => (r.base || 0) * (r.open + r.close)), noBase: rows.filter(r => !(r.base > 0)).length };  /* 거래량 = 진입 금액 + 청산 금액(수수료가 붙는 기준) */
 }
 function filtered(){
   if (!DATA) return [];
@@ -330,7 +340,7 @@ function drawKpis(s){
     kpi('Profit factor', s.pf === Infinity ? '∞' : s.n ? s.pf.toFixed(2) : '—', `${LL('총이익', 'Gross')} +${fmt(s.gp)} / −${fmt(s.gl)}`, '', 'pf') +
     kpi(LL('거래당 기대값', 'Expectancy / trade'), s.n ? sgn(exp) : '—', `${LL('최고', 'Best')} ${sgn(s.best)} · ${LL('최악', 'Worst')} ${sgn(s.worst)}`, cls(exp), 'exp', 'USDT') +
     kpi(LL('최대 낙폭', 'Max drawdown'), s.mdd ? '−' + fmt(s.mdd) : '0.00', `${LL('최대 연속 손실', 'Max losing streak')} ${s.maxL}${LL('번', '')}`, s.mdd ? 'neg' : '', 'mdd', 'USDT') +
-    kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)} USDT`, cls(s.fee), 'fee', 'USDT') +
+    kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)} USDT${s.noBase ? ` · ${LL(`${s.noBase}건 수량 모름`, `${s.noBase} w/o size`)}` : ''}`, cls(s.fee), 'fee', 'USDT') +
     kpi(LL('펀딩비', 'Funding'), sgn(s.fund), s.liq ? `${LL('강제청산 수수료', 'Liq. penalty')} ${sgn(s.liq)}` : '', cls(s.fund), 'fund', 'USDT') +
     kpi(LL('평균 보유', 'Avg hold'), s.n ? dur(s.hold) : '—', s.liqN ? `<span class="neg">${LL('강제청산·ADL', 'Liquidations/ADL')} ${s.liqN}</span>` : '', '', 'hold');
   LIVE.s = s;
@@ -439,7 +449,7 @@ function drawTrades(rows){
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
   $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}</tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td>${fmt(r.base, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
 }

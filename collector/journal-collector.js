@@ -68,6 +68,17 @@ async function loadInstruments() {
     } catch (e) { log(`상품 정보 실패: ${e.message}`); }
   }
 }
+// 계약 크기를 모르는 상품은 그 자리에서 하나씩 받아 옴 (시작 때 상품 정보를 못 받았거나 새 상품일 때)
+async function ensureCt(list) {
+  const miss = [...new Map(list.filter(x => x.instId && !ctVal[x.instId]).map(x => [x.instId, x.instType])).entries()];
+  for (const [id, t] of miss) {
+    try {
+      const r = await fetch(`${REST}/api/v5/public/instruments?instType=${t || 'SWAP'}&instId=${id}`).then(r => r.json());
+      for (const x of r.data || []) ctVal[x.instId] = { v: +x.ctVal, ccy: x.ctValCcy, type: x.ctType };
+      if (!ctVal[id]) log(`계약 크기 없음: ${id}`);
+    } catch (e) { log(`계약 크기 받기 실패 ${id}: ${e.message}`); }
+  }
+}
 
 // ---------- 서명한 REST 요청 ----------
 async function okx(p) {
@@ -86,8 +97,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function norm(x) {
   const c = ctVal[x.instId] || {};
   const qty = +x.closeTotalPos || 0;                         // 닫은 수량(계약)
-  // 기초자산 수량: 선형(USDT) = 계약×ctVal, 인버스(USD) = 계약×ctVal÷가격
-  const base = c.type === 'inverse' ? qty * (c.v || 0) / (+x.openAvgPx || 1) : qty * (c.v || 0);
+  // 기초자산 수량: 선형(USDT) = 계약×ctVal, 인버스(USD) = 계약×ctVal÷가격. 계약 크기를 모르면 0 대신 null(화면이 가격 손익으로 되살림)
+  const base = !c.v ? null : c.type === 'inverse' ? qty * c.v / (+x.openAvgPx || 1) : qty * c.v;
   return {
     id: `${x.posId}|${x.cTime}`, posId: x.posId, inst: x.instId, instType: x.instType,
     dir: x.direction || (x.posSide === 'short' ? 'short' : 'long'), mode: x.mgnMode, lev: +x.lever || 0,
@@ -109,6 +120,7 @@ function syncHistory(full) {
     for (let page = 0; page < 200; page++) {
       const q = `/api/v5/account/positions-history?limit=100${after ? `&after=${after}` : ''}`;
       const rows = await okx(q);
+      await ensureCt(rows);
       let known = 0;
       for (const x of rows) {
         const r = norm(x);
@@ -146,6 +158,7 @@ function setOpen(x) {
 async function syncOpen() {
   try {
     const rows = await okx('/api/v5/account/positions');
+    await ensureCt(rows);
     const seen = new Set();
     for (const x of rows) if (x.instType === 'SWAP' || x.instType === 'FUTURES') { setOpen(x); seen.add(`${x.instId}|${x.posSide}|${x.mgnMode}`); }
     for (const k of [...open.keys()]) if (!seen.has(k)) { open.delete(k); rawOpen.delete(k); }
