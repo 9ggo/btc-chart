@@ -2235,7 +2235,7 @@ function render(){
         const r = g.su / gMax, gh = yB - yA;
         const fs = Math.max(10, Math.min(Math.round(10 + 6 * r), Math.floor(gh - 4), 16));   // 작은 라벨도 10px 이상
         const ym = Math.max(top + fs / 2 + 3, Math.min(bot - fs / 2 - 3, (Math.max(yA, top) + Math.min(yB, bot)) / 2));
-        const t = TT`청산 ${g.side === 'L' ? tr('롱') : tr('숏')} ${fp(g.ta * B)}-${fp((g.tb + 1) * B)}  ${fu(g.su)}`;
+        const t = `${fp(g.ta * B)}-${fp((g.tb + 1) * B)}  ${fu(g.su)}`;   /* '청산 롱·숏' 문구는 뺌(사용자 요청, 색으로 구분) */
         const font = `${r > .5 ? 700 : 600} ${fs}px sans-serif`;   // 작은 글씨가 가늘어 보이지 않게 최소 600 굵기
         ctx.font = font;
         const tw = ctx.measureText(t).width, b0 = ym - fs / 2 - 2, b1 = ym + fs / 2 + 2;
