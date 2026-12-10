@@ -2964,9 +2964,9 @@ function render(){
   PM && PM('라벨·가격표');
   ctx.font = NUM_FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';   /* 앞 라벨(PDH 등 bottom·top)이 바꿔 둔 기준선 때문에 현재가 숫자가 라벨 위로 삐져나가던 문제 */
   const pt = P.toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 }), ptw = tabW(pt);   // 폭은 숫자를 모두 8로 바꾼 글자 기준 → 값이 바뀌어도 라벨 폭 고정
-  const px = cw - 4;   // 오른쪽 가격 눈금 자리에 표시 → 최신 캔들을 가리지 않음
+  const pl = cw + 3, px = pl + ptw + 4;   /* 차트 오른쪽 밖 가격 칸(호가창 자리)에 왼쪽 정렬 → 유동성 히트맵·호가 막대를 가리지 않음 (사용자 요청) */
   // 현재가 라벨: 커서 시각 라벨(시간축 위)과 같은 모양 — 진한 바탕 + 배경색 글씨
-  ctx.fillStyle = T.ink; ctx.fillRect(px - ptw - 4, yp - 9, ptw + 8, 18);
+  ctx.fillStyle = T.ink; ctx.fillRect(pl, yp - 9, ptw + 8, 18);
   ctx.fillStyle = T.bg; fillTab(pt, px, yp);
   if (candles.length && ST.timer){   // 현재가 라벨 아래: 다음 봉이 생길 때까지 남은 시간
     const lt = candles[candles.length - 1].t, iv = ST.interval, d0 = new Date(lt);
@@ -2975,8 +2975,8 @@ function render(){
     const dd = Math.floor(r / 86400), hh = Math.floor(r % 86400 / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
     const ct = dd ? `${dd}${tr('일')} ${p2(hh)}:${p2(mm)}` : hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
     const ctw = tabW(ct), bw = Math.max(ptw + 8, ctw + 8);   // 현재가와 같은 글씨
-    ctx.globalAlpha = .78; ctx.fillStyle = T.ink; ctx.fillRect(px + 4 - bw, yp + 9, bw, 16); ctx.globalAlpha = 1;
-    ctx.fillStyle = T.bg; fillTab(ct, px, yp + 17);
+    ctx.globalAlpha = .78; ctx.fillStyle = T.ink; ctx.fillRect(pl, yp + 9, bw, 16); ctx.globalAlpha = 1;
+    ctx.fillStyle = T.bg; fillTab(ct, pl + bw - 4, yp + 17);
   }
 
   PM && PM('현재가 라벨');
