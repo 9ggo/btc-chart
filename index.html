@@ -1142,7 +1142,7 @@ function heat(side, r, am){
   if (ST.theme === 'light' && !(PALS[ST.pal] && PALS[ST.pal].A)) return `rgba(${R},${G},${B},${Math.min(1, (0.22 + 0.73 * r) * am).toFixed(3)})`;   /* Blue·red 라이트: 예전 그대로(라이트 전용 색 + 라이트 투명도) */
   const a = Math.min(1, (PALS[ST.pal] && PALS[ST.pal].A ? 0.20 + 0.70 * r ** 1.25 : 0.12 + 0.68 * r) * am);   /* 다크 모드 투명도 */
   if (ST.theme === 'light'){ const bg = [190, 196, 203]; return `rgb(${Math.round(R * a + bg[0] * (1 - a))},${Math.round(G * a + bg[1] * (1 - a))},${Math.round(B * a + bg[2] * (1 - a))})`; }   /* 라이트 모드: 다크와 같은 색·투명도를 라이트 차트 배경(#bec4cb) 위에 미리 섞어 불투명하게(사용자 지정: 흰색 쪽 0%) */
-  return `rgba(${R},${G},${B},${a.toFixed(3)})`;
+  return `rgba(${R},${G},${B},${(a * 0.85).toFixed(3)})`;   /* 다크: 눈부셔서 투명도 ×0.85로 살짝 어둡게(사용자 요청, 라이트는 위에서 끝나 영향 없음) */
 }
 function liqText(side){   // 라벨 글자색: 팔레트의 밝은 쪽, 라이트 모드에선 어둡게
   const bl = ST.theme === 'light' && !(PALS[ST.pal] && PALS[ST.pal].A), c = palRGB(side, bl ? 1 : .85), k = bl ? .8 : ST.theme === 'light' ? .55 : 1;   /* Blue·red 라이트는 예전 글자색 */   /* 라이트: 밝은 띠 위라 같은 색을 어둡게 */
