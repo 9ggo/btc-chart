@@ -2,7 +2,8 @@
 
 - 이번 주 일정: Forex Factory 공개 피드(USD, 영향도 High)에서 예상치·이전치까지 받음
 - 먼 일정: 연준 FOMC·BLS CPI·고용보고서 공식 발표 일정을 아래에 직접 적어 둠 (피드가 이번 주만 주기 때문)
-- 발표된 실제 값: 고용보고서·CPI는 BLS 공식 API에서 받아 'act'로 저장 (피드에 실제 값이 없음)
+- 발표된 실제 값: 고용보고서·CPI·PPI는 BLS 공식 API, 기준금리·소매판매·실업수당 청구·JOLTS·근원 PCE·GDP 속보치는
+  FRED(세인트루이스 연은, 키 없는 CSV)에서 받아 'act'로 저장 (피드에 실제 값이 없음). ISM·미시간대 심리 등 무료 공식 자료가 없는 건 빈칸
 - 지난 일정은 차트에 세로선으로 남도록 약 200일 보관
 """
 import json, os, urllib.request
@@ -66,6 +67,8 @@ BLS_MAP = [
     ('CPI m/m', 'CUSR0000SA0', 'mom'),
     ('CPI y/y', 'CUUR0000SA0', 'yoy'),
     ('Core CPI y/y', 'CUUR0000SA0L1E', 'yoy'),
+    ('PPI m/m', 'WPSFD4', 'mom'),
+    ('Core PPI m/m', 'WPSFD49104', 'mom'),
 ]
 
 
@@ -106,6 +109,75 @@ def bls_actuals(events, now):
     return n
 
 
+# FRED 공개 CSV(키 없음). 일정 이름 → (시리즈, 계산 방식, 자료 기준)
+#   기준: m1 = 발표 달의 전달 월간 자료, m2 = 두 달 전, wk = 발표일(목) 5일 전 토요일로 끝난 주, q = 직전 분기, fed = 결정 다음 날부터 적용된 목표 상단
+FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}'
+FRED_MAP = [
+    ('Federal Funds Rate', 'DFEDTARU', 'rate', 'fed'),
+    ('Retail Sales m/m', 'RSAFS', 'mom', 'm1'),
+    ('Core Retail Sales m/m', 'RSFSXMV', 'mom', 'm1'),
+    ('Unemployment Claims', 'ICSA', 'K', 'wk'),
+    ('JOLTS Job Openings', 'JTSJOL', 'M', 'm2'),
+    ('Core PCE Price Index m/m', 'PCEPILFE', 'mom', 'm1'),
+    ('Core PCE Price Index y/y', 'PCEPILFE', 'yoy', 'm1'),
+    ('Advance GDP q/q', 'A191RL1Q225SBEA', 'lvl1', 'q'),   # 속보치만 (잠정·확정치는 FRED에 이전 추정치가 이미 있어 발표 전 값이 들어갈 수 있음)
+]
+
+
+def fred_series(sid, start):
+    req = urllib.request.Request(FRED_CSV.format(sid=sid, start=start), headers={'User-Agent': 'Mozilla/5.0 (btc-chart econ bot)'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rows = r.read().decode('utf-8', 'replace').strip().splitlines()[1:]
+    pts = {}
+    for ln in rows:
+        d, _, v = ln.partition(',')
+        try: pts[d.strip()] = float(v)
+        except ValueError: pass   # 빈 값('.')
+    return pts
+
+
+def fred_actuals(events, now):
+    """발표 시각이 지났고 실제 값이 없는 최근 3일 일정만 골라 FRED에서 채움 (해당 기간 자료가 아직 없으면 다음 실행 때 다시)"""
+    want = [e for e in events if e['t'] <= now and e['t'] > now - 3 * 864e5 and not e.get('act')
+            and any(e['title'] == m[0] for m in FRED_MAP)]
+    if not want: return 0
+    start = (datetime.now(timezone.utc) - timedelta(days=800)).strftime('%Y-%m-%d')
+    cache, n = {}, 0
+    for e in want:
+        sid, how, base = next(m[1:] for m in FRED_MAP if m[0] == e['title'])
+        if sid not in cache:
+            try: cache[sid] = fred_series(sid, start)
+            except Exception as ex: print('FRED', sid, 'failed:', ex); cache[sid] = {}
+        pts = cache[sid]
+        rel = datetime.fromtimestamp(e['t'] / 1000, NY).date()
+        mkey = lambda y, m: f'{y:04d}-{m:02d}-01'
+        def back(y, m, k):
+            m -= k
+            while m < 1: m += 12; y -= 1
+            return y, m
+        v = None
+        if base == 'fed':   # 결정은 다음 날부터 적용 → 결정일 다음 날 이후 첫 값
+            for k in range(1, 5):
+                d = (rel + timedelta(days=k)).isoformat()
+                if d in pts: v = f'{pts[d]:.2f}%'; break
+        elif base == 'wk':
+            cur = pts.get((rel - timedelta(days=5)).isoformat())
+            if cur is not None: v = f'{round(cur / 1000)}K'
+        elif base == 'q':
+            qy, qm = back(rel.year, (rel.month - 1) // 3 * 3 + 1, 3)   # 속보치는 분기 끝난 다음 달 말 → 발표일이 든 분기의 바로 앞 분기
+            cur = pts.get(mkey(qy, qm))
+            if cur is not None: v = f'{cur:.1f}%'
+        else:
+            y, m = back(rel.year, rel.month, 1 if base == 'm1' else 2)
+            cur, prv, ly = pts.get(mkey(y, m)), pts.get(mkey(*back(y, m, 1))), pts.get(mkey(y - 1, m))
+            if cur is None: pass
+            elif how == 'mom' and prv: v = f'{(cur / prv - 1) * 100:.1f}%'
+            elif how == 'yoy' and ly: v = f'{(cur / ly - 1) * 100:.1f}%'
+            elif how == 'M': v = f'{cur / 1000:.2f}M'
+        if v: e['act'] = v; n += 1
+    return n
+
+
 def main():
     old = []
     try:
@@ -133,7 +205,9 @@ def main():
     events = sorted(by.values(), key=lambda e: (e['t'], e['title']))
     try: print(bls_actuals(events, now), 'actuals from BLS')
     except Exception as e: print('BLS failed:', e)
-    out = {'source': 'Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API',
+    try: print(fred_actuals(events, now), 'actuals from FRED')
+    except Exception as e: print('FRED failed:', e)
+    out = {'source': 'Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED',
            'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'events': events}
     with open(OUT, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, indent=1)
     print(len(events), 'events,', len(fresh), 'from feed')
