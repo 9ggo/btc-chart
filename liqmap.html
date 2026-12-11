@@ -36,6 +36,7 @@ main{max-width:1500px;margin:0 auto;padding:10px}
 .leg button{height:22px;padding:0 7px;font-size:11.5px;gap:5px}
 .leg button i{display:inline-block;width:9px;height:9px;border-radius:2px}
 .leg button.off{opacity:.38}
+.leg button.oos::after{content:'↔';margin-left:2px;opacity:.75}   /* 켜져 있지만 지금 화면 범위 밖 → 누르면 그쪽까지 넓혀 보여 줌 */
 .leg button.cum{cursor:default}
 .leg button.cum:hover{background:var(--btn)}
 .cvw{position:relative;height:min(420px,62vh);min-height:260px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -270,7 +271,13 @@ function Chart(root, opt){
     mk(LL('누적 롱 청산', 'Cumulative long liq'), css('--dn'), 'cum');
     opt.groups.forEach((g, i) => {
       const b = mk(g, opt.color(i), C.on[i] ? '' : 'off');
-      b.onclick = () => { C.on[i] = !C.on[i]; C.prep(); C.drawLegend(); C.draw(); };
+      b.dataset.g = i;
+      b.onclick = () => {
+        /* 5배처럼 청산가가 현재가에서 멀어(약 ±20%) 화면 밖에 있는 묶음은 끄는 대신 화면을 넓혀 보여 줌 */
+        if (C.on[i] && C.oos && C.oos[i]){ C.fitGroup(i); return; }
+        C.on[i] = !C.on[i]; C.prep(); C.drawLegend(); C.draw();
+        if (C.on[i] && C.oos && C.oos[i]) C.fitGroup(i);
+      };
     });
   };
 
@@ -289,6 +296,17 @@ function Chart(root, opt){
     const i = lb(C.shorts, p); return C.sPre[i];
   };
   C.defView = () => ({ x0: C.cur * 0.88, x1: C.cur * 1.12 });
+  C.fitGroup = i => {
+    let lo = Infinity, hi = -Infinity;
+    for (const l of C.levels) if (l.g === i && l.p > C.cur * 0.55 && l.p < C.cur * 1.6){ if (l.p < lo) lo = l.p; if (l.p > hi) hi = l.p; }
+    if (!isFinite(lo)) return;
+    const pad = C.cur * 0.015;
+    C.view = { x0: Math.min(C.view.x0, lo - pad), x1: Math.max(C.view.x1, hi + pad) };
+    C.clamp(); C.draw();
+    const h = root.querySelector('.hint'), old = h.dataset.t || (h.dataset.t = h.textContent);
+    h.textContent = LL(`${opt.groups[i]} 청산가가 있는 곳까지 넓혔어요 · 더블클릭하면 처음 화면`, `Zoomed out to show ${opt.groups[i]} levels · double-click to reset`);
+    clearTimeout(C.hintT); C.hintT = setTimeout(() => { h.textContent = old; }, 4000);
+  };
 
   C.load = async () => {
     if (C.busy) return;
@@ -440,6 +458,11 @@ function Chart(root, opt){
       C.tip.style.top = Math.max(4, Math.min(Hh - th - 4, hb.my - th / 2)) + 'px';
     } else C.tip.hidden = true;
     C.lastStep = step;
+    /* 켜져 있는데 지금 화면에 막대가 하나도 없는 묶음 표시(범례 칩에 ↔) */
+    const visG = new Float64Array(ng), allG = new Float64Array(ng);
+    for (const l of C.levels){ allG[l.g] += l.v; if (l.p >= x0 && l.p <= x1) visG[l.g] += l.v; }
+    C.oos = [...visG].map((v, g) => C.on[g] && allG[g] > 0 && v === 0);
+    leg.querySelectorAll('button[data-g]').forEach(b => b.classList.toggle('oos', !!C.oos[+b.dataset.g]));
   };
 
   /* 조작: 휠·두 손가락 확대, 끌기 이동, 더블클릭 처음 화면, 마우스 올리기·탭 툴팁 */
@@ -453,6 +476,7 @@ function Chart(root, opt){
     if (x1 > C.cur * 1.8){ x0 -= x1 - C.cur * 1.8; x1 = C.cur * 1.8; }
     C.view = { x0, x1 };
   };
+  C.clamp = clampView;
   const zoomAt = (mx, k) => { const p = px2p(mx); C.view = { x0: p - (p - C.view.x0) * k, x1: p + (C.view.x1 - p) * k }; clampView(); };
   const setHover = (mx, my) => {
     if (!C.view || !C.lastStep || mx < PAD.l || mx > C.W - PAD.r){ C.hover = null; return; }
