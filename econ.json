@@ -1,6 +1,6 @@
 {
- "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API",
- "updated": "2026-12-11T02:26Z",
+ "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED",
+ "updated": "2026-12-11T07:14Z",
  "events": [
   {
    "t": 1781719200000,
