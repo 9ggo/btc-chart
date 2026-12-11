@@ -168,13 +168,25 @@ function bnOI(per, from){
     return uniq(out);
   });
 }
+/* OKX는 다른 사이트의 브라우저 요청을 막음 → 바로 받기가 실패하면 윈도우 PC 수집기(매매일지·고래와 같은 주소)의 /okx/oi 중계로 받음 */
+const PC_API = (() => { try { return (localStorage.getItem('btcWhaleApi') || (JSON.parse(localStorage.getItem('btcJournal') || '{}') || {}).url || '').replace(/\/+$/, ''); } catch (e){ return ''; } })();
+let okxVia = '';
+async function okxGet(bar, end){
+  const q = `period=${bar}&end=${end}&limit=100`;
+  if (okxVia !== 'pc'){
+    try { const r = await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&${q}`); okxVia = 'direct'; return r; }
+    catch (e){ if (okxVia === 'direct') throw e; if (!PC_API) throw new Error(LL('OKX가 막음 · PC 수집기 주소 없음', 'blocked by OKX · no PC collector')); okxVia = 'pc'; }
+  }
+  try { return await J(`${PC_API}/okx/oi?${q}`); }
+  catch (e){ throw new Error(LL('PC 수집기 연결 안 됨', 'PC collector unreachable') + ' (' + (e.message || e) + ')'); }
+}
 function okxOI(per, from){
   const bar = { '5m': '5m', '15m': '15m', '1h': '1H' }[per];
   return cachedOI('okx|' + per, from, async () => {
     const out = [];
     let end = Date.now();
     for (let i = 0; i < 25; i++){
-      const r = await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=${bar}&end=${end}&limit=100`);
+      const r = await okxGet(bar, end);
       if (r.code !== '0') throw new Error(r.msg || 'OKX');
       const d = r.data || [];
       if (!d.length) break;
@@ -182,7 +194,7 @@ function okxOI(per, from){
       const old = +d[d.length - 1][0];
       if (old <= from) break;
       end = old - 1;
-      await sleep(220);   /* OKX 공개 API: 2초에 5번 */
+      if (okxVia !== 'pc') await sleep(220);   /* OKX 공개 API: 2초에 5번 (PC 중계는 수집기가 20초 기억) */
     }
     return uniq(out).filter(x => x.t >= from);
   });
@@ -526,7 +538,7 @@ const ch2 = Chart($('c2'), {
       const ok = r.status === 'fulfilled' && r.value.length >= 2;
       if (ok) buildLevels(cs, r.value, () => gi, levels);
       const why = ok ? '' : r.status === 'rejected' ? String((r.reason && r.reason.message) || r.reason).slice(0, 60) : LL('데이터 없음', 'no data');
-      st.push(EXS[gi].k + (ok ? ' ✓' : ' ✗' + (why ? ' (' + why + ')' : '')));
+      st.push(EXS[gi].k + (ok ? ' ✓' + (gi === 1 && okxVia === 'pc' ? ' (PC)' : '') : ' ✗' + (why ? ' (' + why + ')' : '')));
     });
     if (!levels.length) throw new Error(st.join(' '));
     return { levels, status: st.join(' ') + ' · ' + per + ' OI' };

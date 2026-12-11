@@ -9,6 +9,7 @@
 //                         → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
 //   GET /journal/health   → { ok, closed, open, connected, lastSync }
 //   GET /whale?since=<ms>, /whale/health → 고래 체결 (같은 폴더에 whale-collector.js가 있을 때, 비밀번호 필요 없음)
+//   GET /okx/oi?period=5m|15m|1H&end=<ms>&limit=<=100 → OKX BTC-USDT-SWAP 미결제약정 기록 중계 (청산 지도용. OKX가 브라우저 요청을 막아서, 비밀번호 필요 없음)
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
@@ -278,6 +279,21 @@ function authed(req) {
 const CAP_FILE = path.join(__dirname, 'journal-capital.json');   // 포지션 계산기 시드(화면이 ?seed=로 보냄) → 피드백 예약 작업의 기준 자금
 let CAP = {}; try { CAP = JSON.parse(fs.readFileSync(CAP_FILE, 'utf8')); } catch (e) {}
 const fails = new Map();         // IP → [실패 횟수, 첫 실패 시각] (비밀번호 마구 넣기 막기)
+// 청산 지도(liqmap.html)용 OKX 미결제약정 중계: 공개 데이터, 같은 요청은 20초 동안 기억해 OKX 호출을 줄임
+const okxCache = new Map();
+async function okxOI(u, res){
+  const per = u.searchParams.get('period') || '5m', end = u.searchParams.get('end') || '', lim = Math.min(100, Math.max(1, +u.searchParams.get('limit') || 100));
+  if (!['5m', '15m', '1H'].includes(per) || (end && !/^\d{10,14}$/.test(end))) { res.statusCode = 400; return res.end('{"error":"bad params"}'); }
+  const q = `instId=BTC-USDT-SWAP&period=${per}&limit=${lim}` + (end ? `&end=${end}` : '');
+  const c = okxCache.get(q);
+  if (c && Date.now() - c.t < 20e3) return res.end(c.body);
+  try {
+    const body = await fetch(`${REST}/api/v5/rubik/stat/contracts/open-interest-history?${q}`).then(r => r.text());
+    okxCache.set(q, { t: Date.now(), body });
+    if (okxCache.size > 300) okxCache.delete(okxCache.keys().next().value);
+    res.end(body);
+  } catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: String(e.message || e) })); }
+}
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const origin = req.headers.origin || '';
@@ -292,6 +308,7 @@ http.createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (whale && (u.pathname === '/whale' || u.pathname === '/whale/health')) return whale.handle(u, res);
+  if (u.pathname === '/okx/oi') return okxOI(u, res);
   if (u.pathname === '/journal/health') {
     return res.end(JSON.stringify({ ok: true, closed: Object.keys(db.closed).length, open: open.size, connected: conn, lastSync: db.lastSync }));
   }
