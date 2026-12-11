@@ -47,7 +47,8 @@ try { whale = require('./whale-collector.js'); } catch (e) { log('whale-collecto
 //   (OKX는 일부만 닫으면 type 1로 두었다가 다 닫으면 같은 줄을 type 2로 고침 → 열린 시각으로 묶어 덮어씀.
 //    단방향 모드에서는 posId가 다음 포지션에도 그대로 쓰여서 posId만으로는 못 묶음)
 // equity: 1시간마다 총자산(USD) 스냅숏 — 입출금도 섞이니 참고용
-let db = { closed: {}, equity: [], lastSync: 0 };
+// fills: 체결 한 건 = OKX fills-history 한 줄. 키 = billId. 메이커(M)/테이커(T) 구분이 여기에만 있음
+let db = { closed: {}, equity: [], fills: {}, lastSync: 0 };
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) {}
 const open = new Map();          // instId|posSide|mgnMode → 지금 열린 포지션 (웹소켓 실시간)
 const conn = { ws: false, rest: false };
@@ -126,7 +127,7 @@ function syncHistory(full) {
         const r = norm(x);
         if (db.closed[r.id]) { known++; if (JSON.stringify(db.closed[r.id]) === JSON.stringify(r)) continue; }
         else added++;
-        db.closed[r.id] = r; dirty = true;
+        db.closed[r.id] = r; dirty = true; mkCache = null;
       }
       if (rows.length < 100 || (!full && known === rows.length)) break;
       after = rows[rows.length - 1].uTime;
@@ -136,6 +137,56 @@ function syncHistory(full) {
     if (added) log(`포지션 기록 ${added}건 추가 (모두 ${Object.keys(db.closed).length}건)`);
   })().catch(e => { conn.rest = false; log(`포지션 기록 실패: ${e.message}`); }).finally(() => { syncing = null; });
   return syncing;
+}
+
+// ---------- 체결 내역 (메이커/테이커) ----------
+// OKX fills-history: 최근 3개월, 체결마다 execType(M 메이커 / T 테이커). full=true면 3개월 전부, 아니면 새로 생긴 것까지만
+let fillSyncing = null, mkCache = null;
+function syncFills(full) {
+  if (fillSyncing) return fillSyncing;
+  fillSyncing = (async () => {
+    let added = 0;
+    for (const t of ['SWAP', 'FUTURES']) {
+      let after = '';
+      for (let page = 0; page < 300; page++) {
+        const rows = await okx(`/api/v5/trade/fills-history?instType=${t}&limit=100${after ? `&after=${after}` : ''}`);
+        let known = 0;
+        for (const x of rows) {
+          if (db.fills[x.billId]) { known++; continue; }
+          db.fills[x.billId] = { ts: +x.fillTime || +x.ts, inst: x.instId, side: x.side, posSide: x.posSide, px: +x.fillPx, sz: +x.fillSz, fee: +x.fee || 0, ex: x.execType || '' };
+          added++;
+        }
+        if (rows.length < 100 || (!full && known === rows.length)) break;
+        after = rows[rows.length - 1].billId;
+        await sleep(250);                                    // 요청 제한(2초에 10번) 아래로
+      }
+    }
+    const old = Date.now() - 120 * 864e5;                    // 4달 지난 체결은 버림 (포지션 기록에 이미 합계가 있음)
+    for (const k in db.fills) if (db.fills[k].ts < old) delete db.fills[k];
+    if (added) { dirty = true; mkCache = null; log(`체결 ${added}건 추가`); }
+  })().catch(e => log(`체결 내역 실패: ${e.message}`)).finally(() => { fillSyncing = null; });
+  return fillSyncing;
+}
+// 포지션마다 진입·청산 체결 중 메이커 비율(금액 기준, 0~1). 체결을 못 찾으면 없음
+//   양방향 모드: posSide가 long/short. 롱 = 매수로 열고 매도로 닫음, 숏은 반대
+//   진입 체결은 [열린 시각−2초, 닫힌 시각) 안, 청산 체결은 (열린 시각, 닫힌 시각+2초] 안 (바로 다음 포지션 진입이 섞이지 않게)
+function makerShares() {
+  if (mkCache) return mkCache;
+  const by = new Map();
+  for (const f of Object.values(db.fills)) { const k = f.inst; if (!by.has(k)) by.set(k, []); by.get(k).push(f); }
+  mkCache = {};
+  for (const r of Object.values(db.closed)) {
+    const list = by.get(r.inst); if (!list) continue;
+    const L = r.dir === 'long', o = [0, 0], c = [0, 0];
+    for (const f of list) {
+      if (f.posSide !== 'net' && f.posSide !== r.dir) continue;
+      const isOpen = L ? f.side === 'buy' : f.side === 'sell', v = f.px * f.sz;
+      if (isOpen && f.ts >= r.t0 - 2000 && f.ts < r.t1) { o[1] += v; if (f.ex === 'M') o[0] += v; }
+      else if (!isOpen && f.ts > r.t0 && f.ts <= r.t1 + 2000) { c[1] += v; if (f.ex === 'M') c[0] += v; }
+    }
+    if (o[1] || c[1]) mkCache[r.id] = [o[1] ? +(o[0] / o[1]).toFixed(2) : null, c[1] ? +(c[0] / c[1]).toFixed(2) : null];
+  }
+  return mkCache;
 }
 
 // 열린 포지션 (웹소켓이 끊겼을 때 대비해 REST로도 맞춤)
@@ -178,7 +229,7 @@ async function snapEquity() {
 // ---------- 실시간 웹소켓 ----------
 // positions: 열린 포지션 손익이 계속 들어옴 / orders: 체결 → 청산이면 바로 포지션 기록을 다시 받음
 let refreshTimer = null;
-function soonSync() { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => syncHistory(false), 2500); }
+function soonSync() { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { syncHistory(false); syncFills(false); }, 2500); }
 function startWS() {
   let ws, ping, alive = 0;
   const go = () => {
@@ -256,7 +307,8 @@ http.createServer((req, res) => {
   fails.delete(ip);
   const sd = Math.round(+u.searchParams.get('seed'));
   if (sd >= 100 && sd <= 1e8 && sd !== CAP.capital) { CAP = { capital: sd, updated: Date.now() }; fs.writeFile(CAP_FILE, JSON.stringify(CAP), () => {}); }
-  const closed = Object.values(db.closed).sort((a, b) => a.t1 - b.t1);
+  const mk = makerShares();
+  const closed = Object.values(db.closed).sort((a, b) => a.t1 - b.t1).map(r => mk[r.id] ? Object.assign({}, r, { mk: mk[r.id] }) : r);
   let feedback = null;            // 같은 폴더 journal-feedback.json(손으로 쓴 피드백, 깃에 올리지 않음)이 있으면 같이 내줌
   try { feedback = JSON.parse(fs.readFileSync(path.join(__dirname, 'journal-feedback.json'), 'utf8')); } catch (e) {}
   res.end(JSON.stringify({ closed, open: [...open.values()], equity: db.equity, updated: Date.now(), lastSync: db.lastSync, connected: conn, feedback, capital: CAP.capital || null }));
@@ -266,10 +318,12 @@ http.createServer((req, res) => {
 (async () => {
   await loadInstruments();
   await syncHistory(true);                                   // 처음 한 번: 최근 3개월 전부
+  await syncFills(true);
   await syncOpen();
   await snapEquity();
   startWS();
   setInterval(() => syncHistory(false), 60e3);               // 웹소켓이 놓친 것 대비, 1분마다
+  setInterval(() => syncFills(false), 60e3);
   setInterval(syncOpen, 30e3);
   setInterval(snapEquity, 3600e3);
   setInterval(loadInstruments, 24 * 3600e3);

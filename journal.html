@@ -44,7 +44,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-dir
 .kpi .k{font-size:11.5px;color:var(--dim);font-weight:600}
 .kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
 .kpi .s{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:1px}
-.pos{color:var(--up)} .neg{color:var(--dn)}
+.pos{color:var(--up)} .neg{color:var(--dn)} .dim{color:var(--dim)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid2>*{min-width:0}   /* 넓은 표가 칸을 밀어 폰에서 화면 밖으로 나가지 않게 */
 @media (max-width:820px){.grid2{grid-template-columns:1fr}}
@@ -257,7 +257,11 @@ const TIP = {
   xcap: LL('<b>잡은 비율</b><br>이긴 거래에서, 들고 있는 동안 가장 유리했던 가격 대비 실제로 가져간 가격 이동의 비율이에요. 낮으면 이익을 크게 되돌려 주고 닫은 거예요.',
            '<b>Captured</b><br>On winners, the price move you kept vs the best move seen while holding. Low means you gave back much of the open profit.'),
   xrun: LL('<b>익절 뒤 1시간</b><br>닫은 뒤 1시간 안에 가격이 내 방향으로 더 간 최대 거리(USDT 가격)예요. <span class="tag short">짧은 익절</span>은 먹은 거리 이상 더 간 거래예요. 바이낸스 1분봉 기준.',
-           '<b>1h after exit</b><br>Furthest price ran in your direction within 1 hour after closing. <span class="tag short">Early</span> marks runs at least as long as the move you took. Binance 1-minute candles.')
+           '<b>1h after exit</b><br>Furthest price ran in your direction within 1 hour after closing. <span class="tag short">Early</span> marks runs at least as long as the move you took. Binance 1-minute candles.'),
+  mt: LL('<b>진입·청산 메이커/테이커</b><br><span class="pos">M</span> = 메이커(지정가로 호가창에 걸려 체결), <span class="neg">T</span> = 테이커(바로 체결). 여러 번 나눠 체결됐으면 메이커 비율(금액 기준)을 %로 보여 줘요. OKX 체결 내역 기준.',
+         '<b>Maker/taker on entry · exit</b><br><span class="pos">M</span> = maker (rested on the book), <span class="neg">T</span> = taker (filled at once). Split fills show the maker share by notional. From OKX fill history.'),
+  mk: LL('<b>메이커 비율</b><br>이 기간 진입·청산 체결 금액 중 메이커로 체결된 비율이에요. 둘 다 높을수록 수수료가 줄어요.',
+         '<b>Maker share</b><br>Share of entry and exit notional filled as maker in this period. Higher on both means lower fees.')
 };
 const TH = (label, key, l) => `<th${l ? ' class="l"' : ''}${key ? ` data-tip="${key}"` : ''}>${label}</th>`;
 const U = (t) => `<span class="u">${t}</span>`;
@@ -343,6 +347,17 @@ function drawOpen(){
     o.map(p => `<tr><td>${p.inst}</td><td class="l"><span class="tag ${p.dir}">${p.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${p.lev}x</span></td><td>${fmt(p.base, 4)}${U(p.inst.split('-')[0])}</td><td>${px(p.avg)}</td><td>${px(p.mark)}</td><td>${p.liqPx ? px(p.liqPx) : '—'}</td><td class="${cls(p.upl)}">${sgn(p.upl)}</td><td class="${cls(p.uplRatio)}">${sgn(p.uplRatio * 100, 1)}%</td><td>${p.t0 ? dur(Date.now() - p.t0) : '—'}</td></tr>`).join('') + '</table></div>';
 }
 function kpi(k, v, s, c, tip, unit){ return `<div class="kpi"><div class="k"${tip ? ` data-tip="${tip}"` : ''}>${k}</div><div class="v ${c || ''}">${v}${unit && v !== '—' ? U(unit) : ''}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
+/* 메이커 비율 표시: 1 → M, 0 → T, 그 사이 → M 60% */
+const mtOne = v => v == null ? '<span class="dim">?</span>' : v >= .995 ? '<span class="pos">M</span>' : v <= .005 ? '<span class="neg">T</span>' : `<span class="pos">M</span>${Math.round(v * 100)}%`;
+const mtCell = r => r.mk ? `${mtOne(r.mk[0])} · ${mtOne(r.mk[1])}` : '—';
+function makerStats(rows){
+  const a = [[0, 0], [0, 0]];
+  for (const r of rows) if (r.mk && r.base > 0) {
+    const v = [r.base * r.open, r.base * r.close];
+    for (const k of [0, 1]) if (r.mk[k] != null) { a[k][0] += r.mk[k] * v[k]; a[k][1] += v[k]; }
+  }
+  return { o: a[0][1] ? a[0][0] / a[0][1] : null, c: a[1][1] ? a[1][0] / a[1][1] : null, n: rows.filter(r => r.mk).length };
+}
 function drawKpis(s){
   const wr = s.w + s.l ? s.w / (s.w + s.l) * 100 : 0, exp = s.n ? s.net / s.n : 0;
   $('kpis').innerHTML =
@@ -353,6 +368,8 @@ function drawKpis(s){
     kpi(LL('거래당 기대값', 'Expectancy / trade'), s.n ? sgn(exp) : '—', `${LL('최고', 'Best')} ${sgn(s.best)} · ${LL('최악', 'Worst')} ${sgn(s.worst)}`, cls(exp), 'exp', 'USDT') +
     kpi(LL('최대 낙폭', 'Max drawdown'), s.mdd ? '−' + fmt(s.mdd) : '0.00', `${LL('최대 연속 손실', 'Max losing streak')} ${s.maxL}${LL('번', '')}`, s.mdd ? 'neg' : '', 'mdd', 'USDT') +
     kpi(LL('수수료', 'Fees'), sgn(s.fee), `${LL('거래량', 'Volume')} ${fmt(s.vol, 0)} USDT${s.noBase ? ` · ${LL(`${s.noBase}건 수량 모름`, `${s.noBase} w/o size`)}` : ''}`, cls(s.fee), 'fee', 'USDT') +
+    (() => { const m = makerStats(filtered()), p = v => v == null ? '—' : Math.round(v * 100) + '%';
+      return m.n ? kpi(LL('메이커 비율', 'Maker share'), `${p(m.o)} / ${p(m.c)}`, LL(`진입 / 청산 · ${m.n}건 기준`, `entry / exit · ${m.n} trades`), '', 'mk') : ''; })() +
     kpi(LL('펀딩비', 'Funding'), sgn(s.fund), s.liq ? `${LL('강제청산 수수료', 'Liq. penalty')} ${sgn(s.liq)}` : '', cls(s.fund), 'fund', 'USDT') +
     kpi(LL('평균 보유', 'Avg hold'), s.n ? dur(s.hold) : '—', s.liqN ? `<span class="neg">${LL('강제청산·ADL', 'Liquidations/ADL')} ${s.liqN}</span>` : '', '', 'hold');
   LIVE.s = s;
@@ -460,8 +477,8 @@ function drawTrades(rows){
   const list = rows.slice().reverse(), shown = list.slice(0, SHOWN);
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
-  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}${TH(LL('익절 뒤 1h', '1h after'), 'xrun')}</tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
+  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('진입·청산', 'In·Out'), 'mt')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}${TH(LL('익절 뒤 1h', '1h after'), 'xrun')}</tr>` +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
 }
