@@ -148,6 +148,7 @@ def fred_actuals(events, now):
         if sid not in cache:
             try: cache[sid] = fred_series(sid, start)
             except Exception as ex: print('FRED', sid, 'failed:', ex); cache[sid] = {}
+            print('FRED', sid, len(cache[sid]), 'points, last', max(cache[sid]) if cache[sid] else '-')
         pts = cache[sid]
         rel = datetime.fromtimestamp(e['t'] / 1000, NY).date()
         mkey = lambda y, m: f'{y:04d}-{m:02d}-01'
