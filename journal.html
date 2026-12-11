@@ -97,6 +97,13 @@ th:first-child,td:first-child,th.l,td.l{text-align:left}
 .kpi .k[data-tip],th[data-tip],h3 span[data-tip]{text-decoration:underline dotted color-mix(in srgb,var(--dim) 70%,transparent);text-underline-offset:3px}
 .u{font-size:11px;font-weight:600;color:var(--dim);margin-left:3px}
 td .u{font-size:10.5px;margin-left:2px}
+/* 뒤집기 경고: 빨간 굵은 테두리, 페이지 맨 위 */
+.flipw{border:2px solid var(--dn);background:color-mix(in srgb,var(--dn) 10%,var(--panel))}
+.flipw h3{color:var(--dn);font-size:15px;margin-bottom:8px}
+.flipw .live{margin:0 0 10px;padding:8px 11px;border-radius:7px;background:var(--dn);color:#fff;font-size:14px;font-weight:700;line-height:1.5}
+.flipw .nums{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;font-variant-numeric:tabular-nums}
+.flipw .nums b{font-size:18px;margin-left:4px}
+.flipw p{margin:8px 0 0;font-size:12.5px;line-height:1.7}
 .note{font-size:11.5px;color:var(--dim);line-height:1.6;max-width:80ch}
 /* 피드백 */
 .fb-sum{margin:0 0 6px;font-size:13px;line-height:1.75}
@@ -148,6 +155,7 @@ td .u{font-size:10.5px;margin-left:2px}
   <button id="setBtn"></button>
 </header>
 <main>
+  <section class="card flipw" id="flipWarn" hidden></section>
   <section class="card" id="openCard"><h3 id="openTtl"></h3><div id="openBody"></div></section>
   <section class="card"><div class="kpis" id="kpis"></div></section>
   <section class="card" id="fbCard" hidden><h3 id="fbTtl"></h3><div id="fbBody"></div></section>
@@ -352,8 +360,10 @@ function draw(){
   if (INST !== 'all' && DATA && !insts.includes(INST)) INST = 'all';
   $('inst').innerHTML = `<option value="all">${LL('모든 종목', 'All instruments')}</option>` + insts.map(i => `<option${i === INST ? ' selected' : ''}>${i}</option>`).join('');
   $('inst').onchange = e => { INST = e.target.value; store.set('btcJournalInst', INST); SHOWN = 50; draw(); };
+  if (DATA) markFlips(DATA);
   drawOpen();
   const rows = filtered(), s = stats(rows);
+  drawFlip(rows);
   if (!DATA) { $('kpis').innerHTML = `<div class="empty" style="grid-column:1/-1">${LL('오른쪽 위 \'연결\'에서 수집기 주소와 비밀번호를 넣어 주세요.', 'Press “Connect” (top right) and enter your collector URL and password.')}</div>`; }
   else drawKpis(s);
   drawFb(rows, s); drawOv(rows, s); drawExit(rows);
@@ -504,7 +514,7 @@ function drawTrades(rows){
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
   $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('진입·청산', 'In·Out'), 'mt')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}${TH(LL('익절 뒤 1h', '1h after'), 'xrun')}</tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
+    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${r.flip != null ? ` <span class="tag warn" title="${LL(`직전 거래를 닫고 ${Math.round(r.flip / 6e4)}분 만에 반대로 진입`, `Opposite entry ${Math.round(r.flip / 6e4)} min after the last close`)}">${LL('뒤집기', 'Flip')}</span>` : ''}${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
 }
@@ -522,6 +532,9 @@ function autoChecks(rows, s){
   const wr = s.w / Math.max(1, s.w + s.l) * 100, be = s.al ? 100 / (1 + s.aw / s.al) : 0;
   if (s.al && wr < be) out.push(['bad', LL(`승률 ${wr.toFixed(0)}% < 본전 승률 ${be.toFixed(0)}%`, `Win rate ${wr.toFixed(0)}% < break-even ${be.toFixed(0)}%`),
     LL(`평균 이익 +${f(s.aw)} / 평균 손실 −${f(s.al)} (손익비 ${(s.aw / s.al).toFixed(2)}). 이 손익비로는 승률을 더 올리기보다 손실 크기를 줄이는 게 빨라요.`, `Avg win +${f(s.aw)} vs avg loss −${f(s.al)} (payoff ${(s.aw / s.al).toFixed(2)}). Shrinking losses is the faster fix.`)]);
+  const fl = rows.filter(r => r.flip != null), fn = fl.reduce((a, r) => a + r.real, 0);
+  if (fl.length >= 2 && fn < 0) out.push(['bad', LL(`뒤집기 ${fl.length}번으로 ${sgn(fn, 0)}`, `${fl.length} flips cost ${sgn(fn, 0)}`),
+    LL(`닫고 ${FLIP_MIN}분 안에 반대로 들어간 거래만 모은 결과예요. 수수료만 ${sgn(fl.reduce((a, r) => a + r.fee, 0), 0)}. 닫은 뒤엔 쉬는 규칙을 두세요.`, `Only trades re-entered the other way within ${FLIP_MIN} min. Fees alone ${sgn(fl.reduce((a, r) => a + r.fee, 0), 0)}. Add a cool-down rule after each close.`)]);
   const ls = rows.filter(r => r.real < 0).sort((a, b) => a.real - b.real), top = ls.slice(0, 3), ts = -top.reduce((a, r) => a + r.real, 0);
   if (ls.length >= 4 && s.gl && ts / s.gl >= .5) out.push(['bad', LL(`가장 큰 손실 ${top.length}건이 전체 손실의 ${(ts / s.gl * 100).toFixed(0)}%`, `Top ${top.length} losses = ${(ts / s.gl * 100).toFixed(0)}% of all losses`),
     LL(`${top.map(r => `${dstr(r.t1).split(' ')[0]} ${r.dir === 'long' ? '롱' : '숏'} ${sgn(r.real, 0)}`).join(', ')}. 이 건들만 손절선에서 끊었어도 결과가 크게 달라져요.`, `${top.map(r => `${dstr(r.t1).split(' ')[0]} ${r.dir} ${sgn(r.real, 0)}`).join(', ')}. Cutting just these at a stop changes the whole result.`)]);
@@ -597,6 +610,45 @@ function fbPaint(t, h){
   if ($('fbTtl').innerHTML !== t) $('fbTtl').innerHTML = t;
   if (drawFb.last !== h) { drawFb.last = h; $('fbBody').innerHTML = h;      /* 내용이 같으면 다시 안 그려서 펼친 상태·스크롤 유지 */
     $('fbBody').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { d.open ? FB_OPEN.add(d.dataset.id) : FB_OPEN.delete(d.dataset.id); })); }
+}
+
+// ---------- 뒤집기 경고 (직전 거래를 닫고 FLIP_MIN분 안에 같은 종목을 반대 방향으로 진입) ----------
+const FLIP_MIN = 10;
+function markFlips(d){
+  const by = {};
+  for (const r of d.closed) (by[r.inst] = by[r.inst] || []).push(r);
+  for (const k in by) {
+    const a = by[k].sort((x, y) => x.t0 - y.t0);
+    a.forEach((r, i) => {
+      r.flip = null;
+      let p = null;                                            /* 이 거래가 열리기 전에 닫힌 가장 최근 거래 */
+      for (let j = i - 1; j >= 0; j--) if (a[j].t1 <= r.t0 + 5000 && (!p || a[j].t1 > p.t1)) p = a[j];
+      if (p && p.dir !== r.dir && r.t0 - p.t1 <= FLIP_MIN * 6e4) r.flip = Math.max(0, r.t0 - p.t1);
+    });
+  }
+}
+function liveFlip(){
+  for (const o of (DATA && DATA.open) || []) {
+    const prev = DATA.closed.filter(r => r.inst === o.inst && r.t1 <= o.t0 + 5000).sort((a, b) => b.t1 - a.t1)[0];
+    if (prev && prev.dir !== o.dir && o.t0 - prev.t1 <= FLIP_MIN * 6e4) return { o, prev, gap: Math.max(0, o.t0 - prev.t1) };
+  }
+  return null;
+}
+function drawFlip(rows){
+  const box = $('flipWarn'), fl = rows.filter(r => r.flip != null), rest = rows.filter(r => r.flip == null), live = liveFlip();
+  if (!fl.length && !live) { box.hidden = true; return; }
+  box.hidden = false;
+  const net = fl.reduce((a, r) => a + r.real, 0), fee = fl.reduce((a, r) => a + r.fee, 0), w = fl.filter(r => r.real > 0).length;
+  const pg = fl.reduce((a, r) => a + Math.max(0, r.pnl), 0), eat = pg ? Math.round(-fee / pg * 100) : 0;   /* 가격 이익 중 수수료로 나간 비율 */
+  const avg = fl.length ? net / fl.length : 0, avgR = rest.length ? rest.reduce((a, r) => a + r.real, 0) / rest.length : 0;
+  const m = ms => ms < 6e4 ? LL(`${Math.round(ms / 1e3)}초`, `${Math.round(ms / 1e3)}s`) : LL(`${Math.round(ms / 6e4)}분`, `${Math.round(ms / 6e4)} min`);
+  box.innerHTML = `<h3>${LL('⚠ 뒤집기 경고', '⚠ Flip warning')}</h3>` +
+    (live ? `<div class="live">${LL(`지금 ${live.o.dir === 'long' ? '롱' : '숏'} 포지션은 직전 ${live.prev.dir === 'long' ? '롱' : '숏'}을 닫고 ${m(live.gap)} 만에 반대로 들어간 거예요. 계획한 자리가 아니면 지금 정리하세요.`,
+      `This ${live.o.dir} was opened ${m(live.gap)} after closing a ${live.prev.dir}. If it wasn't a planned setup, close it now.`)}</div>` : '') +
+    (fl.length ? `<div class="nums"><span>${LL('뒤집기', 'Flips')}<b>${fl.length}${LL('번', '')}</b></span><span>${LL('순손익', 'Net')}<b class="${cls(net)}">${sgn(net)}</b>${U('USDT')}</span>` +
+      `<span>${LL('수수료', 'Fees')}<b class="neg">${sgn(fee)}</b>${U('USDT')}</span><span>${LL('승률', 'Win rate')}<b>${(w / fl.length * 100).toFixed(0)}%</b></span></div>` +
+      `<p>${LL(`닫고 ${FLIP_MIN}분 안에 반대로 들어간 거래예요. 거래당 평균 <b class="${cls(avg)}">${sgn(avg)}</b>, 나머지 거래는 평균 <b class="${cls(avgR)}">${sgn(avgR)}</b>.${pg ? ` 가격으로 번 돈의 <b class="neg">${eat}%</b>가 수수료로 나갔어요.` : ''} 닫자마자 반대로 타는 건 계획이 아니라 반응이에요. 닫았으면 최소 ${FLIP_MIN}분은 쉬세요.`,
+        `Trades opened in the opposite direction within ${FLIP_MIN} min of closing. Avg <b class="${cls(avg)}">${sgn(avg)}</b> per flip vs <b class="${cls(avgR)}">${sgn(avgR)}</b> for the rest.${pg ? ` Fees took <b class="neg">${eat}%</b> of the price gains.` : ''} Flipping right after a close is a reaction, not a plan. After closing, sit out at least ${FLIP_MIN} min.`)}</p>` : '');
 }
 
 // ---------- 익절 습관 (최근 손익비 추이 + 익절 뒤 1시간 동안 더 간 거리) ----------
