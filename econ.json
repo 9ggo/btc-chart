@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED",
- "updated": "2026-12-11T14:58Z",
+ "updated": "2026-12-11T16:29Z",
  "events": [
   {
    "t": 1781719200000,
@@ -61,7 +61,8 @@
    "title": "Federal Funds Rate",
    "src": "ff",
    "fc": "4.25%",
-   "prev": "4.00%"
+   "prev": "4.00%",
+   "act": "4.25%"
   },
   {
    "t": 1796844600000,
