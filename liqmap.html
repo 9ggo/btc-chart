@@ -128,6 +128,19 @@ async function getCandles(){
       if (r.length < 1500) break;
       s = r[r.length - 1][0] + 1;
     }
+    /* 청산은 마지막 체결가가 아니라 마크 가격 기준 → 소진 판정용으로 마크 가격 5분봉 고가·저가를 붙임(실패하면 체결가) */
+    try {
+      const mk = new Map();
+      let s2 = from;
+      for (let i = 0; i < 4; i++){
+        const r = await J(`${FAPI}/fapi/v1/markPriceKlines?symbol=BTCUSDT&interval=5m&limit=1500&startTime=${s2}`);
+        if (!r.length) break;
+        for (const k of r) mk.set(k[0], [+k[2], +k[3]]);
+        if (r.length < 1500) break;
+        s2 = r[r.length - 1][0] + 1;
+      }
+      for (const c of out){ const m = mk.get(c.t); if (m && m[0] > 0){ c.mh = m[0]; c.ml = m[1]; } }
+    } catch (e){}
     candles = out; candleT = Date.now();
     return out;
   })();
@@ -199,7 +212,7 @@ function lowerBound(C, t){ let a = 0, b = C.length; while (a < b){ const m = (a 
 function buildLevels(C, oi, grpFn, out){
   const n = C.length, sLo = new Float64Array(n + 1), sHi = new Float64Array(n + 1);
   sLo[n] = Infinity; sHi[n] = -Infinity;
-  for (let i = n - 1; i >= 0; i--){ sLo[i] = Math.min(sLo[i + 1], C[i].l); sHi[i] = Math.max(sHi[i + 1], C[i].h); }
+  for (let i = n - 1; i >= 0; i--){ sLo[i] = Math.min(sLo[i + 1], C[i].ml || C[i].l); sHi[i] = Math.max(sHi[i + 1], C[i].mh || C[i].h); }
   let decay = 1;
   for (let i = oi.length - 1; i >= 1; i--){
     const a = oi[i - 1], b = oi[i], d = b.btc - a.btc;
@@ -512,7 +525,8 @@ const ch2 = Chart($('c2'), {
     res.forEach((r, gi) => {
       const ok = r.status === 'fulfilled' && r.value.length >= 2;
       if (ok) buildLevels(cs, r.value, () => gi, levels);
-      st.push(EXS[gi].k + (ok ? ' ✓' : ' ✗'));
+      const why = ok ? '' : r.status === 'rejected' ? String((r.reason && r.reason.message) || r.reason).slice(0, 60) : LL('데이터 없음', 'no data');
+      st.push(EXS[gi].k + (ok ? ' ✓' : ' ✗' + (why ? ' (' + why + ')' : '')));
     });
     if (!levels.length) throw new Error(st.join(' '));
     return { levels, status: st.join(' ') + ' · ' + per + ' OI' };
@@ -523,8 +537,8 @@ $('ttl').textContent = LL('BTC 청산 지도', 'BTC Liquidation Map');
 $('back').textContent = LL('차트로', 'Chart');
 $('refAll').textContent = LL('새로고침', 'Refresh');
 $('note').innerHTML = LL(
-  '<b>추정치입니다.</b> 거래소는 실제 청산 가격을 공개하지 않아서, 미결제약정(OI)이 늘어난 구간마다 그 구간 평균가에 롱·숏이 같은 금액만큼 새로 들어왔다고 보고 계산합니다. 레버리지 비중은 5배 15% · 10배 30% · 25배 25% · 50배 18% · 100배 12%로 가정하고, 청산가 = 진입가 × (1 ∓ 1/레버리지 ± 0.4%)입니다. 그 뒤 가격이 청산가를 지났으면 이미 청산된 것으로 빼고, OI가 줄어든 구간은 그 전 포지션을 같은 비율로 줄입니다. 막대 = 그 가격 칸의 청산 규모, 빨간 곡선 = 현재가부터 아래로 롱 청산 누적, 초록 곡선 = 위로 숏 청산 누적. 가격은 바이낸스 5분봉, OI는 각 거래소 공개 API(바이낸스는 최근 30일까지)이며 1분마다 갱신합니다. 코인글래스 값과 숫자는 다르지만 청산이 몰린 가격대를 보는 용도입니다. 투자 조언이 아닙니다.',
-  '<b>These are estimates.</b> Exchanges do not publish liquidation prices, so for every interval where open interest (OI) rose, equal long and short notional is assumed to have opened at that interval\'s average price. Leverage mix is assumed as 5x 15% · 10x 30% · 25x 25% · 50x 18% · 100x 12%, with liquidation price = entry × (1 ∓ 1/leverage ± 0.4%). Levels the price has already crossed are removed, and OI drops shrink earlier positions proportionally. Bars = liquidation size in each price bucket; red curve = cumulative long liquidations below the current price; green curve = cumulative short liquidations above. Prices from Binance 5m candles, OI from each exchange\'s public API (Binance: last 30 days), refreshed every minute. Numbers differ from CoinGlass; use it to spot where liquidations cluster. Not investment advice.'
+  '<b>추정치입니다.</b> 거래소는 실제 청산 가격을 공개하지 않아서, 미결제약정(OI)이 늘어난 구간마다 그 구간 평균가에 롱·숏이 같은 금액만큼 새로 들어왔다고 보고 계산합니다. 레버리지 비중은 5배 15% · 10배 30% · 25배 25% · 50배 18% · 100배 12%로 가정하고, 청산가 = 진입가 × (1 ∓ 1/레버리지 ± 0.4%)입니다. 그 뒤 마크 가격(실제 청산 기준)이 청산가를 지났으면 이미 청산된 것으로 빼고, OI가 줄어든 구간은 그 전 포지션을 같은 비율로 줄입니다. 막대 = 그 가격 칸의 청산 규모, 빨간 곡선 = 현재가부터 아래로 롱 청산 누적, 초록 곡선 = 위로 숏 청산 누적. 가격은 바이낸스 5분봉, OI는 각 거래소 공개 API(바이낸스는 최근 30일까지)이며 1분마다 갱신합니다. 코인글래스 값과 숫자는 다르지만 청산이 몰린 가격대를 보는 용도입니다. 투자 조언이 아닙니다.',
+  '<b>These are estimates.</b> Exchanges do not publish liquidation prices, so for every interval where open interest (OI) rose, equal long and short notional is assumed to have opened at that interval\'s average price. Leverage mix is assumed as 5x 15% · 10x 30% · 25x 25% · 50x 18% · 100x 12%, with liquidation price = entry × (1 ∓ 1/leverage ± 0.4%). Levels the mark price has already crossed are removed, and OI drops shrink earlier positions proportionally. Bars = liquidation size in each price bucket; red curve = cumulative long liquidations below the current price; green curve = cumulative short liquidations above. Prices from Binance 5m candles, OI from each exchange\'s public API (Binance: last 30 days), refreshed every minute. Numbers differ from CoinGlass; use it to spot where liquidations cluster. Not investment advice.'
 );
 
 let loading = false;
