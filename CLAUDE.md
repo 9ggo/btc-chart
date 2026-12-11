@@ -15,6 +15,7 @@
   - `render()`: 차트 그리기 전부(메인 지표 → 하단 지표 패널 → 커서 정보)
   - `changeInterval()`, `fetchKlines()`, `openWS()`: 데이터. 지표 메뉴는 `// ---------- 지표 메뉴` 구역
   - 포인터(마우스·터치·펜) 처리: `cv.addEventListener('pointer…')`, `endPtr`
+- `liqmap.html`: 코인글래스식 추정 청산 지도(사용자 요청, 새 탭). 창문 아이콘 선택 창의 매매일지 아래 '청산 지도 ↗'(`#lmLink`, 나스닥 모드에선 숨김). 위: 바이낸스 5분 OI로 레버리지(5·10·25·50·100배, 비중 15·30·25·18·12%)별 쌓은 막대, 아래: 바이낸스·OKX(rubik OI)·바이비트(v5 open-interest) 거래소별 막대(1일 5m·3일 15m·7일 1h OI). 가격은 모든 거래소에 바이낸스 5분봉(최근 7일). OI가 늘어난 구간 = 거래대금 가중 전형가에 롱·숏 같은 금액 진입, 청산가 = 진입가×(1∓1/L±0.4%), 그 뒤 가격이 지난 청산가는 뺌, OI 감소는 그 전 포지션을 같은 비율로 줄임. 빨강 = 현재가 아래 롱 청산 누적, 초록 = 위 숏 청산 누적(오른쪽 눈금). 휠·핀치 확대, 끌기 이동, 더블클릭 처음 화면(현재가 ±12%), 1분마다 갱신. 구간 선택은 `btcLiqMapBn`·`btcLiqMapEx`. 한 거래소 API가 막혀도 나머지로 그림(✗ 표시). 무료 공개 API만(사용자 선택). 레버리지 가정을 바꾸면 페이지 아래 설명도 같이
 - `multi.html`: 분할 화면 틀. 칸마다 `index.html?cell=p{프로필}c{칸}`를 iframe으로 띄움
 - `etf.json`, `econ.json`: GitHub Actions 봇이 자동으로 갱신함(`scripts/etf.py`, `scripts/econ.py`). 손으로 고치지 말 것. econ: Forex Factory 피드엔 실제 값이 없어서 고용보고서·CPI·PPI 실제 값은 BLS 공식 API(`bls_actuals`, 발표 달의 전달 자료가 올라왔을 때만), 기준금리(DFEDTARU, 결정 다음 날 값)·소매판매·근원 소매판매·실업수당 청구(ICSA)·JOLTS·근원 PCE·GDP 속보치는 FRED 공개 CSV(`fred_actuals`, 키 없음)로 `act`에 넣음(사용자 요청: 발표되면 실제 값 표시). ISM·미시간대·소비자신뢰·ADP는 무료 공식 자료가 없어 빈칸. GDP 잠정·확정치는 FRED에 이전 추정치가 남아 있어 넣지 않음. 평일 UTC 12~15시엔 10분마다, 수·목 UTC 18~21시엔 15분마다(FOMC) 실행, 사이트는 발표 뒤 3시간 동안 실제 값이 올 때까지 5분마다 다시 받음. 실제 값은 경제 일정 팝업에 주황 '실제 …'로 표시
 - `scripts/sr_backtest.py` + `.github/workflows/srtest.yml`: 지지·저항 백테스트(수동 실행, 결과는 artifact `sr_result`)

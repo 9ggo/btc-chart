@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BTC Liquidation Map</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<script>
+/* 언어·테마는 메인 차트 설정(btcLang·btcTheme)을 그대로 따름 */
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+document.documentElement.lang = LANG;
+function LL(ko, en){ return LANG === 'ko' ? ko : en; }
+</script>
+<style>
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0;--grid:rgba(139,148,158,.16)}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0;--grid:rgba(47,54,61,.14)}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2"),url("https://9ggo.github.io/btc-chart/NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;overflow-x:hidden}
+header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+header b{font-size:14px;margin-right:4px}
+header .sp{flex:1}
+a.btn,button,select{display:inline-flex;align-items:center;height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 9px;font:inherit;font-size:12px;font-weight:600;letter-spacing:inherit;text-decoration:none;cursor:pointer}
+a.btn:hover,button:hover,select:hover{background:var(--btn2)}
+select{-webkit-appearance:none;appearance:none;padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 11px) 11px,calc(100% - 7px) 11px;background-size:4px 4px;background-repeat:no-repeat}
+.st{font-size:11.5px;color:var(--dim);font-weight:600}
+main{max-width:1500px;margin:0 auto;padding:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 12px 8px;margin-bottom:12px}
+.card h3{margin:0;font-size:15px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.card h3 .sp{flex:1}
+.est{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;border:1px solid var(--line);color:var(--dim)}
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:10px 0 2px}
+.leg button{height:22px;padding:0 7px;font-size:11.5px;gap:5px}
+.leg button i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.leg button.off{opacity:.38}
+.leg button.cum{cursor:default}
+.leg button.cum:hover{background:var(--btn)}
+.cvw{position:relative;height:min(420px,62vh);min-height:260px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cvw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{position:absolute;z-index:5;pointer-events:none;min-width:190px;padding:8px 10px;background:rgba(10,12,16,.92);color:#e6e8eb;border-radius:8px;font-size:12px;font-weight:600;line-height:1.7;box-shadow:0 4px 14px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
+.tip b{display:block;font-size:13.5px;margin-bottom:3px}
+.tip div{display:flex;align-items:center;gap:6px}
+.tip div span{flex:1}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.foot{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:11px;color:var(--dim);font-weight:600;margin-top:4px}
+.note{font-size:11.5px;color:var(--dim);line-height:1.65;padding:2px 4px 20px}
+.note b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <b id="ttl"></b>
+  <span class="st" id="upd"></span>
+  <span class="sp"></span>
+  <button id="refAll" type="button"></button>
+  <a class="btn" id="back" href="index.html"></a>
+</header>
+<main>
+  <section class="card" id="c1">
+    <h3><span class="t"></span><span class="est"></span><span class="sp"></span><select class="rng"></select></h3>
+    <div class="leg"></div>
+    <div class="cvw"><canvas></canvas><div class="tip" hidden></div></div>
+    <div class="foot"><span class="src"></span><span class="hint"></span></div>
+  </section>
+  <section class="card" id="c2">
+    <h3><span class="t"></span><span class="est"></span><span class="sp"></span><select class="rng"></select></h3>
+    <div class="leg"></div>
+    <div class="cvw"><canvas></canvas><div class="tip" hidden></div></div>
+    <div class="foot"><span class="src"></span><span class="hint"></span></div>
+  </section>
+  <div class="note" id="note"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const FAPI = 'https://fapi.binance.com';
+const FONT = '"Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const H = 3600e3, DAY = 864e5;
+const PMS = { '5m': 3e5, '15m': 9e5, '1h': H };
+/* 레버리지 분포 가정(포지션 수 기준이 아니라 금액 비중). 숫자를 바꾸면 아래 설명(note)도 같이 */
+const LEVS = [ { k: '5x', L: 5, w: .15 }, { k: '10x', L: 10, w: .30 }, { k: '25x', L: 25, w: .25 }, { k: '50x', L: 50, w: .18 }, { k: '100x', L: 100, w: .12 } ];
+const MMR = 0.004;   /* 유지증거금률 + 여유 */
+const EXS = [ { k: 'Binance' }, { k: 'OKX' }, { k: 'Bybit' } ];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isLight = () => document.documentElement.dataset.theme === 'light';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function colLev(i){ return (isLight() ? ['#2a9db5', '#4f8fdc', '#5b5fe0', '#c99400', '#e0661a'] : ['#7ec8e3', '#8fb8f5', '#6f7cf6', '#f0b90b', '#f5832a'])[i]; }
+function colEx(i){ return (isLight() ? ['#e0661a', '#c99400', '#1f9fb8'] : ['#f5832a', '#f0c419', '#7fd3e6'])[i]; }
+
+function fmtUsd(v){
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return (v / 1e3).toFixed(2) + 'K';
+  return v.toFixed(0);
+}
+const fmtP = p => Math.round(p).toLocaleString('en-US');
+function hhmmss(t){ const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); }
+
+async function J(u){
+  const r = await fetch(u, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function uniq(a){
+  a.sort((x, y) => x.t - y.t);
+  const o = [];
+  for (const x of a) if (isFinite(x.btc) && x.btc > 0 && (!o.length || o[o.length - 1].t !== x.t)) o.push(x);
+  return o;
+}
+
+/* ---------- 데이터 ---------- */
+let candles = null, candleT = 0, candleP = null;
+/* 가격은 모든 거래소에 바이낸스 5분봉을 씀(거래소끼리 가격 차이는 아주 작음) */
+async function getCandles(){
+  if (candles && Date.now() - candleT < 50e3) return candles;
+  if (candleP) return candleP;
+  candleP = (async () => {
+    const from = Date.now() - 7 * DAY - 2 * H, out = [];
+    let s = from;
+    for (let i = 0; i < 4; i++){
+      const r = await J(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=1500&startTime=${s}`);
+      if (!r.length) break;
+      for (const k of r) if (!out.length || k[0] > out[out.length - 1].t) out.push({ t: k[0], h: +k[2], l: +k[3], c: +k[4], q: +k[7] });
+      if (r.length < 1500) break;
+      s = r[r.length - 1][0] + 1;
+    }
+    candles = out; candleT = Date.now();
+    return out;
+  })();
+  try { return await candleP; } finally { candleP = null; }
+}
+
+const oiCache = {};
+async function cachedOI(key, from, fn){
+  const c = oiCache[key];
+  if (c && c.from <= from && Date.now() - c.at < 50e3) return c.data.filter(x => x.t >= from);
+  const data = await fn();
+  oiCache[key] = { from, at: Date.now(), data };
+  return data;
+}
+function bnOI(per, from){
+  return cachedOI('bn|' + per, from, async () => {
+    const ms = PMS[per], out = [];
+    let s = from;
+    for (let i = 0; i < 12 && s < Date.now(); i++){
+      const e = Math.min(s + ms * 499, Date.now());
+      const r = await J(`${FAPI}/futures/data/openInterestHist?symbol=BTCUSDT&period=${per}&limit=500&startTime=${s}&endTime=${e}`);
+      for (const x of r) out.push({ t: +x.timestamp, btc: +x.sumOpenInterest });
+      s = e + 1;
+    }
+    return uniq(out);
+  });
+}
+function okxOI(per, from){
+  const bar = { '5m': '5m', '15m': '15m', '1h': '1H' }[per];
+  return cachedOI('okx|' + per, from, async () => {
+    const out = [];
+    let end = Date.now();
+    for (let i = 0; i < 25; i++){
+      const r = await J(`https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=${bar}&end=${end}&limit=100`);
+      if (r.code !== '0') throw new Error(r.msg || 'OKX');
+      const d = r.data || [];
+      if (!d.length) break;
+      for (const x of d) out.push({ t: +x[0], btc: +x[2] });   /* [ts, 계약 수, BTC, USD] */
+      const old = +d[d.length - 1][0];
+      if (old <= from) break;
+      end = old - 1;
+      await sleep(220);   /* OKX 공개 API: 2초에 5번 */
+    }
+    return uniq(out).filter(x => x.t >= from);
+  });
+}
+function bybitOI(per, from){
+  const iv = { '5m': '5min', '15m': '15min', '1h': '1h' }[per];
+  return cachedOI('bybit|' + per, from, async () => {
+    const out = [], end = Date.now();
+    let cur = '';
+    for (let i = 0; i < 25; i++){
+      const r = await J(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=BTCUSDT&intervalTime=${iv}&startTime=${from}&endTime=${end}&limit=200` + (cur ? '&cursor=' + encodeURIComponent(cur) : ''));
+      if (r.retCode !== 0) throw new Error(r.retMsg || 'Bybit');
+      const L = (r.result && r.result.list) || [];
+      for (const x of L) out.push({ t: +x.timestamp, btc: +x.openInterest });
+      cur = r.result && r.result.nextPageCursor;
+      if (!cur || !L.length) break;
+    }
+    return uniq(out);
+  });
+}
+
+/* ---------- 추정 청산 계산 ----------
+   OI가 늘어난 구간 = 그 구간 평균가(거래대금 가중 전형가)에 롱·숏이 같은 금액만큼 새로 들어옴.
+   그 금액을 레버리지별로 나눠 청산가를 구하고, 그 뒤 가격이 청산가를 지났으면 이미 청산된 것으로 뺌.
+   OI가 줄어든 구간은 그 전에 들어온 포지션 전체를 같은 비율로 줄임(어느 포지션이 닫혔는지 알 수 없어서). */
+function lowerBound(C, t){ let a = 0, b = C.length; while (a < b){ const m = (a + b) >> 1; if (C[m].t < t) a = m + 1; else b = m; } return a; }
+function buildLevels(C, oi, grpFn, out){
+  const n = C.length, sLo = new Float64Array(n + 1), sHi = new Float64Array(n + 1);
+  sLo[n] = Infinity; sHi[n] = -Infinity;
+  for (let i = n - 1; i >= 0; i--){ sLo[i] = Math.min(sLo[i + 1], C[i].l); sHi[i] = Math.max(sHi[i + 1], C[i].h); }
+  let decay = 1;
+  for (let i = oi.length - 1; i >= 1; i--){
+    const a = oi[i - 1], b = oi[i], d = b.btc - a.btc;
+    if (d > 0){
+      const j0 = lowerBound(C, a.t), j1 = Math.max(j0 + 1, lowerBound(C, b.t));
+      if (j0 >= n) continue;
+      let pv = 0, vv = 0;
+      for (let k = j0; k < Math.min(j1, n); k++){ const c = C[k], tp = (c.h + c.l + c.c) / 3; pv += tp * c.q; vv += c.q; }
+      const P = vv > 0 ? pv / vv : C[j0].c, lo = sLo[Math.min(j1, n)], hi = sHi[Math.min(j1, n)], usd = d * P * decay;
+      LEVS.forEach((lv, li) => {
+        const v = usd * lv.w, g = grpFn(li);
+        const pl = P * (1 - 1 / lv.L + MMR), ps = P * (1 + 1 / lv.L - MMR);
+        if (lo > pl) out.push({ p: pl, v, s: 0, g });
+        if (hi < ps) out.push({ p: ps, v, s: 1, g });
+      });
+    } else if (d < 0 && a.btc > 0) decay *= b.btc / a.btc;
+  }
+  return out;
+}
+
+/* ---------- 차트 ---------- */
+function Chart(root, opt){
+  const C = {
+    root, opt, cv: root.querySelector('canvas'), tip: root.querySelector('.tip'), wrap: root.querySelector('.cvw'),
+    levels: [], on: opt.groups.map(() => true), cur: 0, view: null, hover: null, busy: false, status: '',
+  };
+  C.ctx = C.cv.getContext('2d');
+  root.querySelector('.t').textContent = opt.title;
+  root.querySelector('.est').textContent = LL('추정', 'Estimate');
+  root.querySelector('.hint').textContent = LL('휠·두 손가락: 확대 · 끌기: 이동 · 더블클릭: 처음 화면', 'Wheel/pinch: zoom · Drag: pan · Double-click: reset');
+  const sel = root.querySelector('.rng');
+  for (const d of [1, 3, 7]){ const o = document.createElement('option'); o.value = d; o.textContent = LL(d + '일', d + 'd'); sel.appendChild(o); }
+  sel.value = opt.days;
+  try { const s = localStorage.getItem('btcLiqMap' + opt.id); if (s && [1, 3, 7].includes(+s)) sel.value = s; } catch (e){}
+  sel.onchange = () => { try { localStorage.setItem('btcLiqMap' + opt.id, sel.value); } catch (e){} C.load(); };
+
+  /* 범례: 누적 곡선(설명용) + 묶음별 켜기·끄기 */
+  const leg = root.querySelector('.leg');
+  C.drawLegend = () => {
+    leg.innerHTML = '';
+    const mk = (label, col, cls) => { const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls; b.innerHTML = '<i></i>'; b.firstChild.style.background = col; b.append(label); leg.appendChild(b); return b; };
+    mk(LL('누적 숏 청산', 'Cumulative short liq'), css('--up'), 'cum');
+    mk(LL('누적 롱 청산', 'Cumulative long liq'), css('--dn'), 'cum');
+    opt.groups.forEach((g, i) => {
+      const b = mk(g, opt.color(i), C.on[i] ? '' : 'off');
+      b.onclick = () => { C.on[i] = !C.on[i]; C.prep(); C.drawLegend(); C.draw(); };
+    });
+  };
+
+  C.prep = () => {
+    const L = C.levels.filter(x => C.on[x.g]);
+    C.longs = L.filter(x => x.s === 0).sort((a, b) => a.p - b.p);
+    C.shorts = L.filter(x => x.s === 1).sort((a, b) => a.p - b.p);
+    const pre = a => { const s = new Float64Array(a.length + 1); for (let i = 0; i < a.length; i++) s[i + 1] = s[i] + a[i].v; return s; };
+    C.lPre = pre(C.longs); C.sPre = pre(C.shorts);
+    C.vis = L;
+  };
+  const lb = (a, p) => { let x = 0, y = a.length; while (x < y){ const m = (x + y) >> 1; if (a[m].p < p) x = m + 1; else y = m; } return x; };
+  /* 현재가 아래 p까지 롱 청산 누적 / 현재가 위 p까지 숏 청산 누적 */
+  C.cumAt = p => {
+    if (p <= C.cur){ const i = lb(C.longs, p); return C.lPre[C.longs.length] - C.lPre[i]; }
+    const i = lb(C.shorts, p); return C.sPre[i];
+  };
+  C.defView = () => ({ x0: C.cur * 0.88, x1: C.cur * 1.12 });
+
+  C.load = async () => {
+    if (C.busy) return;
+    C.busy = true;
+    root.querySelector('.src').textContent = LL('불러오는 중…', 'Loading…');
+    try {
+      const days = +sel.value, from = Date.now() - days * DAY;
+      const cs = await getCandles();
+      if (!cs.length) throw new Error('no candles');
+      const { levels, status } = await opt.fetch(cs, from, days);
+      C.levels = levels; C.cur = cs[cs.length - 1].c;
+      if (!C.view) C.view = C.defView();
+      C.prep();
+      root.querySelector('.src').textContent = status + ' · ' + LL('갱신 ', 'Updated ') + hhmmss(Date.now());
+      $('upd').textContent = LL('현재가 ', 'Price ') + fmtP(C.cur);
+    } catch (e){
+      root.querySelector('.src').textContent = LL('불러오지 못했어요: ', 'Failed to load: ') + (e.message || e);
+    }
+    C.busy = false;
+    C.draw();
+  };
+
+  /* 크기 */
+  C.size = () => {
+    const r = C.wrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    C.W = r.width; C.H = r.height;
+    C.cv.width = Math.round(r.width * dpr); C.cv.height = Math.round(r.height * dpr);
+    C.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  new ResizeObserver(() => { C.size(); C.draw(); }).observe(C.wrap);
+
+  const PAD = { l: 56, r: 62, t: 34, b: 24 };
+  const niceStep = (span, px, want) => {
+    const raw = span / Math.max(1, px / want), p10 = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p10 >= raw) return m * p10;
+    return 10 * p10;
+  };
+
+  C.draw = () => {
+    const x = C.ctx, W = C.W, Hh = C.H;
+    if (!W) return;
+    x.clearRect(0, 0, W, Hh);
+    const ink = css('--ink'), dim = css('--dim'), grid = css('--grid');
+    x.font = `600 11px ${FONT}`; x.textBaseline = 'middle';
+    if (!C.levels.length || !C.view){
+      x.fillStyle = dim; x.textAlign = 'center';
+      x.fillText(C.busy ? LL('불러오는 중…', 'Loading…') : LL('데이터 없음', 'No data'), W / 2, Hh / 2);
+      return;
+    }
+    const pw = W - PAD.l - PAD.r, ph = Hh - PAD.t - PAD.b, { x0, x1 } = C.view;
+    const X = p => PAD.l + (p - x0) / (x1 - x0) * pw;
+    /* 막대 칸 크기: 4px 이상 되는 가장 작은 단위 */
+    let step = 10;
+    for (const s of [10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 1000]){ step = s; if (s / (x1 - x0) * pw >= 4) break; }
+    const b0 = Math.floor(x0 / step), nb = Math.ceil(x1 / step) - b0 + 1, ng = opt.groups.length;
+    const bins = new Float64Array(nb * ng);
+    for (const l of C.vis){ const bi = Math.floor(l.p / step) - b0; if (bi >= 0 && bi < nb) bins[bi * ng + l.g] += l.v; }
+    let maxB = 0;
+    for (let i = 0; i < nb; i++){ let s = 0; for (let g = 0; g < ng; g++) s += bins[i * ng + g]; if (s > maxB) maxB = s; }
+    maxB = maxB > 0 ? maxB * 1.1 : 1;
+    /* 누적 곡선 값(픽셀 2개마다) */
+    const pts = [];
+    let maxC = 0;
+    for (let px = 0; px <= pw; px += 2){ const p = x0 + px / pw * (x1 - x0), v = C.cumAt(p); pts.push([PAD.l + px, p, v]); if (v > maxC) maxC = v; }
+    maxC = maxC > 0 ? maxC * 1.08 : 1;
+    const YB = v => PAD.t + ph - v / maxB * ph, YC = v => PAD.t + ph - v / maxC * ph;
+
+    /* 가로 눈금(왼쪽: 막대, 오른쪽: 누적) */
+    x.strokeStyle = grid; x.lineWidth = 1; x.setLineDash([3, 3]);
+    const nY = Math.max(2, Math.min(6, Math.floor(ph / 55)));
+    for (let i = 0; i <= nY; i++){
+      const y = Math.round(PAD.t + ph - i / nY * ph) + .5;
+      x.beginPath(); x.moveTo(PAD.l, y); x.lineTo(PAD.l + pw, y); x.stroke();
+      x.fillStyle = dim; x.textAlign = 'right'; x.fillText(fmtUsd(maxB * i / nY), PAD.l - 6, y);
+      x.textAlign = 'left'; x.fillText(fmtUsd(maxC * i / nY), PAD.l + pw + 6, y);
+    }
+    x.setLineDash([]);
+
+    /* 누적 영역 */
+    const area = (side, col) => {
+      const P = pts.filter(q => side ? q[1] >= C.cur : q[1] <= C.cur);
+      if (P.length < 2) return;
+      x.beginPath(); x.moveTo(P[0][0], PAD.t + ph);
+      for (const q of P) x.lineTo(q[0], YC(q[2]));
+      x.lineTo(P[P.length - 1][0], PAD.t + ph); x.closePath();
+      x.globalAlpha = isLight() ? .16 : .13; x.fillStyle = col; x.fill(); x.globalAlpha = 1;
+      x.beginPath(); P.forEach((q, i) => i ? x.lineTo(q[0], YC(q[2])) : x.moveTo(q[0], YC(q[2])));
+      x.strokeStyle = col; x.lineWidth = 1.6; x.stroke();
+    };
+    x.save(); x.beginPath(); x.rect(PAD.l, PAD.t - 2, pw, ph + 2); x.clip();
+    area(0, css('--dn')); area(1, css('--up'));
+
+    /* 막대(레버리지·거래소별로 쌓음) */
+    const bwPx = step / (x1 - x0) * pw, gap = bwPx > 5 ? 1 : 0;
+    for (let i = 0; i < nb; i++){
+      const pL = (b0 + i) * step, xl = X(pL), w = Math.max(1, bwPx - gap);
+      if (xl + w < PAD.l || xl > PAD.l + pw) continue;
+      let acc = 0;
+      for (let g = 0; g < ng; g++){
+        const v = bins[i * ng + g];
+        if (!v) continue;
+        const y1 = YB(acc), y2 = YB(acc + v);
+        x.fillStyle = opt.color(g); x.fillRect(xl, y2, w, y1 - y2);
+        acc += v;
+      }
+    }
+    /* 마우스가 올라간 칸 */
+    if (C.hover != null){
+      const xl = X(C.hover.pL);
+      x.fillStyle = isLight() ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)';
+      x.fillRect(xl, PAD.t, Math.max(1, bwPx), ph);
+    }
+    x.restore();
+
+    /* 현재가 세로선 */
+    const xc = X(C.cur);
+    if (xc >= PAD.l && xc <= PAD.l + pw){
+      x.strokeStyle = css('--dn'); x.lineWidth = 1.3; x.setLineDash([5, 4]);
+      x.beginPath(); x.moveTo(Math.round(xc) + .5, PAD.t + ph); x.lineTo(Math.round(xc) + .5, PAD.t + 6); x.stroke(); x.setLineDash([]);
+      x.fillStyle = css('--dn'); x.beginPath(); x.moveTo(xc, PAD.t); x.lineTo(xc - 4, PAD.t + 7); x.lineTo(xc + 4, PAD.t + 7); x.closePath(); x.fill();
+      x.fillStyle = ink; x.textAlign = 'center'; x.font = `700 11px ${FONT}`;
+      x.fillText(LL('현재가 ', 'Price ') + fmtP(C.cur), Math.min(Math.max(xc, PAD.l + 50), PAD.l + pw - 50), PAD.t - 12);
+    }
+    /* 가격 눈금 */
+    x.font = `600 11px ${FONT}`; x.fillStyle = dim; x.textAlign = 'center';
+    const ts = niceStep(x1 - x0, pw, 80);
+    for (let p = Math.ceil(x0 / ts) * ts; p <= x1; p += ts){ const xx = X(p); x.fillText(fmtP(p), xx, PAD.t + ph + 13); }
+    x.strokeStyle = css('--line'); x.lineWidth = 1;
+    x.beginPath(); x.moveTo(PAD.l, PAD.t + ph + .5); x.lineTo(PAD.l + pw, PAD.t + ph + .5); x.stroke();
+
+    /* 툴팁 */
+    if (C.hover != null){
+      const hb = C.hover, bi = Math.floor(hb.pL / step) - b0;
+      const pc = hb.pL + step / 2, side = pc <= C.cur ? 0 : 1;
+      let h = `<b>${fmtP(hb.pL)} – ${fmtP(hb.pL + step)}</b>`;
+      h += `<div><i style="background:${side ? css('--up') : css('--dn')}"></i><span>${side ? LL('누적 숏 청산', 'Cumulative short liq') : LL('누적 롱 청산', 'Cumulative long liq')}</span>${fmtUsd(C.cumAt(side ? hb.pL + step : hb.pL))}</div>`;
+      let tot = 0;
+      for (let g = 0; g < ng; g++){
+        const v = bi >= 0 && bi < nb ? bins[bi * ng + g] : 0;
+        if (!C.on[g]) continue;
+        tot += v;
+        h += `<div><i style="background:${opt.color(g)}"></i><span>${opt.groups[g]}</span>${fmtUsd(v)}</div>`;
+      }
+      h += `<div><i style="background:transparent"></i><span>${LL('합계', 'Total')}</span>${fmtUsd(tot)}</div>`;
+      C.tip.innerHTML = h; C.tip.hidden = false;
+      const tw = C.tip.offsetWidth, th = C.tip.offsetHeight;
+      let tx = hb.mx + 14; if (tx + tw > W - 4) tx = hb.mx - tw - 14;
+      C.tip.style.left = Math.max(4, tx) + 'px';
+      C.tip.style.top = Math.max(4, Math.min(Hh - th - 4, hb.my - th / 2)) + 'px';
+    } else C.tip.hidden = true;
+    C.lastStep = step;
+  };
+
+  /* 조작: 휠·두 손가락 확대, 끌기 이동, 더블클릭 처음 화면, 마우스 올리기·탭 툴팁 */
+  const px2p = mx => C.view.x0 + (mx - PAD.l) / (C.W - PAD.l - PAD.r) * (C.view.x1 - C.view.x0);
+  const clampView = () => {
+    let { x0, x1 } = C.view, span = x1 - x0;
+    const mn = C.cur * 0.01, mx = C.cur * 0.9;
+    if (span < mn){ const c = (x0 + x1) / 2; x0 = c - mn / 2; x1 = c + mn / 2; }
+    if (span > mx){ const c = (x0 + x1) / 2; x0 = c - mx / 2; x1 = c + mx / 2; }
+    if (x0 < C.cur * 0.3){ x1 += C.cur * 0.3 - x0; x0 = C.cur * 0.3; }
+    if (x1 > C.cur * 1.8){ x0 -= x1 - C.cur * 1.8; x1 = C.cur * 1.8; }
+    C.view = { x0, x1 };
+  };
+  const zoomAt = (mx, k) => { const p = px2p(mx); C.view = { x0: p - (p - C.view.x0) * k, x1: p + (C.view.x1 - p) * k }; clampView(); };
+  const setHover = (mx, my) => {
+    if (!C.view || !C.lastStep || mx < PAD.l || mx > C.W - PAD.r){ C.hover = null; return; }
+    C.hover = { pL: Math.floor(px2p(mx) / C.lastStep) * C.lastStep, mx, my };
+  };
+  const ptrs = new Map();
+  let drag = null, pinch = null;
+  const pos = e => { const r = C.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  C.cv.addEventListener('wheel', e => {
+    if (!C.view) return;
+    e.preventDefault();
+    const [mx] = pos(e);
+    zoomAt(mx, Math.exp((e.deltaY || e.deltaX) * 0.0015));
+    C.draw();
+  }, { passive: false });
+  C.cv.addEventListener('pointerdown', e => {
+    if (!C.view) return;
+    C.cv.setPointerCapture(e.pointerId);
+    const [mx, my] = pos(e);
+    ptrs.set(e.pointerId, [mx, my]);
+    if (ptrs.size === 1){ drag = { mx, my, v: { ...C.view }, moved: false, type: e.pointerType }; pinch = null; }
+    else if (ptrs.size === 2){
+      const [a, b] = [...ptrs.values()];
+      pinch = { d: Math.abs(a[0] - b[0]) || 1, v: { ...C.view }, c: (a[0] + b[0]) / 2 };
+      drag = null; C.hover = null;
+    }
+  });
+  C.cv.addEventListener('pointermove', e => {
+    const [mx, my] = pos(e);
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [mx, my]);
+    if (pinch && ptrs.size >= 2){
+      const [a, b] = [...ptrs.values()], d = Math.abs(a[0] - b[0]) || 1;
+      C.view = { ...pinch.v };
+      zoomAt(pinch.c, pinch.d / d);
+      C.draw(); return;
+    }
+    if (drag){
+      const dx = mx - drag.mx;
+      if (Math.abs(dx) > 3 || Math.abs(my - drag.my) > 3) drag.moved = true;
+      if (drag.moved){
+        const k = (drag.v.x1 - drag.v.x0) / (C.W - PAD.l - PAD.r);
+        C.view = { x0: drag.v.x0 - dx * k, x1: drag.v.x1 - dx * k }; clampView();
+        C.hover = null; C.draw(); return;
+      }
+    }
+    if (e.pointerType === 'mouse' && !drag){ setHover(mx, my); C.draw(); }
+  });
+  const end = e => {
+    const [mx, my] = pos(e);
+    if (drag && !drag.moved){ setHover(mx, my); C.draw(); }   /* 탭 = 툴팁 */
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (!ptrs.size) drag = null;
+  };
+  C.cv.addEventListener('pointerup', end);
+  C.cv.addEventListener('pointercancel', end);
+  C.cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag){ C.hover = null; C.draw(); } });
+  C.cv.addEventListener('dblclick', () => { if (C.cur){ C.view = C.defView(); C.draw(); } });
+  C.drawLegend();
+  return C;
+}
+
+/* ---------- 두 차트 ---------- */
+const ch1 = Chart($('c1'), {
+  id: 'Bn', days: 7,
+  title: LL('바이낸스 BTC/USDT 무기한 청산 지도', 'Binance BTC/USDT Perp Liquidation Map'),
+  groups: LEVS.map(l => l.k), color: colLev,
+  async fetch(cs, from){
+    const oi = await bnOI('5m', from);
+    if (oi.length < 2) throw new Error('OI');
+    return { levels: buildLevels(cs, oi, li => li, []), status: LL('바이낸스 5분 OI', 'Binance 5m OI') };
+  },
+});
+const ch2 = Chart($('c2'), {
+  id: 'Ex', days: 1,
+  title: LL('거래소별 비트코인 청산 지도', 'Bitcoin Exchange Liquidation Map'),
+  groups: EXS.map(e => e.k), color: colEx,
+  async fetch(cs, from, days){
+    const per = days <= 1 ? '5m' : days <= 3 ? '15m' : '1h';
+    const fns = [bnOI, okxOI, bybitOI], levels = [], st = [];
+    const res = await Promise.allSettled(fns.map(f => f(per, from)));
+    res.forEach((r, gi) => {
+      const ok = r.status === 'fulfilled' && r.value.length >= 2;
+      if (ok) buildLevels(cs, r.value, () => gi, levels);
+      st.push(EXS[gi].k + (ok ? ' ✓' : ' ✗'));
+    });
+    if (!levels.length) throw new Error(st.join(' '));
+    return { levels, status: st.join(' ') + ' · ' + per + ' OI' };
+  },
+});
+
+$('ttl').textContent = LL('BTC 청산 지도', 'BTC Liquidation Map');
+$('back').textContent = LL('차트로', 'Chart');
+$('refAll').textContent = LL('새로고침', 'Refresh');
+$('note').innerHTML = LL(
+  '<b>추정치입니다.</b> 거래소는 실제 청산 가격을 공개하지 않아서, 미결제약정(OI)이 늘어난 구간마다 그 구간 평균가에 롱·숏이 같은 금액만큼 새로 들어왔다고 보고 계산합니다. 레버리지 비중은 5배 15% · 10배 30% · 25배 25% · 50배 18% · 100배 12%로 가정하고, 청산가 = 진입가 × (1 ∓ 1/레버리지 ± 0.4%)입니다. 그 뒤 가격이 청산가를 지났으면 이미 청산된 것으로 빼고, OI가 줄어든 구간은 그 전 포지션을 같은 비율로 줄입니다. 막대 = 그 가격 칸의 청산 규모, 빨간 곡선 = 현재가부터 아래로 롱 청산 누적, 초록 곡선 = 위로 숏 청산 누적. 가격은 바이낸스 5분봉, OI는 각 거래소 공개 API(바이낸스는 최근 30일까지)이며 1분마다 갱신합니다. 코인글래스 값과 숫자는 다르지만 청산이 몰린 가격대를 보는 용도입니다. 투자 조언이 아닙니다.',
+  '<b>These are estimates.</b> Exchanges do not publish liquidation prices, so for every interval where open interest (OI) rose, equal long and short notional is assumed to have opened at that interval\'s average price. Leverage mix is assumed as 5x 15% · 10x 30% · 25x 25% · 50x 18% · 100x 12%, with liquidation price = entry × (1 ∓ 1/leverage ± 0.4%). Levels the price has already crossed are removed, and OI drops shrink earlier positions proportionally. Bars = liquidation size in each price bucket; red curve = cumulative long liquidations below the current price; green curve = cumulative short liquidations above. Prices from Binance 5m candles, OI from each exchange\'s public API (Binance: last 30 days), refreshed every minute. Numbers differ from CoinGlass; use it to spot where liquidations cluster. Not investment advice.'
+);
+
+let loading = false;
+async function loadAll(){
+  if (loading) return;
+  loading = true;
+  await ch1.load();
+  await ch2.load();
+  loading = false;
+}
+$('refAll').onclick = () => { candles = null; for (const k in oiCache) delete oiCache[k]; loadAll(); };
+loadAll();
+setInterval(() => { if (!document.hidden) loadAll(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - candleT > 60e3) loadAll(); });
+if (document.fonts) document.fonts.ready.then(() => { ch1.draw(); ch2.draw(); });
+</script>
+</body>
+</html>
