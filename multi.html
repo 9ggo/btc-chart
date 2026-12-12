@@ -128,7 +128,7 @@ body.dragging.v,body.dragging.v *{cursor:col-resize!important}body.dragging.h,bo
   /* 키보드가 맨 위 바(이 문서)에 있을 때 Z·X(봉 작게·크게)는 마지막으로 누른 칸(없으면 첫 칸)에 넘김 */
   var lastCell = null;
   document.addEventListener('keydown', function(e){
-    if ((e.code !== 'KeyZ' && e.code !== 'KeyX') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.nodeName)) return;
+    if ((e.code !== 'KeyZ' && e.code !== 'KeyX') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(SELECT|TEXTAREA)$/.test(e.target.nodeName) || (e.target.nodeName === 'INPUT' && !/^(checkbox|radio|range|button|color|submit|reset)$/i.test(e.target.type || ''))) return;
     var fr = lastCell || g.querySelector('iframe'); if (!fr) return;
     try { fr.contentWindow.focus(); fr.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { code:e.code, key:e.key, repeat:e.repeat, bubbles:true })); e.preventDefault(); } catch (er){}
   });
