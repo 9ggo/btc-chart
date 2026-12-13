@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED",
- "updated": "2026-12-13T02:24Z",
+ "updated": "2026-12-13T08:41Z",
  "events": [
   {
    "t": 1781719200000,
@@ -100,6 +100,34 @@
    "fc": "2.9%",
    "prev": "2.6%",
    "act": "2.9%"
+  },
+  {
+   "t": 1797341400000,
+   "title": "Core PPI m/m",
+   "src": "ff",
+   "fc": "0.2%",
+   "prev": "0.3%"
+  },
+  {
+   "t": 1797341400000,
+   "title": "PPI m/m",
+   "src": "ff",
+   "fc": "-0.2%",
+   "prev": "0.3%"
+  },
+  {
+   "t": 1797427800000,
+   "title": "Core Retail Sales m/m",
+   "src": "ff",
+   "fc": "-0.1%",
+   "prev": "0.6%"
+  },
+  {
+   "t": 1797427800000,
+   "title": "Retail Sales m/m",
+   "src": "ff",
+   "fc": "0.0%",
+   "prev": "0.2%"
   },
   {
    "t": 1799415000000,
