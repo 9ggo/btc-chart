@@ -2581,22 +2581,28 @@ function render(){
     // 일목 구름 (선행스팬 1·2를 기준선 기간만큼 앞으로). 전환선·기준선·후행스팬은 그리지 않음
     if (IND.on.ichi && vis.length){
       const [pT, pK, pS] = indP('ichi'), g0 = gV0, xg = g => xOf(g - g0);   // 전체 캔들 번호 → 화면 x
-      const mid = (g, len) => { if (g - len + 1 < 0 || g >= candles.length) return null; let hh = -Infinity, ll = Infinity; for (let k = g - len + 1; k <= g; k++){ const c = candles[k]; if (c.h > hh) hh = c.h; if (c.l < ll) ll = c.l; } return (hh + ll) / 2; };
+      /* 렉 줄이기(사용자: 1분봉 13일 = 봉 18,700개에서 렌더 55ms+, 그 절반이 일목): 구간 고가·저가는 미끄러지는 창(덱)으로 한 번에, 1px 안에 겹치는 봉은 한 점만, 구름은 색별로 모아 두 번만 칠함 */
       const D = pK, gA = Math.max(0, g0 - D - 1), gB = Math.min(candles.length - 1, g0 + vis.length);
-      const sa = [], sb = [];
+      const rollMid = len => { const s0 = Math.max(0, gA - len + 1), out = new Float64Array(gB - gA + 1).fill(NaN), qh = [], ql = []; let hh = 0, hl = 0;
+        for (let g = s0; g <= gB; g++){ const c = candles[g];
+          while (qh.length > hh && candles[qh[qh.length - 1]].h <= c.h) qh.pop(); qh.push(g); while (ql.length > hl && candles[ql[ql.length - 1]].l >= c.l) ql.pop(); ql.push(g);
+          while (qh[hh] <= g - len) hh++; while (ql[hl] <= g - len) hl++;
+          if (g >= gA && g - len + 1 >= 0) out[g - gA] = (candles[qh[hh]].h + candles[ql[hl]].l) / 2; }
+        return out; };
+      const mT = rollMid(pT), mK = rollMid(pK), mS = rollMid(pS);
+      const sa = [], sb = [], pairs = []; let lastX = -Infinity;
       for (let g = gA; g <= gB; g++){
-        const t9 = mid(g, pT), k26 = mid(g, pK), s52 = mid(g, pS);
-        if (t9 != null && k26 != null) sa.push([xg(g + D), (t9 + k26) / 2]);
-        if (s52 != null) sb.push([xg(g + D), s52]);
+        const x = xg(g + D), i = g - gA, t9 = mT[i], k26 = mK[i], s52 = mS[i], a = (t9 + k26) / 2, ok = !isNaN(a), okS = !isNaN(s52);
+        if (x - lastX < 1 && g < gB) continue;   /* 1px 안 봉은 건너뜀(끝 봉은 늘 넣음) */
+        lastX = x; if (ok) sa.push([x, a]); if (okS) sb.push([x, s52]);
+        if (ok && okS && x > -slot - 2 && x < cw + slot + 2) pairs.push([x, a, s52]);
       }
-      // 구름: 스팬 1이 위면 초록(양운), 아래면 빨강(음운)
-      const bm = new Map(sb.map(p => [Math.round(p[0] * 10), p[1]]));
-      const pairs = sa.map(p => [p[0], p[1], bm.get(Math.round(p[0] * 10))]).filter(p => p[2] != null && p[0] > -slot && p[0] < cw + slot);
-      for (let k = 1; k < pairs.length; k++){
-        const [x1, a1, b1] = pairs[k - 1], [x2, a2, b2] = pairs[k];
-        ctx.fillStyle = (a1 + a2 >= b1 + b2) ? 'rgba(67,160,71,.16)' : 'rgba(229,57,53,.14)';
-        ctx.beginPath(); ctx.moveTo(x1, y(a1)); ctx.lineTo(x2, y(a2)); ctx.lineTo(x2, y(b2)); ctx.lineTo(x1, y(b1)); ctx.closePath(); ctx.fill();
-      }
+      // 구름: 스팬 1이 위면 초록(양운), 아래면 빨강(음운) — 색별 Path2D에 모아 한 번씩
+      { const PG = new Path2D(), PR = new Path2D();
+        for (let k = 1; k < pairs.length; k++){
+          const [x1, a1, b1] = pairs[k - 1], [x2, a2, b2] = pairs[k], P2 = (a1 + a2 >= b1 + b2) ? PG : PR;
+          P2.moveTo(x1, y(a1)); P2.lineTo(x2, y(a2)); P2.lineTo(x2, y(b2)); P2.lineTo(x1, y(b1)); P2.closePath(); }
+        ctx.fillStyle = 'rgba(67,160,71,.16)'; ctx.fill(PG); ctx.fillStyle = 'rgba(229,57,53,.14)'; ctx.fill(PR); }
       const ln = (pts, col, w = 1) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let st = false; for (const [x, v] of pts){ if (x < -slot || x > cw + slot){ st = false; continue; } const yy = y(v); if (st) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); st = true; } } ctx.stroke(); ctx.lineWidth = 1; };
       ln(sa, 'rgba(67,160,71,.55)'); ln(sb, 'rgba(229,57,53,.55)');
     }
