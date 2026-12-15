@@ -214,5 +214,23 @@ def main():
     print(len(events), 'events,', len(fresh), 'from feed')
 
 
+def next_wait():
+    """--next: 발표를 기다리는 실행(econ.yml 'watch')이 다음에 몇 초 쉴지. 끝났으면 'done'
+    GitHub 예약 실행은 '10분마다'라고 써도 실제로는 한 시간 가까이 밀려서(12/10 CPI: 13:30 발표 → 14:38 실행),
+    발표 전에 한 번 띄운 실행이 발표 시각까지 기다렸다가 받아질 때까지 짧게 다시 받음.
+    BLS 키 없는 API는 하루 25번 한도라 발표 직후 20분은 2분, 그 뒤 90분까지는 10분 간격"""
+    with open(OUT, encoding='utf-8') as f: events = json.load(f).get('events', [])
+    now = ms(datetime.now(timezone.utc))
+    titles = {m[0] for m in BLS_MAP} | {m[0] for m in FRED_MAP if m[3] != 'fed'}   # 기준금리는 FRED에 다음 날 올라와 제외
+    todo = [e['t'] for e in events if e['title'] in titles and not e.get('act')]
+    late = [t for t in todo if now - 90 * 6e4 < t <= now]
+    if late: return 120 if now - max(late) < 20 * 6e4 else 600
+    soon = [t for t in todo if now < t <= now + 5 * 36e5]
+    if soon: return max(5, min(1800, int((min(soon) - now) / 1000) + 20))   # 발표 20초 뒤에 첫 시도
+    return 'done'
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--next' in sys.argv: print(next_wait())
+    else: main()

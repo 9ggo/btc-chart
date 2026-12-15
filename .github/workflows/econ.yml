@@ -2,19 +2,34 @@ name: Econ calendar
 on:
   schedule:
     - cron: '41 */6 * * *'   # 6시간마다 (이번 주 일정·예상치 갱신)
-    - cron: '*/10 12-15 * * 1-5'   # 평일 미국 8:30·10:00 발표 뒤(UTC 12:30~15:00) 실제 값을 빨리 받으려고 10분마다
+    - cron: '3 11 * * 1-5'   # 평일 발표 감시: 미국 8:30·10:00 발표(UTC 12:30~15:00) 전에 띄워서 발표 시각까지 기다렸다가 받음 (예약이 1시간 밀려도 안 놓치게 일찍)
+    - cron: '23 12 * * 1-5'  # 위 실행이 아예 안 뜬 날 대비 한 번 더 (같은 그룹이라 앞 실행이 돌고 있으면 기다림)
     - cron: '*/15 18-21 * * 3,4'   # FOMC 결정(수 14:00 ET) 뒤 기준금리 실제 값 (FRED 반영이 다음 날일 수 있어 목요일도)
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: econ
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/econ.py
-      - run: |
+      - name: update (발표 대기 중이면 받아질 때까지 반복)
+        run: |
           git config user.name "econ-bot"
           git config user.email "econ-bot@users.noreply.github.com"
-          git add econ.json
-          git diff --cached --quiet || (git commit -m "경제 일정 갱신" && git pull --rebase && git push)
+          end=$((SECONDS + 5*3600))
+          while :; do
+            git pull -q --rebase origin main || true
+            python3 scripts/econ.py
+            git add econ.json
+            git diff --cached --quiet || (git commit -q -m "경제 일정 갱신" && (git push -q || (git pull -q --rebase origin main && git push -q)))
+            w=$(python3 scripts/econ.py --next)
+            echo "next: $w"
+            [ "$w" = done ] && break
+            [ $SECONDS -gt $end ] && break
+            sleep "$w"
+          done
