@@ -95,6 +95,7 @@
 **심볼 (BTC ↔ 나스닥100)**
 - 상단바 왼쪽 심볼 선택칸(`#symSel`, 사용자 요청): BINANCE:BTCUSDT.P / US NAS 100. 바꾸면 새로고침, 분할 화면은 칸마다 따로(`btcSym`, 칸 이름 붙음). 나스닥100 = 하이퍼리퀴드 HIP-3 `xyz:XYZ100`(지수 수준 가격, 24시간) — 캔들 `POST api.hyperliquid.xyz/info` candleSnapshot(최근 5000개까지만), 실시간 `wss://api.hyperliquid.xyz/ws` candle 구독(30초마다 ping). 코드는 `NQ`·`hlK()`로 갈림(fetchKlines·ensureHistory·klRange·loadHtf·startKlineWS)
 - 나스닥 모드(`window.NQ`, `html.nq`)는 'btc…' 키 앞에 `nq:`를 붙여 작도·지표·알림·화면을 BTC와 따로 저장(맨 위 script의 `NQG`는 공통: 언어·테마·프로필·수집 데이터 등). 계정 동기화 `SYNC_RE`도 `nq:` 포함
+- 나스닥 하이퍼리퀴드 요청 한도(사용자: 봉 전환이 가끔 안 됨 — IP당 분당 무게 1200, 1500봉 한 번 ≈ 45인데 다른 봉 감시가 매분 12개 봉 1500개씩 받아 429): `hlK`는 429면 1.5·3·6초 쉬고 다시, 그 뒤 20초(`hlHold`)는 감시 쉼. 감시 `mtfK`는 봉별로 기억(`mtfK.c`, 30분마다만 1500개 다시)하고 새 봉만 이어 받음, 봉 전환 중엔 감시 중단. 봉 전환은 감시가 70초 안에 받은 봉이 있으면 요청 없이 바로
 - 나스닥 모드에서 없앤 것(BTC 데이터라서): 청산 매물대, Liquidity, 아래 CVD·OI·롱숏·크기별 CVD·CB 프리미엄·Delta·Taker B/S·OI Delta·Funding·Premium, 펀딩비·ETF·포지션 계산기 칩, 6시간봉(하이퍼리퀴드에 없음 → 4시간봉). 거래량은 하이퍼리퀴드 v×종가(테이커 매수 정보 없음)
 
 **차트**
