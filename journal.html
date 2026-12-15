@@ -623,7 +623,7 @@ function markFlips(d){
       r.flip = null;
       let p = null;                                            /* 이 거래가 열리기 전에 닫힌 가장 최근 거래 */
       for (let j = i - 1; j >= 0; j--) if (a[j].t1 <= r.t0 + 5000 && (!p || a[j].t1 > p.t1)) p = a[j];
-      if (p && p.dir !== r.dir && r.t0 - p.t1 <= FLIP_MIN * 6e4) r.flip = Math.max(0, r.t0 - p.t1);
+      if (p && p.dir !== r.dir && r.t0 - p.t1 <= FLIP_MIN * 6e4 && !(r.real > 0)) r.flip = Math.max(0, r.t0 - p.t1);   /* 뒤집기로 수익(수수료 뺀 실현 손익 > 0)을 낸 거래는 경고·태그·자동 점검에서 뺌(사용자 요청). 아직 열린 포지션은 결과를 모르니 그대로 경고 */
     });
   }
 }
