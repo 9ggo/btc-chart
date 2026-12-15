@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED",
- "updated": "2026-12-14T19:57Z",
+ "updated": "2026-12-15T02:20Z",
  "events": [
   {
    "t": 1781719200000,
@@ -112,7 +112,7 @@
    "t": 1797341400000,
    "title": "PPI m/m",
    "src": "ff",
-   "fc": "-0.2%",
+   "fc": "-0.1%",
    "prev": "0.3%"
   },
   {
