@@ -1,6 +1,6 @@
 {
  "source": "Forex Factory (this week) + Federal Reserve / BLS schedules, actuals from BLS API and FRED",
- "updated": "2026-12-16T13:40Z",
+ "updated": "2026-12-16T13:42Z",
  "events": [
   {
    "t": 1781719200000,
@@ -122,14 +122,16 @@
    "title": "Core Retail Sales m/m",
    "src": "ff",
    "fc": "-0.1%",
-   "prev": "0.6%"
+   "prev": "0.6%",
+   "act": "0.0%"
   },
   {
    "t": 1797427800000,
    "title": "Retail Sales m/m",
    "src": "ff",
    "fc": "0.0%",
-   "prev": "0.2%"
+   "prev": "0.2%",
+   "act": "0.0%"
   },
   {
    "t": 1799415000000,
