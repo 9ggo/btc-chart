@@ -8,6 +8,7 @@
 //   GET /journal?seed=N   → seed(포지션 계산기 시드)가 있으면 journal-capital.json에 기억
 //                         → { closed:[...], open:[...], equity:[[ms, 총자산 USD], ...], updated, connected, feedback }
 //   GET /journal/health   → { ok, closed, open, connected, lastSync }
+//   GET /balance          → { usdt, avail, totalEq, t }  트레이딩 계좌 USDT 자산(포지션 계산기 시드 자동 반영용, 1분 기억)
 //   GET /whale?since=<ms>, /whale/health → 고래 체결 (같은 폴더에 whale-collector.js가 있을 때, 비밀번호 필요 없음)
 //   GET /okx/oi?period=5m|15m|1H&end=<ms>&limit=<=100 → OKX BTC-USDT-SWAP 미결제약정 기록 중계 (청산 지도용. OKX가 브라우저 요청을 막아서, 비밀번호 필요 없음)
 'use strict';
@@ -294,6 +295,18 @@ async function okxOI(u, res){
     res.end(body);
   } catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: String(e.message || e) })); }
 }
+// 포지션 계산기 시드: 트레이딩 계좌 USDT 자산(eq = 잔고 + 미실현 손익, 격리 증거금 포함). 같은 값은 60초 기억
+let balC = null;
+async function balance(res){
+  try {
+    if (!balC || Date.now() - balC.t > 60e3) {
+      const [b] = await okx('/api/v5/account/balance?ccy=USDT');
+      const d = (b.details || []).find(x => x.ccy === 'USDT') || {};
+      balC = { usdt: +d.eq || 0, avail: +(d.availEq || d.availBal) || 0, totalEq: +b.totalEq || 0, t: Date.now() };
+    }
+    res.end(JSON.stringify(balC));
+  } catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: String(e.message || e) })); }
+}
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const origin = req.headers.origin || '';
@@ -312,7 +325,7 @@ http.createServer((req, res) => {
   if (u.pathname === '/journal/health') {
     return res.end(JSON.stringify({ ok: true, closed: Object.keys(db.closed).length, open: open.size, connected: conn, lastSync: db.lastSync }));
   }
-  if (u.pathname !== '/journal') { res.statusCode = 404; return res.end('{"error":"not found"}'); }
+  if (u.pathname !== '/journal' && u.pathname !== '/balance') { res.statusCode = 404; return res.end('{"error":"not found"}'); }
   const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress;   // 맨 끝 = Caddy가 붙인 실제 IP
   const f = fails.get(ip);
   if (f && f[0] >= 10 && Date.now() - f[1] < 15 * 60e3) { res.statusCode = 429; return res.end('{"error":"too many attempts"}'); }
@@ -322,6 +335,7 @@ http.createServer((req, res) => {
     res.statusCode = 401; return res.end('{"error":"unauthorized"}');
   }
   fails.delete(ip);
+  if (u.pathname === '/balance') return balance(res);
   const sd = Math.round(+u.searchParams.get('seed'));
   if (sd >= 100 && sd <= 1e8 && sd !== CAP.capital) { CAP = { capital: sd, updated: Date.now() }; fs.writeFile(CAP_FILE, JSON.stringify(CAP), () => {}); }
   const mk = makerShares();
