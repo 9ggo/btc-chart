@@ -65,6 +65,9 @@ th:first-child,td:first-child,th.l,td.l{text-align:left}
 .tw{overflow-x:auto}
 #trades th[data-s]{cursor:pointer;user-select:none;white-space:nowrap}
 #trades th[data-s]:hover{color:var(--ink)}
+#trades th{box-sizing:border-box}
+#trades th .sa{font-style:normal;margin-left:3px}
+#trades th .sa.off{visibility:hidden}
 #trades tr:not(:first-child):hover td{background:color-mix(in srgb,var(--bg) 50%,transparent)}
 /* 진입·청산 메이커/테이커 배지: M 초록, T 빨강, 섞이면 초록 비율만큼 채움 */
 .mt{display:inline-block;min-width:20px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;vertical-align:1px}
@@ -524,10 +527,15 @@ function drawTrades(rows){
     return sg * (typeof a === 'string' ? a.localeCompare(b) : a - b); }), shown = list.slice(0, SHOWN);
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
-  $('trades').innerHTML = `<table><tr>${COLS.map(([lb, tip, l], i) => TH(lb + (i === sc ? (TRSORT.a ? ' ▴' : ' ▾') : ''), tip, l).replace('<th', `<th data-s="${i}"`)).join('')}</tr>` +
-    shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${r.flip != null ? ` <span class="tag warn" title="${LL(`직전 거래를 닫고 ${Math.round(r.flip / 6e4)}분 만에 반대로 진입`, `Opposite entry ${Math.round(r.flip / 6e4)} min after the last close`)}">${LL('뒤집기', 'Flip')}</span>` : ''}${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
+  /* 정렬 화살표는 모든 열에 자리를 잡아 두고(안 보이게) 열 폭은 전체 거래 기준으로 고정 → 누를 때마다 보이는 줄이 바뀌어 열 폭·제목이 출렁이던 문제(사용자: 클릭할 때마다 정렬이 틀어짐) */
+  const tbl = R => `<table><tr>${COLS.map(([lb, tip, l], i) => TH(lb + `<i class="sa${i === sc ? '' : ' off'}">${i === sc && TRSORT.a ? '▴' : '▾'}</i>`, tip, l).replace('<th', `<th data-s="${i}"`)).join('')}</tr>` +
+    R.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${r.flip != null ? ` <span class="tag warn" title="${LL(`직전 거래를 닫고 ${Math.round(r.flip / 6e4)}분 만에 반대로 진입`, `Opposite entry ${Math.round(r.flip / 6e4)} min after the last close`)}">${LL('뒤집기', 'Flip')}</span>` : ''}${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>';
+  const wk = rows.length + '|' + (rows.length && rows[rows.length - 1].t1) + '|' + Object.keys(RUN).length + '|' + LANG + '|' + innerWidth;
+  if (drawTrades.wk !== wk){ $('trades').innerHTML = tbl(list); drawTrades.cw = [...$('trades').querySelectorAll('th')].map(th => Math.ceil(th.getBoundingClientRect().width)); drawTrades.wk = wk; }   /* 전체 줄로 한 번 그려 열 폭을 잼(화면엔 안 그려짐) */
+  $('trades').innerHTML = tbl(shown) +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
+  $('trades').querySelectorAll('th').forEach((th, i) => { if (drawTrades.cw[i]) th.style.minWidth = drawTrades.cw[i] + 'px'; });
   for (const th of $('trades').querySelectorAll('th[data-s]')) th.onclick = () => { const c = +th.dataset.s; TRSORT = { c, a:c === sc ? !TRSORT.a : false }; store.set('btcJournalSort', TRSORT); drawTrades(rows); };
 }
 
