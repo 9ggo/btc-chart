@@ -63,6 +63,8 @@ th,td{padding:6px 8px;text-align:right;border-top:1px solid var(--line);white-sp
 th{font-size:11.5px;color:var(--dim);font-weight:700;border-top:0;position:sticky;top:0;background:var(--panel)}
 th:first-child,td:first-child,th.l,td.l{text-align:left}
 .tw{overflow-x:auto}
+#trades th[data-s]{cursor:pointer;user-select:none;white-space:nowrap}
+#trades th[data-s]:hover{color:var(--ink)}
 #trades tr:not(:first-child):hover td{background:color-mix(in srgb,var(--bg) 50%,transparent)}
 /* 진입·청산 메이커/테이커 배지: M 초록, T 빨강, 섞이면 초록 비율만큼 채움 */
 .mt{display:inline-block;min-width:20px;padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;vertical-align:1px}
@@ -192,6 +194,7 @@ if (SAME) CFG.url = location.origin;
 let RANGE = store.get('btcJournalRange', '30');
 let INST = store.get('btcJournalInst', 'all');
 let TROPEN = store.get('btcJournalTrades', false);
+let TRSORT = store.get('btcJournalSort', { c:0, a:false });   /* 거래 기록 정렬: 열 번호·오름차순 여부 (사용자 요청, 기본 청산 시각 최신순) */
 /* 수량이 비었거나 0인 기록(수집기가 계약 크기를 못 받았던 것)은 가격 손익 ÷ 가격 차이로 되살림. USDT·USDC 선형 계약만 */
 function fixBase(d) {
   for (const r of (d && d.closed) || []) {
@@ -510,13 +513,22 @@ function drawTrades(rows){
   $('trades').hidden = !TROPEN;
   if (!TROPEN) return;
   if (!rows.length) { $('trades').innerHTML = `<div class="empty">${DATA ? LL('이 기간에는 거래가 없어요', 'No trades in this period') : '—'}</div>`; return; }
-  const list = rows.slice().reverse(), shown = list.slice(0, SHOWN);
+  /* 열 제목을 누르면 그 항목으로 정렬(사용자 요청): 처음 누르면 내림차순, 한 번 더 누르면 오름차순. 값이 없는 줄(—)은 늘 맨 아래 */
+  const COLS = [[LL('청산 시각', 'Closed'), 'closed', 0, r => r.t1], [LL('종목', 'Instrument'), '', 1, r => r.inst], [LL('방향', 'Side'), '', 1, r => (r.dir === 'long' ? 1 : -1) * (r.lev || 1)],
+    [LL('수량', 'Size'), 'size', 0, r => r.base || 0], [LL('진입', 'Entry'), 'entry', 0, r => r.open], [LL('청산', 'Exit'), 'exit', 0, r => r.close], [LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl', 0, r => r.pnl],
+    [LL('수수료', 'Fee'), 'fee', 0, r => r.fee], [LL('진입·청산', 'In·Out'), 'mt', 0, r => r.mk ? r.mk[0] + r.mk[1] : null], [LL('펀딩', 'Funding'), 'fund', 0, r => r.funding],
+    [LL('실현손익', 'Realized') + ' (USDT)', 'real', 0, r => r.real], [LL('수익률', 'ROE'), 'roe', 0, r => r.ratio], [LL('보유', 'Held'), 'held', 0, r => r.t1 - r.t0],
+    [LL('익절 뒤 1h', '1h after'), 'xrun', 0, r => RUN[r.id] && r.real > 0 ? RUN[r.id][0] : null]];
+  const sc = COLS[TRSORT.c] ? TRSORT.c : 0, kf = COLS[sc][3], sg = TRSORT.a ? 1 : -1;
+  const list = rows.slice().sort((x, y) => { const a = kf(x), b = kf(y); if (a == null || b == null || a === b) return a == null && b != null ? 1 : b == null && a != null ? -1 : y.t1 - x.t1;
+    return sg * (typeof a === 'string' ? a.localeCompare(b) : a - b); }), shown = list.slice(0, SHOWN);
   const TYPE = { 1: LL('일부 청산', 'Partial'), 3: LL('강제청산', 'Liquidated'), 4: LL('일부 강제청산', 'Partial liq.'), 5: 'ADL' };
   $('trades').dataset.n = '';
-  $('trades').innerHTML = `<table><tr>${TH(LL('청산 시각', 'Closed'), 'closed')}${TH(LL('종목', 'Instrument'), '', 1)}${TH(LL('방향', 'Side'), '', 1)}${TH(LL('수량', 'Size'), 'size')}${TH(LL('진입', 'Entry'), 'entry')}${TH(LL('청산', 'Exit'), 'exit')}${TH(LL('가격 손익', 'Price PnL') + ' (USDT)', 'ppnl')}${TH(LL('수수료', 'Fee'), 'fee')}${TH(LL('진입·청산', 'In·Out'), 'mt')}${TH(LL('펀딩', 'Funding'), 'fund')}${TH(LL('실현손익', 'Realized') + ' (USDT)', 'real')}${TH(LL('수익률', 'ROE'), 'roe')}${TH(LL('보유', 'Held'), 'held')}${TH(LL('익절 뒤 1h', '1h after'), 'xrun')}</tr>` +
+  $('trades').innerHTML = `<table><tr>${COLS.map(([lb, tip, l], i) => TH(lb + (i === sc ? (TRSORT.a ? ' ▴' : ' ▾') : ''), tip, l).replace('<th', `<th data-s="${i}"`)).join('')}</tr>` +
     shown.map(r => `<tr><td>${dstr(r.t1)}</td><td class="l">${r.inst.replace('-SWAP', '')}</td><td class="l"><span class="tag ${r.dir}">${r.dir === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')} ${r.lev}x</span>${r.flip != null ? ` <span class="tag warn" title="${LL(`직전 거래를 닫고 ${Math.round(r.flip / 6e4)}분 만에 반대로 진입`, `Opposite entry ${Math.round(r.flip / 6e4)} min after the last close`)}">${LL('뒤집기', 'Flip')}</span>` : ''}${TYPE[r.type] ? ` <span class="tag ${r.type === 1 ? 'part' : 'warn'}" data-tip="type${r.type}">${TYPE[r.type]}</span>` : ''}</td><td${r.estBase ? ` title="${LL('가격 손익으로 계산한 값', 'Estimated from price PnL')}"` : ''}>${r.estBase ? '≈' : ''}${fmt(r.base || 0, 4)}${U(r.inst.split('-')[0])}</td><td>${px(r.open)}</td><td>${px(r.close)}</td><td class="${cls(r.pnl)}">${sgn(r.pnl)}</td><td>${sgn(r.fee)}</td><td>${mtCell(r)}</td><td>${sgn(r.funding)}</td><td class="${cls(r.real)}"><b>${sgn(r.real)}</b></td><td class="${cls(r.ratio)}">${sgn(r.ratio * 100, 1)}%</td><td>${dur(r.t1 - r.t0)}</td><td>${runCell(r)}</td></tr>`).join('') + '</table>' +
     (list.length > SHOWN ? `<button class="more" id="moreBtn">${LL('더 보기', 'Show more')} (${list.length - SHOWN})</button>` : '');
   if ($('moreBtn')) $('moreBtn').onclick = () => { SHOWN += 100; drawTrades(rows); };
+  for (const th of $('trades').querySelectorAll('th[data-s]')) th.onclick = () => { const c = +th.dataset.s; TRSORT = { c, a:c === sc ? !TRSORT.a : false }; store.set('btcJournalSort', TRSORT); drawTrades(rows); };
 }
 
 // ---------- 피드백 (수집기 폴더 journal-feedback.json + 자동 점검) ----------
