@@ -1,12 +1,8 @@
 {
  "source": "Farside Investors",
  "unit": "USD million",
- "updated": "2026-12-18T01:59Z",
+ "updated": "2026-12-18T13:59Z",
  "rows": [
-  {
-   "date": "2026-09-24",
-   "total": 190.7
-  },
   {
    "date": "2026-09-25",
    "total": 134.5
@@ -241,7 +237,11 @@
   },
   {
    "date": "2026-12-17",
-   "total": -53.0
+   "total": -89.4
+  },
+  {
+   "date": "2026-12-18",
+   "total": 0.0
   }
  ]
 }
