@@ -11,6 +11,7 @@
 //   GET /balance          → { usdt, avail, totalEq, t }  트레이딩 계좌 USDT 자산(포지션 계산기 시드 자동 반영용, 1분 기억)
 //   GET /whale?since=<ms>, /whale/health → 고래 체결 (같은 폴더에 whale-collector.js가 있을 때, 비밀번호 필요 없음)
 //   GET /okx/oi?period=5m|15m|1H&end=<ms>&limit=<=100 → OKX BTC-USDT-SWAP 미결제약정 기록 중계 (청산 지도용. OKX가 브라우저 요청을 막아서, 비밀번호 필요 없음)
+//   GET /judge, POST /judge/mark → 같은 PC의 단타 판단 프로그램(btc_judge, http://127.0.0.1:JUDGE_PORT, 기본 8765) 중계 (judge.html용, 비밀번호 필요)
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
@@ -30,6 +31,7 @@ if (!TOKEN) {                    // 보기 비밀번호가 없으면 여기서 �
   try { fs.appendFileSync(path.join(__dirname, 'journal.env'), `\nVIEW_TOKEN=${TOKEN}\n`); console.log('보기 비밀번호(VIEW_TOKEN)를 만들어 journal.env 맨 아래에 적었어요.'); } catch (e) {}
 }
 const PORT = +cfg('PORT') || 8788;
+const JUDGE = 'http://127.0.0.1:' + (+cfg('JUDGE_PORT') || 8765);   // btc_judge(judge.py run)가 켜 두는 판단 페이지
 const REST = cfg('OKX_REST') || 'https://www.okx.com';
 const WSURL = cfg('OKX_WS') || 'wss://ws.okx.com:8443/ws/v5/private';
 const ORIGINS = ['https://9ggo.github.io', 'http://localhost', 'http://127.0.0.1'];
@@ -307,14 +309,26 @@ async function balance(res){
     res.end(JSON.stringify(balC));
   } catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: String(e.message || e) })); }
 }
+// 단타 판단 프로그램 중계: 사이트(judge.html)는 이 수집기 주소·비밀번호로 받고, 수집기는 같은 PC의 btc_judge에 물어봄
+async function judge(req, res, u){
+  try {
+    let r;
+    if (u.pathname === '/judge/mark') {
+      if (req.method !== 'POST') { res.statusCode = 405; return res.end('{"error":"POST only"}'); }
+      let body = ''; for await (const c of req) { body += c; if (body.length > 4096) break; }
+      r = await fetch(JUDGE + '/api/mark', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Judge': '1' }, body });
+    } else r = await fetch(JUDGE + '/api/all');
+    res.statusCode = r.status; res.end(await r.text());
+  } catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: 'judge offline', detail: String(e.message || e) })); }
+}
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const origin = req.headers.origin || '';
   if (ORIGINS.some(o => origin === o || origin.startsWith(o + ':'))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     if (req.headers['access-control-request-private-network']) res.setHeader('Access-Control-Allow-Private-Network', 'true');   // 크롬: 공개 사이트 → 내 PC(Tailscale) 요청 허용
   }
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -325,7 +339,7 @@ http.createServer((req, res) => {
   if (u.pathname === '/journal/health') {
     return res.end(JSON.stringify({ ok: true, closed: Object.keys(db.closed).length, open: open.size, connected: conn, lastSync: db.lastSync }));
   }
-  if (u.pathname !== '/journal' && u.pathname !== '/balance') { res.statusCode = 404; return res.end('{"error":"not found"}'); }
+  if (u.pathname !== '/journal' && u.pathname !== '/balance' && u.pathname !== '/judge' && u.pathname !== '/judge/mark') { res.statusCode = 404; return res.end('{"error":"not found"}'); }
   const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress;   // 맨 끝 = Caddy가 붙인 실제 IP
   const f = fails.get(ip);
   if (f && f[0] >= 10 && Date.now() - f[1] < 15 * 60e3) { res.statusCode = 429; return res.end('{"error":"too many attempts"}'); }
@@ -336,6 +350,7 @@ http.createServer((req, res) => {
   }
   fails.delete(ip);
   if (u.pathname === '/balance') return balance(res);
+  if (u.pathname === '/judge' || u.pathname === '/judge/mark') return judge(req, res, u);
   const sd = Math.round(+u.searchParams.get('seed'));
   if (sd >= 100 && sd <= 1e8 && sd !== CAP.capital) { CAP = { capital: sd, updated: Date.now() }; fs.writeFile(CAP_FILE, JSON.stringify(CAP), () => {}); }
   const mk = makerShares();

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<title>Scalp Judge · BTC</title>
+<script>
+// 단타 판단: 윈도우 PC의 btc_judge(judge.py run)가 15분봉마다 낸 롱·숏 판단을 매매일지 수집기(/judge) 중계로 받아 보여 줌
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+document.documentElement.lang = LANG;
+function LL(ko, en){ return LANG === 'ko' ? ko : en; }
+</script>
+<style>
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0;--warn:#d9a12b}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0;--warn:#9a6200}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;overflow-x:hidden}
+header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+header b{font-size:15.5px}
+header .sp{flex:1}
+button,input{height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 9px;font:inherit;font-size:13px;font-weight:600;letter-spacing:inherit}
+button{cursor:pointer}button:hover{background:var(--btn2)}
+input{background:var(--bg);font-weight:500}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--dim)}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.live i{background:var(--up)}.st.bad i{background:var(--dn)}
+.pill{padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--btn)}
+.pill.go{background:var(--warn);color:#000}
+main{max-width:1240px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15.5px}
+.card h4{margin:12px 0 4px;font-size:13px;color:var(--dim)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+.dim{color:var(--dim)}.small{font-size:12.5px}.pos{color:var(--up)}.neg{color:var(--dn)}
+.long h3{color:var(--up)}.short h3{color:var(--dn)}
+.blk{background:var(--bg);border-radius:7px;padding:6px 9px;font-size:12.5px;color:var(--dim)}
+.blk.ok{color:var(--warn);font-weight:700}
+.probs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.probs div{background:var(--bg);border-radius:7px;padding:5px;text-align:center;font-size:12px;color:var(--dim)}
+.probs b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.fac{display:grid;grid-template-columns:58px 1fr;gap:0 10px;margin:6px 0}
+.fac .d{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{color:var(--dim)}td.n{text-align:right}
+.mk{display:inline-flex;gap:3px;align-items:center}.mk input{width:54px;height:22px}.mk button{height:22px;font-size:12px;padding:0 6px}
+.warn{background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:1px solid var(--warn);border-radius:10px;padding:9px 12px}
+#set{display:flex;flex-direction:column;gap:8px;max-width:520px}
+#set label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--dim)}
+svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<header><b id="ttl"></b><span id="pill" class="pill" hidden></span><span id="price"></span><span id="when" class="dim small"></span><span class="sp"></span>
+<span id="st" class="st"><i></i><span></span></span><button id="setBtn"></button><button id="langBtn"></button><button id="themeBtn"></button></header>
+<main id="main"></main>
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
+                set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+let CFG = store.get('btcJournal', {});     /* 매매일지와 같은 수집기 주소·비밀번호 (계정 동기화) */
+let DATA = null, ERR = '', busy = false;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, d = 1) => x == null ? '' : (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const kst = ms => { const d = new Date(ms + 9 * 3600e3); const p = n => String(n).padStart(2, '0'); return `${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+const base = () => (CFG.url || '').replace(/\/+$/, '');
+
+$('ttl').textContent = LL('단타 판단', 'Scalp judge');
+$('setBtn').textContent = LL('연결', 'Connect');
+$('langBtn').textContent = LANG === 'ko' ? 'EN' : '한';
+$('themeBtn').textContent = LL('테마', 'Theme');
+$('langBtn').onclick = () => { try { localStorage.setItem('btcLang', LANG === 'ko' ? 'en' : 'ko'); } catch (e){} location.reload(); };
+$('themeBtn').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('btcTheme', d); } catch (e){} };
+$('setBtn').onclick = () => { DATA = null; ERR = ''; draw(true); };
+document.addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') busy = true; });
+document.addEventListener('focusout', () => busy = false);
+
+function status(cls, txt){ const s = $('st'); s.className = 'st ' + cls; s.querySelector('span').textContent = txt; }
+
+async function load(){
+  if (!CFG.url || !CFG.token) { status('', LL('연결 안 됨', 'Not connected')); draw(true); return; }
+  try {
+    const r = await fetch(base() + '/judge', { headers: { Authorization: 'Bearer ' + CFG.token }, cache: 'no-store' });
+    if (r.status === 401) throw new Error(LL('비밀번호가 맞지 않아요', 'Wrong password'));
+    if (r.status === 404) throw new Error(LL('수집기가 옛 버전이에요. PC의 journal-collector.js를 새 파일로 바꾸고 다시 켜 주세요', 'Collector is outdated. Update journal-collector.js on the PC and restart it'));
+    const j = await r.json();
+    if (r.status === 502) throw new Error(LL('PC에서 판단 프로그램(btc_judge)이 꺼져 있어요', 'The judge program (btc_judge) is not running on the PC'));
+    DATA = j; ERR = ''; status('live', LL('연결됨', 'Connected'));
+  } catch (e) { ERR = e.message || String(e); status('bad', LL('끊김', 'Offline')); }
+  if (!busy) draw();
+}
+
+function chart(c, v){
+  if (!c || !c.length) return '';
+  const W = 1100, H = 250, P = 8, R = 120;
+  const lv = v ? [v.entry, v.sl, v.tp1, v.tp2].filter(x => x) : [];
+  let hi = Math.max(...c.map(x => x[2]), ...lv), lo = Math.min(...c.map(x => x[3]), ...lv); const sp = (hi - lo) || 1;
+  const y = p => P + (hi - p) / sp * (H - 2 * P), cw = (W - R - 4) / c.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+  c.forEach(([t, o, h, l, cl], k) => {
+    const x = 4 + k * cw + cw / 2, col = cl >= o ? 'var(--up)' : 'var(--dn)', a = y(Math.max(o, cl)), b = y(Math.min(o, cl));
+    s += `<line x1="${x}" x2="${x}" y1="${y(h)}" y2="${y(l)}" stroke="${col}"/><rect x="${x - cw * .35}" y="${a}" width="${cw * .7}" height="${Math.max(1, b - a)}" fill="${col}"/>`;
+  });
+  if (v) [['tp2', LL('익절2', 'TP2'), 'var(--up)'], ['tp1', LL('익절1', 'TP1'), 'var(--up)'], ['entry', LL('진입', 'Entry'), 'var(--warn)'], ['sl', LL('손절', 'SL'), 'var(--dn)']].forEach(([k, lab, col]) => {
+    const p = v[k]; if (!p) return;
+    s += `<line x1="0" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="${col}" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W - R + 4}" y="${y(p) + 4}" fill="${col}" font-size="12.5" font-weight="700">${lab} ${fmt(p, 0)}</text>`;
+  });
+  return s + `</svg><div class="dim small">${LL('최근 24시간 15분봉 · 점선은 기대값이 높은 쪽 계획', 'Last 24h, 15m candles · dashed lines = plan of the higher-EV side')} (${esc(v ? v.kr : '')})</div>`;
+}
+
+function facs(list, pos){
+  if (!list || !list.length) return `<div class="dim small">${pos ? LL('뚜렷한 근거 없음', 'None') : LL('뚜렷한 반대 근거 없음', 'None')}</div>`;
+  const mx = Math.max(...list.map(f => Math.abs(f.dp))) || 1;
+  return list.map(f => `<div class="fac"><div class="d ${pos ? 'pos' : 'neg'}">${(f.dp * 100 >= 0 ? '+' : '') + (f.dp * 100).toFixed(1)}%p</div><div><b>${esc(f.name)}</b> — ${esc(f.now)}
+    <div class="bar" style="width:${Math.abs(f.dp) / mx * 100}%;background:${pos ? 'var(--up)' : 'var(--dn)'}"></div>
+    <div class="dim small">${esc(f.why)}${f.refs ? ' [' + esc(f.refs) + ']' : ''}${f.tag ? ' · <i>' + esc(f.tag) + '</i>' : ''}</div></div></div>`).join('');
+}
+
+function markBox(id){
+  if (!id) return '';
+  return `<span class="mk" data-id="${+id}"><button data-act="took">${LL('들어감', 'Took')}</button><button data-act="skip">${LL('안 들어감', 'Skipped')}</button><input placeholder="R"><button data-act="r">${LL('결과 저장', 'Save R')}</button></span>`;
+}
+
+function card(v){
+  const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+  return `<div class="card ${v.side}"><h3>${esc(v.head)}</h3>
+    <div class="blk ${v.blocks.length ? '' : 'ok'}">${v.blocks.length ? LL('알림 기준을 넘지 않은 이유: ', 'Not alerting: ') + esc(v.blocks.join('; ')) : LL('알림 기준을 모두 넘었어요.', 'All alert conditions met.')}</div>
+    <div class="probs"><div>${LL('동전 던지기', 'Coin flip')}<b>${Math.round(v.p_rw * 100)}%</b></div><div>${LL('가격 구조만', 'Structure only')}<b>${Math.round(v.p_struct * 100)}%</b></div><div>${LL('모든 근거', 'All evidence')}<b>${Math.round(v.p * 100)}%</b></div><div>${LL('기대값', 'Expected')}<b>${(v.ev >= 0 ? '+' : '') + v.ev.toFixed(2)}R</b></div></div>
+    <h4>${LL('계획', 'Plan')}</h4>${ul(v.plan.concat(v.size))}
+    <h4>${LL('왜 이 확률인가', 'Why this probability')}</h4>${ul(v.why)}
+    <h4>${LL('근거 (확률을 올린 것)', 'For (raised the probability)')}</h4>${facs(v.pro, true)}
+    <h4>${LL('반대 근거 (확률을 내린 것)', 'Against (lowered it)')}</h4>${facs(v.con, false)}
+    ${v.sim ? `<h4>${LL('비슷했던 과거 상황', 'Similar past setups')}</h4><div>${esc(v.sim)}</div>` : ''}
+    <h4>${LL('이 판단을 버릴 조건', 'Invalidation')}</h4>${ul(v.kill)}
+    ${v.notes.length ? `<h4>${LL('심리 점검', 'Psychology check')}</h4>${ul(v.notes)}` : ''}
+    ${v.sid ? `<h4>${LL('기록', 'Record')} #${+v.sid}</h4>${markBox(v.sid)}` : ''}</div>`;
+}
+
+function setForm(){
+  return `<div class="card"><h3>${LL('PC 연결', 'Connect to your PC')}</h3><div id="set">
+    <div class="dim small">${LL('매매일지와 같은 수집기 주소와 보기 비밀번호를 써요. 매매일지에서 이미 연결했다면 자동으로 채워져요. PC에서 판단 프로그램(btc_judge)과 매매일지 수집기가 둘 다 켜져 있어야 해요.', 'Uses the same collector address and view password as the trade journal. The PC must be running both btc_judge and the journal collector.')}</div>
+    <label>${LL('수집기 주소', 'Collector URL')}<input id="urlIn" value="${esc(CFG.url || '')}" placeholder="https://….ts.net"></label>
+    <label>${LL('보기 비밀번호 (VIEW_TOKEN)', 'View password (VIEW_TOKEN)')}<input id="tokIn" type="password" value="${esc(CFG.token || '')}"></label>
+    <div><button id="saveBtn">${LL('저장하고 연결', 'Save & connect')}</button> <span id="setErr" class="neg small"></span></div></div></div>`;
+}
+
+function history(h){
+  if (!h || !h.length) return '';
+  const rows = h.map(r => {
+    let res = r.label === 1 || r.label === 0 ? `<span class="${r.r_net > 0 ? 'pos' : 'neg'}">${(r.r_net >= 0 ? '+' : '') + r.r_net.toFixed(2)}R</span>${r.label === 1 ? LL(' (익절1)', ' (TP1)') : ''}` : r.label === -1 ? `<span class="dim">${LL('채점 불가', 'n/a')}</span>` : `<span class="dim">${LL('진행 중', 'open')}</span>`;
+    let mine = ({ took: LL('들어감', 'took'), skip: LL('안 들어감', 'skipped') })[r.took] || '';
+    if (r.my_r != null) mine += ` ${(r.my_r >= 0 ? '+' : '') + r.my_r.toFixed(2)}R`;
+    return `<tr><td>${kst(r.t)}</td><td class="${r.side === 'long' ? 'pos' : 'neg'}">${r.side === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')}</td><td class="n">${Math.round(r.p * 100)}%</td><td class="n">${(r.ev >= 0 ? '+' : '') + r.ev.toFixed(2)}R</td><td>${r.alerted ? LL('알림', 'alert') : ''}</td><td>${res}</td><td>${esc(mine)}</td><td>${r.alerted || r.took ? markBox(r.id) : ''}</td></tr>`;
+  }).join('');
+  return `<div class="card"><h3>${LL('최근 판단 기록', 'Recent judgments')}</h3><div class="dim small">${LL('15분봉마다 기대값이 높은 쪽 한 줄. 결과는 6시간 안에 익절1·손절·시간 초과 중 무엇이 먼저였는지(수수료 뺀 R).', 'One row per 15m bar (higher-EV side). Result = TP1 / SL / timeout within 6h, net of fees.')}</div>
+    <div style="overflow-x:auto"><table><tr><th>${LL('봉 마감', 'Bar close')}</th><th>${LL('방향', 'Side')}</th><th>${LL('익절확률', 'P(TP1)')}</th><th>${LL('기대값', 'EV')}</th><th></th><th>${LL('결과', 'Result')}</th><th>${LL('내 표시', 'Mine')}</th><th></th></tr>${rows}</table></div></div>`;
+}
+
+function report(d){
+  if (!d) return '';
+  let s = `<div class="card"><h3>${LL('성적표', 'Report card')}</h3><div>${LL('기록', 'Records')} ${d.total.toLocaleString()} · ${LL('채점 끝남', 'scored')} ${d.labeled.toLocaleString()}</div><div class="dim">${esc(d.model)}</div>`;
+  if (d.calib && d.calib.length) {
+    s += `<h4>${LL('확률이 믿을 만한가 (학습에 안 쓴 검증 구간)', 'Calibration (held-out period)')}</h4><table><tr><th>${LL('예측', 'Predicted')}</th><th>${LL('실제', 'Actual')}</th><th>${LL('건수', 'N')}</th><th style="width:45%"></th></tr>` +
+      d.calib.map(([p, a, n]) => `<tr><td class="n">${Math.round(p * 100)}%</td><td class="n">${Math.round(a * 100)}%</td><td class="n">${n}</td><td><div class="bar" style="width:${p * 100}%;background:var(--dim)"></div><div class="bar" style="width:${a * 100}%;background:var(--acc)"></div></td></tr>`).join('') +
+      `</table><div class="dim small">${LL('회색 = 예측, 파랑 = 실제. 비슷할수록 확률을 믿을 만해요.', 'Grey = predicted, blue = actual.')}</div>`;
+  }
+  const va = d.val_alerts;
+  if (va && va.n) s += `<h4>${LL('검증 구간에서 알림 기준을 넘은 자리만 골랐다면', 'Held-out: only above the alert threshold')} (${(d.ev_min || 0).toFixed(2)}R)</h4><div>${va.n}${LL('번', ' trades')}, ${LL('평균', 'avg')} ${(va.avg_r >= 0 ? '+' : '') + va.avg_r.toFixed(3)}R (${LL('아무 때나', 'any time')} ${(va.all_avg_r >= 0 ? '+' : '') + va.all_avg_r.toFixed(3)}R)</div>`;
+  if (d.alerts && d.alerts.length) s += `<h4>${LL('실제 알림 성적', 'Live alerts')}</h4><ul>` + d.alerts.map(a => `<li>${LL('최근', 'Last')} ${a.days}${LL('일', 'd')} ${a.n}${LL('번', '')}: ${LL('익절1 적중', 'TP1 hit')} ${Math.round(a.win * 100)}% (${LL('예측', 'pred.')} ${Math.round(a.pexp * 100)}%), ${LL('평균', 'avg')} ${(a.avg >= 0 ? '+' : '') + a.avg.toFixed(2)}R</li>`).join('') + '</ul>';
+  if (d.mine) s += `<div>${LL('직접 남긴 실제 결과', 'Your logged results')} ${d.mine.n}${LL('건', '')}: ${LL('평균', 'avg')} ${(d.mine.avg >= 0 ? '+' : '') + d.mine.avg.toFixed(2)}R</div>`;
+  s += `<h4>${LL('요인별 가중치 (연구 출발점 → 지금)', 'Factor weights (research prior → now)')}</h4><div style="overflow-x:auto"><table><tr><th>${LL('요인', 'Factor')}</th><th class="n">${LL('출발점', 'Prior')}</th><th class="n">${LL('지금', 'Now')}</th><th></th></tr>` +
+    d.weights.map(w => `<tr><td>${esc(w.name)}</td><td class="n">${(w.prior >= 0 ? '+' : '') + w.prior.toFixed(3)}</td><td class="n">${(w.now >= 0 ? '+' : '') + w.now.toFixed(3)}</td><td class="dim">${esc(w.tag)}</td></tr>`).join('') + '</table></div>';
+  if (d.history && d.history.length) s += `<h4>${LL('모델 이력', 'Model history')}</h4><ul>` + d.history.map(h => `<li>v${h.ver} ${esc(h.when)} — ${esc(h.note)} (${(h.ev_min || 0).toFixed(2)}R)</li>`).join('') + '</ul>';
+  return s + '</div>';
+}
+
+function draw(forceSet){
+  const m = $('main'); let s = '';
+  if (forceSet || !CFG.url || !CFG.token) { m.innerHTML = setForm(); bindSet(); return; }
+  if (ERR) s += `<div class="warn">${esc(ERR)}</div>`;
+  const v = DATA && DATA.view;
+  if (DATA && DATA.error) s += `<div class="warn">${esc(DATA.error)}</div>`;
+  if (!DATA) { m.innerHTML = s + `<div class="card dim">${LL('불러오는 중…', 'Loading…')}</div>`; return; }
+  if (!v) s += `<div class="card">${LL('PC에서 첫 판단을 준비하고 있어요. 1~2분 뒤 다시 보여요.', 'The PC is preparing its first judgment.')}</div>`;
+  else {
+    const age = (DATA.now - v.updated) / 6e4;
+    if (age > 35) s += `<div class="warn">${LL(`마지막 판단이 ${Math.round(age)}분 전이에요. PC에서 판단 프로그램이 멈췄거나 인터넷이 끊겼을 수 있어요.`, `Last judgment was ${Math.round(age)} min ago.`)}</div>`;
+    if (v.note) s += `<div class="card">${esc(v.note)}</div>`;
+    const vs = v.views || [], b = vs[0];
+    s += `<div class="card">${chart(v.candles, b)}</div>`;
+    if (vs.length) {
+      s += `<div class="grid2">${vs.map(card).join('')}</div>`;
+      s += `<div class="card"><h4 style="margin-top:0">${LL('시장 맥락', 'Market context')}</h4><div>${esc(b.context)}</div>` +
+        (b.events.length ? `<h4>${LL('다가오는 미국 주요 일정', 'Upcoming US events')}</h4><ul>${b.events.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+        (b.headlines.length ? `<h4>${LL('최근 3시간 눈에 띈 헤드라인', 'Notable headlines (3h)')}</h4><ul>${b.headlines.map(h => `<li><span class="dim">[${esc(h.src)}]</span> ${esc(h.title)} <span class="dim small">${esc(h.tag)}</span></li>`).join('')}</ul>` : '') +
+        (b.health ? `<h4>${LL('못 본 데이터', 'Missing data')}</h4><div class="dim">${esc(b.health)}</div>` : '') +
+        `<h4>${LL('모델', 'Model')}</h4><div class="dim">${esc(b.model)}</div></div>`;
+    }
+    const go = vs.length && !vs[0].blocks.length;
+    $('pill').hidden = false; $('pill').className = 'pill' + (go ? ' go' : ''); $('pill').textContent = go ? LL('알림: ' + vs[0].kr + ' 고려', 'Alert: ' + (vs[0].side === 'long' ? 'Long' : 'Short')) : LL('관망', 'Wait');
+    $('price').textContent = fmt(v.price, 1);
+    $('when').textContent = LL(`기준 봉 ${v.time} 마감`, `Bar ${v.time} KST`);
+  }
+  s += history(DATA.history) + report(DATA.report);
+  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 15분봉 마감마다 새로 계산하고, 이 화면은 1분마다 새로 받아요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Recomputed every 15m bar, refreshed every minute here. No orders are placed.')}</div>`;
+  m.innerHTML = s;
+}
+
+function bindSet(){
+  $('saveBtn').onclick = async () => {
+    const url = $('urlIn').value.trim(), token = $('tokIn').value.trim();
+    if (!/^https?:\/\//.test(url) || !token) { $('setErr').textContent = LL('주소와 비밀번호를 넣어 주세요', 'Enter URL and password'); return; }
+    CFG = { url, token }; store.set('btcJournal', CFG); DATA = null; ERR = ''; draw(); load();
+  };
+}
+
+$('main').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const box = b.closest('.mk'), id = +box.dataset.id, act = b.dataset.act, body = { id, act };
+  if (act === 'r') { const v = parseFloat(box.querySelector('input').value); if (!isFinite(v)) return; body.r = v; }
+  b.disabled = true;
+  try {
+    const r = await fetch(base() + '/judge/mark', { method: 'POST', headers: { Authorization: 'Bearer ' + CFG.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+    busy = false; load();
+  } catch (er) { b.disabled = false; alert(LL('저장하지 못했어요', 'Could not save') + ' (' + er.message + ')'); }
+});
+
+draw(); load();
+setInterval(() => { if (!document.hidden) load(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
