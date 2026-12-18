@@ -367,6 +367,26 @@ html.noCalc #mkCalc{display:none!important}
 #calcPop .cr{display:flex;justify-content:space-between;gap:8px}#calcPop .cr span{color:var(--dim)}#calcPop .cr b{font-weight:600;text-align:right}#calcPop .cr small{color:var(--dim);font-size:10.5px}
 #calcPop .cr.big b{font-size:14px}#calcPop .cr.dn b{color:#d93025}#calcPop .cr.up b{color:#0f9d58}
 #calcPop .csep{height:1px;background:var(--line);margin:2px 0}
+#mkIchi{cursor:pointer;display:inline-flex;align-items:center;gap:4px}#mkIchi svg{display:block}#mkIchi.open{border-color:var(--ink);color:var(--ink)}html.noIchiD #mkIchi,html.nq #mkIchi{display:none!important}   /* 일목 대시보드 칩(포지션·청산 지도 오른쪽). 점 = 4시간 방향(초록 롱만·빨강 숏만·회색 관망), 진입 후보면 칩 테두리 색 */
+#mkIchi i{width:6px;height:6px;border-radius:50%;background:var(--line);flex:none}#mkIchi i.up{background:#0f9d58}#mkIchi i.dn{background:#d93025}#mkIchi i.wt{background:#9aa0a6}#mkIchi.hot{border-color:#d49b00;color:var(--ink)}
+#ichiPop{position:fixed;z-index:55;box-sizing:border-box;width:min(400px,calc(100vw - 12px));max-height:calc(100vh - 50px);overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18);color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums;-webkit-overflow-scrolling:touch}
+#ichiPop .chd{display:flex;align-items:center;gap:8px}#ichiPop .chd b{font-size:13.5px}#ichiPop .iag{margin-left:auto;color:var(--dim);font-size:10.5px}
+#ichiPop .cx{border:0;background:none;color:var(--dim);font-size:14px;padding:0 2px;cursor:pointer}
+#ichiPop .ibody{display:flex;flex-direction:column;gap:7px}
+#ichiPop .iver{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:7px;border:1px solid var(--line);border-left-width:4px}#ichiPop .iver b{font-size:15px}#ichiPop .iver>span{color:var(--dim);font-size:11.5px;line-height:1.4}
+#ichiPop .iver.up{border-color:#0f9d58;background:rgba(15,157,88,.08)}#ichiPop .iver.up b{color:#0f9d58}#ichiPop .iver.dn{border-color:#d93025;background:rgba(217,48,37,.08)}#ichiPop .iver.dn b{color:#d93025}#ichiPop .iver.wt{border-left-color:#d49b00}
+#ichiPop .isteps{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px;font-size:10.5px;font-weight:600}#ichiPop .isteps span{padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--dim)}#ichiPop .isteps i{font-style:normal;color:var(--dim)}
+#ichiPop .isteps span.on.up{background:#0f9d58;border-color:#0f9d58;color:#fff}#ichiPop .isteps span.on.dn{background:#d93025;border-color:#d93025;color:#fff}#ichiPop .isteps span.cur{border-color:#d49b00;color:var(--ink)}
+#ichiPop .iwl{display:flex;flex-direction:column;gap:3px}#ichiPop .iwarn{color:#c5221f;font-size:11px;line-height:1.4}:root:not([data-theme=light]) #ichiPop .iwarn{color:#f28b82}
+#ichiPop .itf{display:flex;flex-direction:column;gap:4px;padding:6px 0 7px;border-top:1px solid var(--line)}#ichiPop .itf.gate{opacity:.55}
+#ichiPop .ih{display:flex;align-items:baseline;gap:6px}#ichiPop .ih b{font-size:12.5px;min-width:3.4em}#ichiPop .ih small{color:var(--dim);font-size:10.5px}#ichiPop .is{margin-left:auto;font-weight:600;text-align:right}
+#ichiPop .is.up{color:#0f9d58}#ichiPop .is.dn{color:#d93025}#ichiPop .is.nt{color:var(--dim)}
+#ichiPop .ib{display:flex;flex-wrap:wrap;gap:4px}#ichiPop .ip{padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:600;border:1px solid var(--line);color:var(--dim)}#ichiPop .ip.up{color:#0f9d58;border-color:rgba(15,157,88,.45)}#ichiPop .ip.dn{color:#d93025;border-color:rgba(217,48,37,.45)}
+#ichiPop .iv{color:var(--dim);font-size:10.5px}
+#ichiPop .isec{display:flex;flex-direction:column;gap:4px;padding-top:7px;border-top:1px solid var(--line)}#ichiPop .isec>b{font-size:12.5px}
+#ichiPop .icr{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}#ichiPop .icr span{color:var(--dim)}#ichiPop .icr b{font-weight:600;text-align:right}#ichiPop .icr small{grid-column:2;text-align:right;color:var(--dim);font-size:10.5px}#ichiPop .icr.pick span,#ichiPop .icr.pick b{color:var(--ink);font-weight:700}
+#ichiPop .idim{color:var(--dim);font-size:10.5px;line-height:1.4}#ichiPop .ifoot{padding-top:6px;border-top:1px solid var(--line)}
+#ichiPop .iseg{display:flex;align-items:center;gap:4px;margin-top:2px}#ichiPop .iseg span{color:var(--dim);font-size:11px;margin-right:auto}#ichiPop .iseg button{height:22px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);font-size:11px;font-weight:600;cursor:pointer}#ichiPop .iseg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #calcPop .cwarn{color:#d93025;font-size:11px;line-height:1.4}#calcPop .cdim{color:var(--dim);font-size:10.5px;line-height:1.4}
 </style>
 </head>
@@ -387,7 +407,7 @@ html.noCalc #mkCalc{display:none!important}
   <span class="mk" id="mkFund" hidden></span>
   <span class="mk" id="mkUsdt">USDT ₩—</span>
     <span class="mk" id="mkEtf" >ETF —</span>
-    <span class="mk" id="mkCalc" role="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg><span>포지션</span></span><a class="mk" id="mkLmap" href="liqmap.html" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg><span>청산 지도</span></a>
+    <span class="mk" id="mkCalc" role="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg><span>포지션</span></span><a class="mk" id="mkLmap" href="liqmap.html" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg><span>청산 지도</span></a><span class="mk" id="mkIchi" role="button"><svg width="13" height="12" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h12a4.5 4.5 0 0 0 .6-9 6.5 6.5 0 0 0-12.4 1.6A3.8 3.8 0 0 0 7 18z"/></svg><span>일목</span><i></i></span>
     <span class="rest">
     <span class="ref-rot"><a class="ref on" href="https://www.okx.com/join/JOUFKKAL" target="_blank" rel="noopener">Join OKX</a><a class="ref" href="https://www.gate.com/signup/XRWNFFZKLF?ref_type=103" target="_blank" rel="noopener" tabindex="-1">Join Gate</a></span>
     <select id="lang" aria-label="Language"><option value="en">EN</option><option value="ko">한국어</option></select>
@@ -395,7 +415,7 @@ html.noCalc #mkCalc{display:none!important}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><canvas id="cvx"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><select id="dbFill"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><button type="button" id="dbFx"></button><button type="button" id="dbOte"></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><div id="layBox"><div id="layLbl"></div><div id="layGrid"></div></div><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="openAllBtn" type="button" class="mini" hidden>지표 모두 펼치기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span><span id="appVer">v1.3.46</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><canvas id="cvx"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><select id="dbFill"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><button type="button" id="dbFx"></button><button type="button" id="dbOte"></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><div id="layBox"><div id="layLbl"></div><div id="layGrid"></div></div><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="openAllBtn" type="button" class="mini" hidden>지표 모두 펼치기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span><span id="appVer">v1.4.0</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -4606,12 +4626,13 @@ function buildMenu(){
     row('disp', 'etf', { full:LL('ETF 순유입', 'ETF flows'), desc:LL('상단바에 미국 현물 비트코인 ETF 전일 순유입·유출. 누르면 최근 5거래일', 'Previous day US spot bitcoin ETF net flow in the top bar. Tap for the last 5 trading days') }, ST.etf),
     row('disp', 'calc', { full:LL('포지션 계산기', 'Position size'), desc:LL('상단바 계산기 칩. 최신 ATR × 배수로 손절거리를 잡고, 감당할 손실에 맞는 수량·포지션 크기를 알려줘요', 'Calculator chip in the top bar. Sets the stop from the latest ATR × multiple and sizes the position to your risk') }, ST.calc),
     row('disp', 'lmap', { full:LL('청산 지도', 'Liquidation map') }, ST.lmap),
+    row('disp', 'ichiD', { full:LL('일목 대시보드', 'Ichimoku dashboard') }, ST.ichiD),
     row('disp', 'sess', { full:tr('세션 구분선'), desc:tr('아시아(도쿄 9시)·유럽(런던 8시)·미국(뉴욕 9시 30분) 장이 열리는 시각. 1시간봉 이하에서만') }, ST.sess),
     row('disp', 'vp', { full:tr('거래량 프로파일'), desc:tr('화면에 보이는 구간의 가격대별 거래대금(왼쪽 막대). 가장 많은 곳은 POC') }, ST.vp),
     `<div class="ind-row"><div class="ind-on nt"><span><b>${LL('가격 알림 소리', 'Price alert sound')}</b></span></div><div class="prms"><label class="prm"><span>${LL('볼륨', 'Volume')}</span><input type="range" id="alertVol" min="0" max="100" step="5" value="${alertVol}" style="width:96px"><span id="alertVolN" style="min-width:3ch;text-align:right">${alertVol}</span></label><button type="button" class="palbtn" id="alertTest">${LL('들어 보기', 'Test')}</button></div></div>`,
     row('disp', 'timer', { full:tr('다음 봉 타이머'), desc:tr('현재가 라벨 아래 다음 봉까지 남은 시간') }, ST.timer)];
-  const dspK = ['econ', 'fund', 'usdt', 'etf', 'calc', 'lmap', 'sess', 'vp', 'alertVol', 'timer'];
-  dsp.forEach((h, n) => { const kk = dspK[n]; if (NQ && (kk === 'fund' || kk === 'etf' || kk === 'calc' || kk === 'lmap')) return; it('disp', 'disp', h, h.replace(/<[^>]+>/g, ' ') + ' ' + kk, kk === 'alertVol' ? false : kk === 'book' ? ST.book : ST[kk]); });
+  const dspK = ['econ', 'fund', 'usdt', 'etf', 'calc', 'lmap', 'ichiD', 'sess', 'vp', 'alertVol', 'timer'];
+  dsp.forEach((h, n) => { const kk = dspK[n]; if (NQ && (kk === 'fund' || kk === 'etf' || kk === 'calc' || kk === 'lmap' || kk === 'ichiD')) return; it('disp', 'disp', h, h.replace(/<[^>]+>/g, ' ') + ' ' + kk, kk === 'alertVol' ? false : kk === 'book' ? ST.book : ST[kk]); });
   const cat = ST.indCat || 'all', q = (ST.indQ || '').trim().toLowerCase();
   const show = items.filter(x => q ? x.q.includes(q) || x.html.toLowerCase().includes(q) : cat === 'all' || (cat === 'on' ? x.on : x.cat === cat));
   const SEC = { main:LL('<h5>메인 차트</h5>', '<h5>Main chart</h5>'), osc:LL('<h5>오실레이터</h5>', '<h5>Oscillators</h5>'), trend:LL('<h5>추세</h5>', '<h5>Trend</h5>'), vlt:LL('<h5>변동성</h5>', '<h5>Volatility</h5>'), flow:LL('<h5>거래량·주문 흐름</h5>', '<h5>Volume · Order flow</h5>'), der:LL('<h5>파생 (미결제·펀딩·롱숏)</h5>', '<h5>Derivatives (OI · Funding · L/S)</h5>'), disp:LL('<h5>화면</h5>', '<h5>Display</h5>') };
@@ -4704,7 +4725,7 @@ $('indBody').addEventListener('change', e => {
       if (t.checked && i < 0) panes.push({ id:k, open:true, h:SUB_DEF[k].h }); else if (!t.checked && i >= 0){ if (!panes[i].m && panes[i + 1] && panes[i + 1].m){ delete panes[i + 1].m; panes[i + 1].open = true; } panes.splice(i, 1); if (panes[0]) delete panes[0].m; }
       savePanes(); }
     else if (g === 'book'){ ST.book = t.checked; store.set('btcBook', ST.book ? '1' : '0'); depthCache = null; buildMenu(); }
-    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf' || k === 'calc' || k === 'lmap') drawMk(); if (k === 'liq'){ $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); buildMenu(); } }
+    else if (g === 'disp'){ ST[k] = t.checked; store.set(DISP_KEY[k], t.checked ? '1' : '0'); if (k === 'fund') drawFund(); if (k === 'econ') drawEcon(); if (k === 'usdt' || k === 'etf' || k === 'calc' || k === 'lmap' || k === 'ichiD') drawMk(); if (k === 'liq'){ $('liqOn').checked = ST.liq; chipOn($('liqOn')); syncSpread(); buildMenu(); } }
     if (g === 'ov') syncOvBar();
     redraw(); return;
   }
@@ -4764,7 +4785,7 @@ function drawFund(){
 loadFund(); setInterval(loadFund, 60000); setInterval(drawFund, 1000);
 loadFundPrev(); setInterval(loadFundPrev, 600000);
 $('mkFund').addEventListener('click', e => { e.stopPropagation(); $('mkFund').classList.toggle('open'); });
-const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', calc:'btcCalcChip', lmap:'btcLmapChip', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
+const DISP_KEY = { tri:'btcTri2', liqNum:'btcLiqNum2', bookLbl:'btcBookLbl', liq:'btcLiq', fund:'btcFund', usdt:'btcUsdt', etf:'btcEtf', calc:'btcCalcChip', lmap:'btcLmapChip', ichiD:'btcIchiChip', econ:'btcEcon', sess:'btcSess', vp:'btcVP', timer:'btcTimer' };
 ST.fund = !NQ && store.get('btcFund') !== '0';     // 펀딩비 (기본 켜짐)
 drawFund();   // 받기 전에도 '펀딩 —' 자리 먼저
 ST.econ = store.get('btcEcon') !== '0'; drawEcon();     // 주요 경제 일정 (받기 전에도 지구본 자리 먼저) (기본 켜짐)
@@ -4772,8 +4793,9 @@ ST.usdt = store.get('btcUsdt') !== '0';     // 상단바 테더 원화 가격 (�
 ST.etf = !NQ && store.get('btcEtf') !== '0';       // 상단바 ETF 순유입 (기본 켜짐)
 ST.calc = !NQ && store.get('btcCalcChip') !== '0';
 ST.lmap = !NQ && store.get('btcLmapChip') !== '0';  // 상단바 청산 지도 칩 (기본 켜짐)  // 상단바 포지션 계산기 칩 (기본 켜짐)
-const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); c.toggle('noCalc', !ST.calc); c.toggle('noLmap', !ST.lmap);
-  if (window.CHIP_DOC){ const h = window.CHIP_DOC.documentElement.classList; h.toggle('noUsdt', !ST.usdt); h.toggle('noEtf', !ST.etf); h.toggle('noCalc', !ST.calc); h.toggle('noLmap', !ST.lmap); } if (c.contains('ready')) fitHeader(); };
+ST.ichiD = !NQ && store.get('btcIchiChip') !== '0';  // 상단바 일목 대시보드 칩 (기본 켜짐)
+const drawMk = () => { const c = document.documentElement.classList; c.toggle('noUsdt', !ST.usdt); c.toggle('noEtf', !ST.etf); c.toggle('noCalc', !ST.calc); c.toggle('noLmap', !ST.lmap); c.toggle('noIchiD', !ST.ichiD);
+  if (window.CHIP_DOC){ const h = window.CHIP_DOC.documentElement.classList; h.toggle('noUsdt', !ST.usdt); h.toggle('noEtf', !ST.etf); h.toggle('noCalc', !ST.calc); h.toggle('noLmap', !ST.lmap); h.toggle('noIchiD', !ST.ichiD); } if (c.contains('ready')) fitHeader(); };
 drawMk();
 ST.sess = store.get('btcSess') !== '0';     // 세션 구분선 (기본 켜짐)
 ST.vp = store.get('btcVP') === '1';         // 거래량 프로파일 (기본 꺼짐)
@@ -5167,6 +5189,236 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   addEventListener('resize', place);
   chip.querySelector('span').textContent = LL('포지션', 'Size');
 }
+// ---------- 일목 대시보드 (상단바 '일목' 칩, 사용자 요청: 전자책 '일목균형표로 읽는 비트코인 선물'의 판단 순서) ----------
+// 4시간(방향 점수표) → 1시간(눌림 구간) → 5분(되돌림 멈춤) → 3분(전환·기준 교차 신호) → 1분(타이밍)을 한 화면에. 손절·익절 후보, 쉬어야 하는 상황 경고.
+// 바이낸스 선물 봉 300개씩(가벼운 요청), 팝업이 열려 있으면 15초, 닫혀 있으면 칩 점 색만 1분마다. 기간은 차트 일목 설정(기본 9·26·52)을 그대로 씀
+{
+  const chip = $('mkIchi'), CK = 'btcIchiD';
+  const D0 = { cost:0.1 };   /* 왕복 비용(%): 테이커 0.05%×2 = 0.1, 지정가 위주면 0.04 */
+  let C = { ...D0 }; try { Object.assign(C, JSON.parse(store.get(CK) || '{}')); } catch (e){}
+  const save = () => store.set(CK, JSON.stringify(C));
+  const TFS = ['4h', '1h', '5m', '3m', '1m'];
+  const ROLE = { '4h':LL('방향', 'Direction'), '1h':LL('구간', 'Zone'), '5m':LL('준비', 'Ready'), '3m':LL('신호', 'Signal'), '1m':LL('타이밍', 'Timing') };
+  const TFN = { '4h':LL('4시간', '4H'), '1h':LL('1시간', '1H'), '5m':LL('5분', '5m'), '3m':LL('3분', '3m'), '1m':LL('1분', '1m') };
+  let pop = null, tick = 0, data = {}, at = 0, busy = false, res = null, err = '';
+  async function load(){
+    if (busy) return; busy = true;
+    try {
+      const out = {};
+      await Promise.all(TFS.map(async iv => {
+        const r = await fetch(`${FAPI}/fapi/v1/klines?symbol=${SYM}&interval=${iv}&limit=300`); if (!r.ok) throw new Error('HTTP ' + r.status);
+        out[iv] = (await r.json()).map(k => ({ t:k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4] }));
+      }));
+      data = out; at = Date.now(); err = '';
+    } catch (e){ err = LL('봉 데이터를 못 받았어요', 'Could not load candles') + ' (' + (e.message || e) + ')'; }
+    busy = false; res = calc(); drawChip(); if (pop) draw();
+  }
+  /* 한 봉 종류의 일목 값: 전환·기준·선행2 중간값, 구름(지금 봉 자리 = D봉 전 값), ATR */
+  function series(K){
+    const [pT, pK, pS] = indP('ichi'), D = pK, n = K.length;
+    const mid = len => { const o = new Float64Array(n).fill(NaN); for (let i = len - 1; i < n; i++){ let h = -Infinity, l = Infinity; for (let j = i - len + 1; j <= i; j++){ if (K[j].h > h) h = K[j].h; if (K[j].l < l) l = K[j].l; } o[i] = (h + l) / 2; } return o; };
+    const T = mid(pT), Kj = mid(pK), S = mid(pS), A = i => (T[i] + Kj[i]) / 2;
+    const cloud = i => { const s = i - D; if (s < 0 || s >= n) return null; const a = A(s), b = S[s]; return a === a && b === b ? { a, b, top:Math.max(a, b), bot:Math.min(a, b) } : null; };   /* i는 미래(n 이상)도 됨 */
+    const atr = new Float64Array(n).fill(NaN); { let a = 0, c = 0; for (let i = 1; i < n; i++){ const p = K[i - 1].c, k = K[i], tr = Math.max(k.h - k.l, Math.abs(k.h - p), Math.abs(k.l - p)); if (c < 14){ a += tr; c++; if (c === 14){ a /= 14; atr[i] = a; } } else { a = (a * 13 + tr) / 14; atr[i] = a; } } }
+    return { K, n, D, pT, pK, pS, T, Kj, S, cloud, atr };
+  }
+  const sgn = (v, eps) => v > eps ? 1 : v < -eps ? -1 : 0;
+  /* 공통 상태: c = 마지막 마감 봉, p = 현재가 */
+  function state(s, c, p){
+    const { K, D, T, Kj, S, cloud, atr } = s, at = atr[c] || (K[c].h - K[c].l) || 1, eps = at * 0.1;
+    const cl = cloud(c), cLive = cloud(s.n - 1) || cl;
+    if (!cl) return null;
+    const pos = p > cLive.top ? 1 : p < cLive.bot ? -1 : 0, posC = K[c].c > cl.top ? 1 : K[c].c < cl.bot ? -1 : 0;
+    let flips = 0; for (let i = c - 9; i <= c; i++) if (i > 0 && Math.sign(T[i] - Kj[i]) !== Math.sign(T[i - 1] - Kj[i - 1])) flips++;
+    const tk = sgn(T[c] - Kj[c], eps), tangled = tk === 0 || flips >= 2;
+    const old = K[c - D], chi = !old ? 0 : K[c].c > old.h ? 1 : K[c].c < old.l ? -1 : 0;
+    /* 미래 구름: c+1 ~ c+D. 앞쪽 끝(c+D)의 색, 끝 5봉 안 꼬임이면 0점, 몇 봉 뒤 꼬임 */
+    const fc = []; for (let j = 0; j <= D; j++){ const z = cloud(c + j); fc.push(z ? z.a - z.b : NaN); }
+    let twist = 0; for (let j = 1; j <= D; j++) if (fc[j] === fc[j] && fc[j - 1] === fc[j - 1] && Math.sign(fc[j]) !== Math.sign(fc[j - 1])){ twist = j; break; }
+    let late = false; for (let j = D - 4; j <= D; j++) if (j > 0 && Math.sign(fc[j]) !== Math.sign(fc[j - 1])) late = true;
+    const fut = late || Math.abs(fc[D]) < eps ? 0 : Math.sign(fc[D]);
+    /* 두께: 최근 150봉 평소 두께(중간값)와 비교 */
+    const th = []; for (let i = Math.max(0, c - 150); i <= c; i++){ const z = cloud(i); if (z) th.push(z.top - z.bot); } th.sort((x, y) => x - y);
+    const med = th[th.length >> 1] || 1, thick = cl.top - cl.bot, thR = thick / med;
+    const flatB = (() => { let k = 0; for (let i = c; i > c - 30 && i > 0 && S[i] === S[i - 1]; i--) k++; return k >= 5 ? S[c] : null; })();   /* 평평한 선행스팬2(최근 5봉 이상 그대로) */
+    let hh = -Infinity, ll = Infinity; for (let i = c - s.pK + 1; i <= c; i++){ if (K[i].h > hh) hh = K[i].h; if (K[i].l < ll) ll = K[i].l; }
+    return { c, p, at, eps, cl, cLive, pos, posC, tk, tangled, chi, fut, twist, thick, thR, thLv:thR < 0.5 ? -1 : thR > 1.5 ? 1 : 0, t:T[c], k:Kj[c], kLive:Kj[s.n - 1], tLive:T[s.n - 1], b:S[c], flatB, rng:hh - ll };
+  }
+  function calc(){
+    if (!data['4h']) return null;
+    const now = Date.now(), R = {};
+    for (const iv of TFS){
+      const K = data[iv]; if (!K || K.length < 120) return null;
+      const ms = IV_MIN[iv] * 6e4, live = K[K.length - 1].t + ms > now, c = live ? K.length - 2 : K.length - 1;
+      if (live && lastPrice > 0){ const L = K[K.length - 1]; L.c = lastPrice; if (lastPrice > L.h) L.h = lastPrice; if (lastPrice < L.l) L.l = lastPrice; }
+      const s = series(K), st = state(s, c, lastPrice > 0 ? lastPrice : K[K.length - 1].c); if (!st) return null;
+      R[iv] = { s, st, iv };
+    }
+    const p = R['1m'].st.p, h4 = R['4h'].st;
+    /* ① 4시간 점수: 구름·전환/기준·후행·미래 구름 각 ±1 (마감된 4시간봉 기준) */
+    const score = h4.posC + h4.tk + h4.chi + h4.fut;
+    const dir = score >= 3 && h4.posC > 0 ? 1 : score <= -3 && h4.posC < 0 ? -1 : 0;
+    const out = { p, score, dir, steps:[], warn:[], tf:R };
+    const d = dir || 1;   /* 관망이어도 아래 시간대는 롱 기준으로 보여 줌(흐리게) */
+    /* ② 1시간 구간 */
+    const h1 = R['1h'].st, near = h1.at * 0.3, dk = (p - h1.kLive) * d, edge = d > 0 ? h1.cLive.top : h1.cLive.bot, de = (p - edge) * d;
+    let z1;
+    if (h1.posC === -d) z1 = 'broken'; else if (h1.pos !== d) z1 = 'inside';
+    else if (dk > h1.rng * 0.5) z1 = 'chase';
+    else if (Math.abs(dk) <= near) z1 = 'kijun';
+    else if (de >= 0 && de <= near) z1 = 'cloud';
+    else z1 = 'wait';
+    out.z1 = z1; out.dk = dk; out.rng = h1.rng;
+    /* ③ 5분 준비: 구름 위 유지 + 선이 안 엉킴 + 최근 6봉 안 기준선 터치 뒤 기준선 위 마감 */
+    const m5 = R['5m'], s5 = m5.st, K5 = m5.s.K, tol5 = s5.at * 0.05;
+    let touch = false; for (let i = s5.c - 5; i <= s5.c; i++) if (d > 0 ? K5[i].l <= m5.s.Kj[i] + tol5 : K5[i].h >= m5.s.Kj[i] - tol5) touch = true;
+    const back = (K5[s5.c].c - s5.k) * d > 0;
+    const r5 = s5.posC !== d || s5.pos !== d ? 'inside' : s5.tangled ? 'tangled' : touch && back ? 'ready' : 'pull';
+    out.r5 = r5;
+    /* ④ 3분 신호: 최근 10봉 안 전환선이 기준선을 그 방향으로 교차 + (구름 위 마감 또는 후행스팬 캔들 위) */
+    const m3 = R['3m'], s3 = m3.st, T3 = m3.s.T, J3 = m3.s.Kj, K3 = m3.s.K;
+    let xg = -1; for (let i = s3.c; i > s3.c - 10 && i > 0; i--) if ((T3[i] - J3[i]) * d > 0 && (T3[i - 1] - J3[i - 1]) * d <= 0){ xg = i; break; }
+    const tkX = xg >= 0 && (s3.t - s3.k) * d > 0, above3 = s3.posC === d, chi3 = s3.chi === d;
+    const xz = xg >= 0 ? m3.s.cloud(xg) : null, xIn = xz ? (d > 0 ? K3[xg].c > xz.top : K3[xg].c < xz.bot) : false;
+    const sig3 = tkX && (above3 || chi3), strong = sig3 && above3 && chi3 && xIn;
+    out.s3 = { tkX, above3, chi3, sig3, strong, xIn, ago:xg >= 0 ? s3.c - xg : -1, t:xg >= 0 ? K3[xg].t + 3 * 6e4 : 0 };
+    /* ⑤ 1분 타이밍: 3분 신호 뒤 1분봉 15개 안, 1분 전환선 위 첫 마감 또는 직전 1분 고점 돌파 */
+    const m1 = R['1m'], s1 = m1.st, K1 = m1.s.K, T1 = m1.s.T, c1 = s1.c;
+    const n1 = sig3 ? K1.filter(k => k.t >= out.s3.t && k.t + 6e4 <= now).length : 0;
+    const first = (K1[c1].c - T1[c1]) * d > 0 && (K1[c1 - 1].c - T1[c1 - 1]) * d <= 0, brk = (K1[c1].c - (d > 0 ? K1[c1 - 1].h : K1[c1 - 1].l)) * d > 0;
+    out.t1 = !sig3 ? 'nosig' : n1 > 15 ? 'expired' : (first || brk) ? 'go' : 'wait'; out.n1 = n1;
+    /* 단계 */
+    const ok = [dir !== 0, dir !== 0 && (z1 === 'kijun' || z1 === 'cloud'), r5 === 'ready', sig3, out.t1 === 'go'];
+    let k = 0; while (k < 5 && ok[k]) k++; out.k = k; out.ok = ok;
+    /* 손절 후보 (진입 = 현재가) */
+    const buf = p * 0.0001, lo6 = d > 0 ? Math.min(...K1.slice(c1 - 5, c1 + 1).map(x => x.l)) - buf : Math.max(...K1.slice(c1 - 5, c1 + 1).map(x => x.h)) + buf;
+    const z3 = s3.cLive, stops = [
+      { nm:LL('1분 구조 (직전 6봉 ' + (d > 0 ? '저점' : '고점') + ')', '1m structure (last 6 bars ' + (d > 0 ? 'low' : 'high') + ')'), v:lo6 },
+      { nm:LL('3분 기준선 ' + (d > 0 ? '아래' : '위'), '3m Kijun ' + (d > 0 ? 'below' : 'above')), v:s3.kLive - buf * d },
+      { nm:LL('3분 구름 ' + (d > 0 ? '하단 아래' : '상단 위'), '3m cloud ' + (d > 0 ? 'bottom' : 'top')), v:(d > 0 ? z3.bot : z3.top) - buf * d },
+      { nm:LL('1시간 구름 ' + (d > 0 ? '상단 아래' : '하단 위'), '1H cloud ' + (d > 0 ? 'top' : 'bottom')), v:(d > 0 ? h1.cLive.top : h1.cLive.bot) - buf * d, inv:true }
+    ].filter(x => (p - x.v) * d > 0).map(x => ({ ...x, dist:Math.abs(p - x.v), pct:Math.abs(p - x.v) / p * 100 }));
+    for (const x of stops) x.pass = x.pct >= C.cost * 4;
+    const pick = stops.find(x => !x.inv && x.pass) || null; if (pick) pick.pick = true;
+    out.stops = stops; out.pick = pick;
+    /* 익절 후보: 1차 = 1시간 직전 고점(저점)과 1.5R 중 가까운 쪽, 2차 = 4시간 기준선·구름 경계·평평한 선행스팬2, 추적 = 3분 기준선·1시간 전환선 */
+    const K1h = R['1h'].s.K, sw = d > 0 ? Math.max(...K1h.slice(h1.c - 25, h1.c + 1).map(x => x.h)) : Math.min(...K1h.slice(h1.c - 25, h1.c + 1).map(x => x.l));
+    const R1 = pick ? p + pick.dist * 1.5 * d : null, swOk = (sw - p) * d > (pick ? pick.dist * 0.5 : p * 0.0005);   /* 직전 고점이 현재가에 너무 붙어 있으면(0.5R 안) 1.5R을 씀 */
+    const t1v = swOk && R1 != null ? (Math.abs(sw - p) < Math.abs(R1 - p) ? sw : R1) : swOk ? sw : R1;
+    const lv = [[LL('4시간 기준선', '4H Kijun'), h4.kLive], [LL('4시간 구름 상단', '4H cloud top'), h4.cLive.top], [LL('4시간 구름 하단', '4H cloud bottom'), h4.cLive.bot],
+      [LL('4시간 평평한 선행스팬2', '4H flat Span B'), h4.flatB], [LL('1시간 평평한 선행스팬2', '1H flat Span B'), h1.flatB],
+      [LL('1시간 구름 상단', '1H cloud top'), h1.cLive.top], [LL('1시간 구름 하단', '1H cloud bottom'), h1.cLive.bot]]
+      .filter(([, v]) => v != null && (v - p) * d > p * 0.0003).sort((a, b) => (a[1] - b[1]) * d);
+    out.tp1 = t1v != null ? { v:t1v, nm:t1v === sw ? LL('1시간 직전 ' + (d > 0 ? '고점' : '저점'), '1H recent ' + (d > 0 ? 'high' : 'low')) : '1.5R' } : null;
+    out.tp2 = lv.filter(([nm]) => nm.startsWith(LL('4시간', '4H'))).slice(0, 2);
+    out.trail = [[LL('3분 기준선', '3m Kijun'), s3.kLive], [LL('1시간 전환선', '1H Tenkan'), h1.tLive]];
+    /* 쉬어야 하는 상황 (전자책 8장) */
+    const W = out.warn;
+    if (!dir) W.push(h4.posC === 0 && h4.tangled ? LL('4시간 횡보: 가격이 구름 안이고 전환·기준선이 엉켜 있어요', '4H range: price inside the cloud, Tenkan/Kijun tangled') : LL(`4시간 점수 ${score > 0 ? '+' : ''}${score}: ±3이 안 돼서 관망`, `4H score ${score > 0 ? '+' : ''}${score}: not ±3, stand aside`));
+    if (dir && z1 === 'broken') W.push(LL(`시간대 충돌: 4시간은 ${dir > 0 ? '롱' : '숏'}인데 1시간봉이 구름 ${dir > 0 ? '아래' : '위'}로 마감. 반대 방향도 잡지 않아요`, `Timeframe conflict: 4H is ${dir > 0 ? 'long' : 'short'} but 1H closed ${dir > 0 ? 'below' : 'above'} the cloud. No trade either way`));
+    if (dir && z1 === 'chase') W.push(LL('추격 자리: 1시간 가격이 기준선에서 26봉 범위의 절반 넘게 떨어져 있어요', 'Chasing: 1H price is more than half the 26-bar range from the Kijun'));
+    for (const iv of ['4h', '1h']){ const q = R[iv].st; if (q.twist && q.twist <= 8) W.push(LL(`${TFN[iv]} 구름 꼬임 ${q.twist}봉 뒤: 변곡 구간이라 새 진입은 보수적으로`, `${TFN[iv]} cloud twist in ${q.twist} bars: turning point, size down`)); }
+    if (h1.thLv < 0 && dir) W.push(LL('1시간 구름이 평소보다 얇아요: 구름 위·아래라는 것만으로는 근거가 약해요', '1H cloud is thinner than usual: weak support/resistance'));
+    const wall = lv[0];
+    if (dir && pick && wall && Math.abs(wall[1] - p) < pick.dist * 1.5) W.push(LL(`두꺼운 벽 바로 앞: ${wall[0]} ${nfx(wall[1], 1)}까지 ${nfx(Math.abs(wall[1] - p), 0)}, 손절폭의 1.5배가 안 돼요`, `Wall ahead: ${wall[0]} ${nfx(wall[1], 1)} is only ${nfx(Math.abs(wall[1] - p), 0)} away, under 1.5× the stop`));
+    if (dir && !pick && stops.length) W.push(LL(`비용 미달: 손절폭이 왕복 비용 ${C.cost}%의 4배(${(C.cost * 4).toFixed(2)}%)가 안 돼요. 포지션을 줄이거나 건너뛰기`, `Cost check fails: no stop is 4× the ${C.cost}% round trip (${(C.cost * 4).toFixed(2)}%). Size down or skip`));
+    { let wk = 0; for (let i = s3.c - 4; i <= s3.c; i++){ const b = K3[i], r = b.h - b.l; if (r > s3.at && Math.abs(b.c - b.o) < r * 0.4) wk++; } if (wk >= 3) W.push(LL('3분봉에 긴 꼬리가 연달아 나와요: 손절이 쓸리기 쉬워요', 'Long wicks in a row on 3m: stops get swept easily')); }
+    { const u = new Date(now), mi = u.getUTCHours() * 60 + u.getUTCMinutes(); for (const f of [0, 480, 960, 1440]){ const dm = mi - f; if (dm >= -10 && dm <= 5) W.push(LL(`펀딩 정산 ${dm < 0 ? -dm + '분 전' : dm ? dm + '분 뒤' : '지금'} (한국 ${(f / 60 + 9) % 24}시): 전후 몇 분은 새 진입 피하기`, `Funding ${dm < 0 ? 'in ' + -dm + 'm' : dm ? dm + 'm ago' : 'now'}: avoid new entries around it`)); } }
+    return out;
+  }
+  const f1 = v => nfx(v, 1), sg = v => (v > 0 ? '+' : '') + v;
+  function verdict(o){
+    const L = o.dir > 0, side = L ? LL('롱', 'Long') : LL('숏', 'Short');
+    if (!o.dir) return [0, LL('관망', 'Stand aside'), LL(`4시간 점수 ${sg(o.score)} (±3부터 한쪽만)`, `4H score ${sg(o.score)} (needs ±3)`)];
+    if (o.z1 === 'broken' || o.z1 === 'inside') return [0, LL(side + ' 보류', side + ' on hold'), LL('1시간이 4시간 방향을 따르지 않아요', '1H is not following the 4H direction')];
+    if (o.z1 === 'chase') return [2, LL('추격 금지', 'Don\'t chase'), LL(`${L ? '눌림' : '반등'}을 기다려요 (1시간 기준선 쪽으로)`, `Wait for a ${L ? 'pullback' : 'bounce'} toward the 1H Kijun`)];
+    if (o.z1 === 'wait') return [2, LL(side + ' 구간 기다림', 'Waiting for ' + side.toLowerCase() + ' zone'), LL(`1시간 기준선이나 구름 ${L ? '상단' : '하단'}까지 ${L ? '눌릴' : '반등할'} 때까지`, `Until price reaches the 1H Kijun or cloud ${L ? 'top' : 'bottom'}`)];
+    if (o.r5 !== 'ready') return [2, LL('5분 준비 기다림', 'Waiting on 5m'), LL('되돌림이 멈췄는지 아직 확인 안 됨', 'Pullback not confirmed as stopped yet')];
+    if (!o.s3.sig3) return [2, LL('3분 신호 기다림', 'Waiting on 3m signal'), LL(`3분 전환선이 기준선을 ${L ? '위로' : '아래로'} 넘는 신호`, `3m Tenkan crossing ${L ? 'above' : 'below'} the Kijun`)];
+    if (o.t1 === 'expired') return [2, LL('3분 신호 지나감', '3m signal expired'), LL('1분봉 15개 안에 타이밍이 안 나왔어요. 다음 신호를 기다려요', 'No 1m timing within 15 bars. Wait for the next signal')];
+    if (o.t1 !== 'go') return [3, LL(side + ' 신호, 1분 타이밍 기다림', side + ' signal, waiting on 1m'), LL(`1분 전환선 ${L ? '위' : '아래'} 첫 마감이나 직전 1분 ${L ? '고점 돌파' : '저점 이탈'} (${15 - o.n1}분 남음)`, `First 1m close ${L ? 'above' : 'below'} Tenkan or break of the last 1m ${L ? 'high' : 'low'} (${15 - o.n1}m left)`)];
+    return [4, LL(side + ' 진입 후보', side + ' entry candidate'), o.s3.strong ? LL('구름 ' + (L ? '위' : '아래') + ' 교차, 다섯 시간대 조건이 다 맞아요', 'Cross ' + (L ? 'above' : 'below') + ' the cloud, all five timeframes line up') : LL('다섯 시간대 조건이 맞아요 (3분 신호는 보통 세기)', 'All five timeframes line up (3m signal is moderate)')];
+  }
+  function drawChip(){
+    const dot = chip.querySelector('i'); if (!dot) return;
+    const o = res; dot.className = !o ? '' : o.dir > 0 ? 'up' : o.dir < 0 ? 'dn' : 'wt';
+    chip.classList.toggle('hot', !!(o && o.dir && o.k >= 4));
+  }
+  const pill = (txt, v) => `<span class="ip ${v > 0 ? 'up' : v < 0 ? 'dn' : 'nt'}">${txt}</span>`;
+  function rowTf(o, iv){
+    const q = o.tf[iv].st, d = o.dir || 1, L = d > 0, ok = o.ok[TFS.indexOf(iv)], gate = TFS.indexOf(iv) > o.k;
+    const posT = q.pos > 0 ? LL('구름 위', 'above cloud') : q.pos < 0 ? LL('구름 아래', 'below cloud') : LL('구름 안', 'in cloud');
+    const thT = q.thLv < 0 ? LL('얇음', 'thin') : q.thLv > 0 ? LL('두꺼움', 'thick') : LL('보통', 'normal');
+    const tkT = q.tangled ? LL('전환·기준 엉킴', 'TK tangled') : q.tk > 0 ? LL('전환 > 기준', 'Tenkan > Kijun') : LL('전환 &lt; 기준', 'Tenkan &lt; Kijun');
+    const chT = q.chi > 0 ? LL('후행 위', 'Chikou above') : q.chi < 0 ? LL('후행 아래', 'Chikou below') : LL('후행 겹침', 'Chikou overlaps');
+    const fuT = (q.fut > 0 ? LL('미래 양운', 'future green') : q.fut < 0 ? LL('미래 음운', 'future red') : LL('미래 꼬임', 'future twisting')) + (q.twist ? LL(` · 꼬임 ${q.twist}봉 뒤`, ` · twist in ${q.twist}`) : '');
+    let st = '', cl = 0;
+    if (iv === '4h'){ st = `${LL('점수', 'Score')} ${sg(o.score)} · ${o.dir > 0 ? LL('롱만', 'longs only') : o.dir < 0 ? LL('숏만', 'shorts only') : LL('관망', 'stand aside')}`; cl = o.dir; }
+    else if (iv === '1h'){ st = { broken:LL('구름 반대쪽 마감', 'closed through cloud'), inside:LL('구름 안', 'in the cloud'), chase:LL('추격 구간', 'chasing'), kijun:LL('기준선 근처 (1순위)', 'at Kijun (best)'), cloud:LL(`구름 ${L ? '상단' : '하단'} 근처 (2순위)`, `at cloud ${L ? 'top' : 'bottom'} (2nd)`), wait:LL(L ? '눌림 기다림' : '반등 기다림', L ? 'wait for pullback' : 'wait for bounce') }[o.z1];
+      st += ` · ${LL('기준선 대비', 'vs Kijun')} ${sg(Math.round(o.dk * d))}`; cl = ok ? d : o.z1 === 'broken' || o.z1 === 'inside' ? -d : 0; }
+    else if (iv === '5m'){ st = { ready:LL('준비 완료', 'ready'), pull:LL(L ? '눌림 진행 중' : '반등 진행 중', 'pullback in progress'), tangled:LL('선이 엉킴', 'lines tangled'), inside:LL('구름 안·반대쪽', 'in/through cloud') }[o.r5]; cl = ok ? d : o.r5 === 'inside' ? -d : 0; }
+    else if (iv === '3m'){ const s = o.s3; st = s.sig3 ? (s.strong ? LL('강한 신호', 'strong signal') : LL('신호', 'signal')) + ` · ${s.ago ? LL(s.ago + '봉 전 교차', 'crossed ' + s.ago + ' bars ago') : LL('방금 교차', 'just crossed')}` + (s.xIn ? '' : LL(' (구름 안 교차)', ' (cross in cloud)')) : LL('신호 없음', 'no signal'); cl = ok ? d : 0;
+      return `<div class="itf${gate ? ' gate' : ''}"><div class="ih"><b>${TFN[iv]}</b><small>${ROLE[iv]}</small><span class="is ${cl > 0 ? 'up' : cl < 0 ? 'dn' : 'nt'}">${st}</span></div><div class="ib">${pill(LL(L ? '전환선 상향 교차' : '전환선 하향 교차', L ? 'TK cross up' : 'TK cross down') + (s.tkX ? ' ✓' : ' ✗'), s.tkX ? d : 0)}${pill(LL(L ? '구름 위 마감' : '구름 아래 마감', L ? 'close above cloud' : 'close below cloud') + (s.above3 ? ' ✓' : ' ✗'), s.above3 ? d : 0)}${pill(LL(L ? '후행 캔들 위' : '후행 캔들 아래', L ? 'Chikou above' : 'Chikou below') + (s.chi3 ? ' ✓' : ' ✗'), s.chi3 ? d : 0)}${pill(thT, q.thLv < 0 ? -1 : 0)}</div></div>`; }
+    else { st = { nosig:LL('3분 신호 뒤에 봐요', 'after a 3m signal'), expired:LL('신호 지나감 (15봉 넘음)', 'signal expired (15+ bars)'), wait:LL(`기다림 · ${o.n1}/15봉`, `waiting · ${o.n1}/15`), go:LL('지금 타이밍', 'timing now') }[o.t1]; cl = ok ? d : 0; }
+    return `<div class="itf${gate && iv !== '4h' ? ' gate' : ''}"><div class="ih"><b>${TFN[iv]}</b><small>${ROLE[iv]}</small><span class="is ${cl > 0 ? 'up' : cl < 0 ? 'dn' : 'nt'}">${st}</span></div>` +
+      `<div class="ib">${pill(posT, q.pos)}${pill(tkT, q.tangled ? 0 : q.tk)}${pill(chT, q.chi)}${iv === '4h' || iv === '1h' ? pill(fuT, q.fut) : ''}${pill(LL('구름', 'Cloud') + ' ' + thT + ' ' + (q.thick / q.p * 100).toFixed(2) + '%', q.thLv < 0 ? -1 : 0)}</div>` +
+      `<div class="iv">${LL('전환', 'T')} ${f1(q.tLive)} · ${LL('기준', 'K')} ${f1(q.kLive)} · ${LL('구름', 'Cloud')} ${f1(q.cLive.bot)}–${f1(q.cLive.top)}</div></div>`;
+  }
+  function draw(){
+    if (!pop) return;
+    const b = pop.querySelector('.ibody'), ag = pop.querySelector('.iag');
+    ag.textContent = err ? '' : at ? (Date.now() - at < 5000 ? LL('방금', 'just now') : LL(Math.round((Date.now() - at) / 1000) + '초 전', Math.round((Date.now() - at) / 1000) + 's ago')) : '';
+    if (err){ b.innerHTML = `<div class="iwarn">⚠ ${err}</div>`; return; }
+    const o = res; if (!o){ b.innerHTML = `<div class="idim">${LL('불러오는 중…', 'Loading…')}</div>`; return; }
+    const [lv, ttl, sub] = verdict(o), d = o.dir || 1, L = d > 0;
+    const vc = lv === 4 ? (L ? 'up' : 'dn') : lv === 0 ? 'nt' : 'wt';
+    const steps = TFS.map((iv, i) => `<span class="${o.ok[i] ? 'on ' + (L ? 'up' : 'dn') : i === o.k ? 'cur' : ''}">${TFN[iv]}</span>`).join('<i>›</i>');
+    let h = `<div class="iver ${vc}"><b>${ttl}</b><span>${sub}</span><div class="isteps">${steps}</div></div>`;
+    if (o.warn.length) h += `<div class="iwl">${o.warn.map(w => `<div class="iwarn">⚠ ${w}</div>`).join('')}</div>`;
+    h += TFS.map(iv => rowTf(o, iv)).join('');
+    /* 손절·익절: 4시간 방향이 정해졌을 때만 (관망이면 진입 자체를 안 하므로) */
+    if (!o.dir) h += `<div class="isec"><b>${LL('손절·익절 후보', 'Stops & targets')}</b><div class="idim">${LL('4시간 점수가 ±3 이상이 되면 그 방향 기준으로 보여줘요', 'Shown once the 4H score reaches ±3, for that side')}</div></div>`;
+    else {
+    const sd = L ? LL('롱', 'long') : LL('숏', 'short');
+    h += `<div class="isec"><b>${LL(`손절 후보 (${sd}, 진입 = 현재가 ${f1(o.p)})`, `Stop options (${sd}, entry = last ${f1(o.p)})`)}</b>`;
+    h += o.stops.length ? o.stops.map(x => `<div class="icr${x.pick ? ' pick' : ''}"><span>${x.pick ? '★ ' : ''}${x.nm}</span><b>${f1(x.v)}</b><small>${nfx(x.dist, 0)} · ${x.pct.toFixed(2)}%${x.inv ? '' : x.pass ? ' ✓' : ' ✗'}</small></div>`).join('') : `<div class="idim">—</div>`;
+    h += `<div class="idim">${LL(`★ 비용 조건(손절폭 ≥ 왕복 ${C.cost}% × 4)을 통과하는 첫 일목 손절. 1시간 구름은 무효화 기준(1시간봉이 구름 ${L ? '아래' : '위'}로 몸통 마감)`, `★ first Ichimoku stop that passes the cost rule (stop ≥ ${C.cost}% round trip × 4). 1H cloud = invalidation (1H body close ${L ? 'below' : 'above'} the cloud)`)}</div>`;
+    h += `<div class="iseg"><span>${LL('왕복 비용', 'Round trip')}</span>${[0.1, 0.04].map(v => `<button type="button" data-c="${v}" class="${C.cost === v ? 'on' : ''}">${v}%</button>`).join('')}</div></div>`;
+    h += `<div class="isec"><b>${LL('익절 후보', 'Targets')}</b>`;
+    if (o.tp1) h += `<div class="icr"><span>${LL('1차', '1st')} · ${o.tp1.nm}</span><b>${f1(o.tp1.v)}</b><small>${sg(Math.round((o.tp1.v - o.p) * d))}${o.pick && o.tp1.nm !== '1.5R' ? ' · ' + (Math.abs(o.tp1.v - o.p) / o.pick.dist).toFixed(1) + 'R' : ''}</small></div>`;
+    for (const [nm, v] of o.tp2) h += `<div class="icr"><span>${LL('2차', '2nd')} · ${nm}</span><b>${f1(v)}</b><small>${sg(Math.round((v - o.p) * d))}${o.pick ? ' · ' + (Math.abs(v - o.p) / o.pick.dist).toFixed(1) + 'R' : ''}</small></div>`;
+    for (const [nm, v] of o.trail) h += `<div class="icr"><span>${LL('추적', 'Trail')} · ${nm}</span><b>${f1(v)}</b><small></small></div>`;
+    h += `<div class="idim">${LL('1차에서 절반 정리하고 손절을 본전 근처로. 남은 물량은 3분 기준선 몸통 이탈까지', 'Take half at the 1st target and move the stop to breakeven. Trail the rest on the 3m Kijun')}</div></div>`;
+    }
+    const [pT, pK, pS] = indP('ichi');
+    h += `<div class="idim ifoot">${LL(`일목 ${pT}·${pK}·${pS} · 바이낸스 선물 · 4시간 점수는 마감된 봉, 나머지는 현재가 기준 · 15초마다 갱신 · 판단 참고용`, `Ichimoku ${pT}·${pK}·${pS} · Binance futures · 4H score uses closed bars, others the last price · refresh 15s · for reference`)}</div>`;
+    b.innerHTML = h;
+    b.querySelectorAll('.iseg button').forEach(x => x.addEventListener('click', () => { C.cost = +x.dataset.c; save(); res = calc(); draw(); }));
+  }
+  function build(){
+    pop = document.createElement('div'); pop.id = 'ichiPop';
+    pop.innerHTML = `<div class="chd"><b>${LL('일목 대시보드', 'Ichimoku dashboard')}</b><span class="iag"></span><button type="button" class="cx" aria-label="${tr('닫기')}">✕</button></div><div class="ibody"></div>`;
+    (window.CHIP_DOC || document).body.appendChild(pop);
+    pop.querySelector('.cx').addEventListener('click', close);
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape'){ close(); return; } e.stopPropagation(); });
+    pop.addEventListener('pointerdown', e => e.stopPropagation());
+    pop.addEventListener('click', e => e.stopPropagation());
+    place(); draw(); if (Date.now() - at > 10000) load();
+    tick = setInterval(() => { if (Date.now() - at > 15000) load(); else { res = calc() || res; draw(); } }, 3000);
+  }
+  function place(){
+    if (!pop) return;
+    const b = chip.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.top = (b.bottom + 6) + 'px'; pop.style.left = Math.max(6, Math.min((window.CHIP_WIN || window).innerWidth - w - 6, b.right - w)) + 'px';
+  }
+  function close(){ if (!pop) return; clearInterval(tick); pop.remove(); pop = null; chip.classList.remove('open'); }
+  chip.addEventListener('click', e => { e.stopPropagation(); if (pop) close(); else { chip.classList.add('open'); build(); } });
+  chip.addEventListener('pointerdown', e => e.stopPropagation());
+  document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target)) close(); });
+  addEventListener('resize', place);
+  chip.querySelector('span').textContent = LL('일목', 'Ichimoku');
+  if (!NQ){ const bg = () => { if (ST.ichiD && !pop && !document.hidden && Date.now() - at > 55000) load(); }; setTimeout(bg, 4000); setInterval(bg, 60000); }
+}
 // ---------- 분할 화면: 오른쪽 위 칸의 칩(일정·펀딩비·USDT·ETF·포지션)을 맨 위 공통 바(multi.html #chipHost, Join 왼쪽)로 옮김 ----------
 // 같은 사이트라 칸(iframe)의 요소를 부모 문서로 옮겨도 이벤트·갱신 코드가 그대로 돎. 팝업도 부모 문서에 띄우고, 부모에서 누른 클릭은 칸 문서로 전달해 팝업이 닫히게. CSS는 해당 규칙만 복사
 if (window.CELL_FRAME && window.CELL_CHIPS){
@@ -5175,13 +5427,13 @@ if (window.CELL_FRAME && window.CELL_CHIPS){
     if (host){
       window.CHIP_DOC = PD; window.CHIP_WIN = window.parent;
       host.innerHTML = '';
-      for (const id of ['mkEcon', 'mkFund', 'mkUsdt', 'mkEtf', 'mkCalc', 'mkLmap']){ const el = document.getElementById(id); if (el) host.appendChild(el); }
+      for (const id of ['mkEcon', 'mkFund', 'mkUsdt', 'mkEtf', 'mkCalc', 'mkLmap', 'mkIchi']){ const el = document.getElementById(id); if (el) host.appendChild(el); }
       let css = '';
       for (const sh of document.styleSheets){ let rules; try { rules = sh.cssRules; } catch (e){ continue; }
         for (const r of rules){ const sel = r.selectorText; if (!sel) continue; const n = sel.replace(/["'\s]/g, ''), body = r.cssText.slice(r.cssText.indexOf('{'));
           const scope = () => sel.split(',').map(x => '#calcPop ' + x.trim()).join(',') + body + '\n';   /* 계산기 안에서만 쓰는 일반 규칙: #calcPop 아래로 (부모 문서의 다른 버튼에 안 번지게, 칸 안과 같은 우선순위) */
           if (/(^|,)\.num\b/.test(n) || /^(select,input\[type=number\]|input\[type=number\]|button|button:active|input\[type=number\]::-webkit-(inner|outer)-spin-button.*)$/.test(n)) css += scope();
-          else if (/#(mkEcon|mkFund|mkUsdt|mkEtf|mkCalc|mkLmap|etfPop|calcPop)\b|\.mk\b|noUsdt|noEtf|noCalc|noLmap/.test(sel)) css += r.cssText.replace(/\bheader\b/g, '#chipHost') + '\n'; } }
+          else if (/#(mkEcon|mkFund|mkUsdt|mkEtf|mkCalc|mkLmap|mkIchi|etfPop|calcPop|ichiPop)\b|\.mk\b|noUsdt|noEtf|noCalc|noLmap|noIchiD/.test(sel)) css += r.cssText.replace(/\bheader\b/g, '#chipHost') + '\n'; } }
       let st = PD.getElementById('chipCss'); if (!st){ st = PD.createElement('style'); st.id = 'chipCss'; PD.head.appendChild(st); } st.textContent = css;
       const fw = type => PD.addEventListener(type, ev => { if (!ev.isTrusted && ev.type !== 'pointerdown') return; try { document.dispatchEvent(new Event(type, { bubbles:true })); } catch (e){} });
       fw('pointerdown'); fw('click');
