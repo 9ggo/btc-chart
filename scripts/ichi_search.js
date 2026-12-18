@@ -16,19 +16,12 @@ const RealDate = Date, realNow = Date.now.bind(Date); Date.now = () => simNow;
 const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240 };
 const env = { $:() => mk(), store:{ get(){ return null; }, set(){} }, LL:(k) => k, tr:k => k, indP:() => [9, 26, 52], FAPI:'', SYM:'BTCUSDT', IV_MIN, NQ:true, ST:{},
   nfx:(v, d) => Number(v).toFixed(d), document:{ hidden:true, createElement:mk, body:mk(), addEventListener(){} }, window:{}, addEventListener(){}, setInterval(){}, clearInterval(){}, setTimeout(){}, fetch:null };
-const BASE = { near:0.3, cost:0.0, sc:3, w3:10, w1:15, w5:6 };
-const PATCH = [
-  ['near', 'near = h1.at * 0.3', v => 'near = h1.at * ' + v],
-  ['cost', 'const D0 = { cost:0.1 }', v => 'const D0 = { cost:' + v + ' }'],
-  ['sc', 'score >= 3 && h4.posC > 0 ? 1 : score <= -3 && h4.posC < 0 ? -1 : 0', v => `score >= ${v} && h4.posC > 0 ? 1 : score <= -${v} && h4.posC < 0 ? -1 : 0`],
-  ['w3', 'i > s3.c - 10 && i > 0', v => `i > s3.c - ${v} && i > 0`],
-  ['w1', "n1 > 15 ? 'expired'", v => `n1 > ${v} ? 'expired'`],
-  ['w5', 'for (let i = s5.c - 5; i <= s5.c; i++)', v => `for (let i = s5.c - ${v - 1}; i <= s5.c; i++)`],
-];
+const BASE = { near:0.3, sc:3, w3:10, w1:15, w5:6, smin:0, rr:3, gate:false };   /* gate:false = 손절 폭과 상관없이 신호를 모두 기록(손절은 pick에서 고름) */
+const PATCH = [['rule', /const RULE = \{[^}]*\}/, P => 'const RULE = ' + JSON.stringify(P)]];   /* index.html 일목 대시보드의 판정 규칙 한 줄을 바꿈 */
 const mkI = (o) => {
   const P = { ...BASE, ...o }; let code = blk;
-  { const an = '    const R1 = pick ? p + pick.dist * 1.5 * d : null'; if (code.split(an).length !== 2) throw new Error('anchor sw'); code = code.replace(an, '    out.sw = sw;\n' + an); }
-  for (const [k, a, f] of PATCH){ if (code.split(a).length !== 2) throw new Error('anchor ' + k); code = code.replace(a, f(P[k])); }
+  { const an = '    const R1 = pick ? p + pick.dist * RULE.rr * d : null'; if (code.split(an).length !== 2) throw new Error('anchor sw'); code = code.replace(an, '    out.sw = sw;\n' + an); }
+  for (const [k, a, f] of PATCH){ if ((code.match(new RegExp(a.source, 'g')) || []).length !== 1) throw new Error('anchor ' + k); code = code.replace(a, f(P)); }
   new Function(...Object.keys(env), `let lastPrice; Object.defineProperty(globalThis, '__lp', { set(v){ lastPrice = v; }, configurable:true }); ${code}`)(...Object.values(env));
   return globalThis.__I;
 };
