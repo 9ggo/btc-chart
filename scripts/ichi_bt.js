@@ -16,7 +16,19 @@ const RealDate = Date, realNow = Date.now.bind(Date); Date.now = () => simNow;
 const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240 };
 const env = { $:() => mk(), store:{ get(){ return null; }, set(){} }, LL:(k) => k, tr:k => k, indP:() => [9, 26, 52], FAPI:'', SYM:'BTCUSDT', IV_MIN, NQ:true, ST:{},
   nfx:(v, d) => Number(v).toFixed(d), document:{ hidden:true, createElement:mk, body:mk(), addEventListener(){} }, window:{}, addEventListener(){}, setInterval(){}, clearInterval(){}, setTimeout(){}, fetch:null };
-new Function(...Object.keys(env), `let lastPrice; Object.defineProperty(globalThis, '__lp', { set(v){ lastPrice = v; } }); ${blk}`)(...Object.values(env));
+const VAR = [
+  ['지금 규칙 (구간 0.3 ATR, 비용 0.1%)', 0.3, 0.1],
+  ['비용 0.04%', 0.3, 0.04],
+  ['구간 0.6 ATR + 비용 0.04%', 0.6, 0.04],
+  ['구간 1.0 ATR + 비용 0.04%', 1.0, 0.04],
+];
+const mkI = (near, cost) => {
+  let code = blk; const A1 = 'near = h1.at * 0.3', A2 = 'const D0 = { cost:0.1 }';
+  if (!code.includes(A1) || !code.includes(A2)) throw new Error('variant anchor');
+  code = code.replace(A1, 'near = h1.at * ' + near).replace(A2, 'const D0 = { cost:' + cost + ' }');
+  new Function(...Object.keys(env), `let lastPrice; Object.defineProperty(globalThis, '__lp', { set(v){ lastPrice = v; }, configurable:true }); ${code}`)(...Object.values(env));
+  return globalThis.__I;
+};
 const MS = { '1m':6e4, '3m':18e4, '5m':3e5, '1h':36e5, '4h':144e5 };
 let SRC = '';
 async function klines(iv, from, to){
@@ -38,7 +50,9 @@ async function klines(iv, from, to){
   const D = {};
   for (const iv of ['4h', '1h', '5m', '3m', '1m']) D[iv] = await klines(iv, start - 310 * MS[iv], end);
   console.log('source', SRC, Object.entries(D).map(([k, v]) => k + ':' + v.length).join(' '));
-  const M = D['1m'], idx = {}; for (const iv of ['4h', '1h', '5m', '3m']) idx[iv] = 0;
+  const M = D['1m'], CMP = [];
+  for (const [vn, near, cost] of VAR){
+  const __I = mkI(near, cost), idx = {}; for (const iv of ['4h', '1h', '5m', '3m']) idx[iv] = 0;
   const KD = [0, 0, 0, 0, 0, 0], ZD = {}, RD = {}, SG = [0, 0];
   const days = {}, ep = { cand:null, hot:null }, list = [];
   const i0 = M.findIndex(k => k.t >= start); if (i0 < 0) throw new Error('no 1m data');
@@ -77,6 +91,12 @@ async function klines(iv, from, to){
   L.push('', '| 날짜(한국) | 진입 후보 | 롱 | 숏 | 경고 없음 | 노란 테두리 | 방향 있던 시간 |', '|---|---|---|---|---|---|---|');
   for (const d of K){ const q = days[d]; L.push(`| ${d} | ${q.cand} | ${q.candL} | ${q.candS} | ${q.clean} | ${q.hot} | ${(100 * q.dirMin / q.min).toFixed(0)}% |`); }
   L.push('', '최근 진입 후보 40개 (한국 시각, 방향, 경고)'); for (const r of list.slice(-40)) L.push('- ' + r.join(' · '));
-  const out = L.join('\n'); console.log(out);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## 일목 대시보드 신호 빈도\n\n' + out + '\n');
+  const out = L.join('\n'); console.log('\n### ' + vn + '\n' + out);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ' + vn + '\n\n' + out + '\n\n');
+  const qc = st('cand'), qh = st('hot');
+  CMP.push(`| ${vn} | ${tot('cand')} | ${qc.mean} | ${K.length - qc.zero}/${K.length} | ${qc.max} | ${tot('candL')}/${tot('candS')} | ${tot('clean')} | ${qh.mean} |`);
+  }
+  const cmp = ['| 조건 | 진입 후보 합계 | 하루 평균 | 나온 날 | 하루 최대 | 롱/숏 | 경고 없음 | 노란 테두리 하루 평균 |', '|---|---|---|---|---|---|---|---|', ...CMP].join('\n');
+  console.log('\n### 비교\n' + cmp);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## 비교\n\n' + cmp + '\n');
 })();
