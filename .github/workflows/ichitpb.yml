@@ -1,0 +1,37 @@
+name: Ichimoku take-profit compare (Binance)
+on:
+  workflow_dispatch:
+    inputs:
+      cap: { description: '최대 보유(일)', default: '3' }
+  push:
+    paths: ['scripts/ichi_tpb.js', '.github/workflows/ichitpb.yml']
+jobs:
+  sig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        y: ['2020', '2021', '2022', '2023', '2024', '2025', '2026']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/ichi_tpb.js sig
+        env:
+          FROM: '${{ matrix.y }}-01'
+          TO: "${{ matrix.y == '2026' && '2026-11' || format('{0}-12', matrix.y) }}"
+          CAP_D: "${{ github.event.inputs.cap || '3' }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'tpb-${{ matrix.y }}', path: out/, retention-days: 7 }
+  sum:
+    needs: sig
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: out/ }
+      - run: node scripts/ichi_tpb.js sum
