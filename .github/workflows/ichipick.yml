@@ -1,0 +1,19 @@
+name: Ichimoku combo pick only
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: '신호 artifact가 있는 실행 번호', default: '50197102516' }
+  push:
+    paths: ['.github/workflows/ichipick.yml']
+permissions: { actions: read, contents: read }
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: out/, pattern: 'sig-*', run-id: "${{ github.event.inputs.run_id || '50197102516' }}", github-token: '${{ github.token }}' }
+      - run: node scripts/ichi_search.js pick

@@ -180,6 +180,10 @@ function pick(){
   /* 검증에서도 버틴 것: 학습·검증 모두 양수이고 둘 다 20건 이상, 두 기간 중 낮은 쪽 평균 R로 줄 세움 */
   const both = ok.filter(c => c.A.m > 0 && c.B.n >= 20 && c.B.m > 0).sort((x, y) => Math.min(y.A.m, y.B.m) - Math.min(x.A.m, x.B.m)).slice(0, 15);
   L.push('', '### 학습·검증 둘 다 양수(검증 20건 이상), 낮은 쪽 기준 상위 15', '| 조합 | 학습 하루 거래 | 학습 | 검증 |', '|---|---|---|---|', ...both.map(row));
+  /* 전체 기간 평균 R 순: 학습·검증 둘 다 양수(학습 30·검증 20건 이상) 중 180일 전체 한 건당 순 R이 높은 순 */
+  const allM = c => (c.A.sum + c.B.sum) / (c.A.n + c.B.n);
+  const best = ok.filter(c => c.A.m > 0 && c.B.n >= 20 && c.B.m > 0).sort((x, y) => allM(y) - allM(x)).slice(0, 15);
+  L.push('', '### 둘 다 양수 중 전체 기간 평균 R 상위 15', '| 조합 | 전체: 건수 · 하루 · 평균 R | 학습 | 검증 |', '|---|---|---|---|', ...best.map(c => row(c).replace(/^\| ([^|]+) \| [^|]+ \|/, (m0, k) => `| ${k} | ${c.A.n + c.B.n} · ${((c.A.n + c.B.n) / dayN(start, end)).toFixed(2)} · ${fm(allM(c))}R |`)));
   /* 축별 평균: 조건 하나씩 바꿨을 때 학습·검증 평균 R이 어떻게 움직이나 (요인별 경향) */
   const axis = (nm, re) => { const g = {}; for (const c of ok){ const k = (c.key.match(re) || [])[0]; if (!k) continue; (g[k] = g[k] || []).push(c); } return [`- ${nm}: ` + Object.entries(g).map(([k, v]) => `${k} 학습 ${fm(v.reduce((x, c) => x + c.A.m, 0) / v.length)} / 검증 ${fm(v.filter(c => c.B.n).reduce((x, c) => x + c.B.m, 0) / Math.max(1, v.filter(c => c.B.n).length))}`).join(' · ')]; };
   L.push('', '### 조건별 평균 순 R (학습 / 검증, 학습 30건 이상 조합 평균)', ...axis('익절', /익절 [^ ]+/), ...axis('손절', /손절 [A-Za-z0-9]+ ≥[0-9.]+%/).slice(0, 1), ...axis('진입 체결', /(시장가|지정가) 진입/), ...axis('1시간 구간', /구간 [0-9.]+/), ...axis('4시간 문턱', /4시간 ±[0-9]/), ...axis('경고', /경고[^|]*$/));
