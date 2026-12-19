@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<title>Trend rules · BTC</title>
+<script>
+// 단순 추세 규칙 3개(사용자 요청 2026-12-19, 맥 btc_tools/rule_search.py 검증: 바이낸스 BTCUSDT 선물 2020-01~2026-12, 규칙 25개×봉 4종×2방식 중
+// 학습(2020~23)·검증(2024~) 둘 다 Sharpe 0.8 이상인 롱만 규칙). 바이낸스 일봉·12시간봉을 브라우저가 직접 받아 계산. 판단은 표시만, 주문 기능 없음
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+var EMBED = /[?&]embed\b/.test(location.search);   // 차트 사이트(index.html) 추세 칩 창 안에 들어갈 때
+if (EMBED) document.documentElement.classList.add('embed');
+document.documentElement.lang = LANG;
+function LL(ko, en){ return LANG === 'ko' ? ko : en; }
+</script>
+<style>
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0;--warn:#d9a12b}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0;--warn:#9a6200}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;overflow-x:hidden}
+header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+header b{font-size:15.5px}
+header .sp{flex:1}
+button{height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 9px;font:inherit;font-size:13px;font-weight:600;letter-spacing:inherit;cursor:pointer}
+button:hover{background:var(--btn2)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--dim)}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.live i{background:var(--up)}.st.bad i{background:var(--dn)}
+main{max-width:1100px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2>*{min-width:0}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.big{font-size:24px;font-weight:800}
+.long{color:var(--up)}.short{color:var(--dn)}.dim{color:var(--dim)}.small{font-size:12.5px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;font-variant-numeric:tabular-nums}.kv b{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--dim)}th.n,td.n{text-align:right}
+.scroll{overflow-x:auto}
+.warn{background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:1px solid var(--warn);border-radius:10px;padding:9px 12px}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+svg text{font-family:inherit}
+html.embed header{display:none}html.embed main{padding:8px 8px 24px;gap:8px}html.embed .grid2{grid-template-columns:1fr;gap:8px}html.embed .card{padding:9px 11px}
+.rule h3{display:flex;align-items:baseline;gap:8px}.rule h3 .big{font-size:18px}.rule .why{margin:4px 0 6px}.tag{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid var(--line);font-size:11.5px;color:var(--dim);font-weight:600}
+</style></head>
+<body>
+<header><b id="ttl"></b><span class="sp"></span>
+<span id="st" class="st"><i></i><span></span></span><button id="langBtn"></button><button id="themeBtn"></button></header>
+<main id="main"><div class="card dim"></div></main>
+<script>
+var H12 = 43200000, DAY = 86400000, FAPI = 'https://fapi.binance.com';
+var $ = function(id){ return document.getElementById(id); };
+var state = { d: null, h: null, err: '', at: 0 };
+/* 규칙 정의: 모두 롱만(아니면 포지션 없음), 봉 마감 때 판단해 다음 봉부터 */
+var RULES = [
+  { id: 'sma', tf: 'd', ko: '일봉 SMA50', en: 'Daily SMA50',
+    kd: '일봉 종가가 SMA50 위면 롱, 아래로 마감하면 청산', ed: 'Long while the daily close is above SMA50, exit on a close below' },
+  { id: 'smaer', tf: 'd', ko: '일봉 SMA50 + 횡보 필터', en: 'Daily SMA50 + chop filter',
+    kd: '위와 같고, 진입은 최근 8일 ER(직진성) 0.2 이상일 때만', ed: 'Same, but only enter when the 8-day efficiency ratio is at least 0.2' },
+  { id: 'ema', tf: 'h', ko: '12시간봉 EMA10/50', en: '12h EMA10/50',
+    kd: '12시간봉 EMA10이 EMA50 위면 롱, 아래로 내려가면 청산', ed: 'Long while the 12h EMA10 is above EMA50, exit when it drops below' }
+];
+/* 검증(rule_search.py, 노출 1배, 테이커 0.05%+슬리피지 0.02% 편도, 실제 펀딩비) */
+var BT = {
+  sma:   { is: [53.2, -60.1, 1.16], oos: [23.6, -30.1, 0.83], tr: 23 },
+  smaer: { is: [50.9, -59.2, 1.13], oos: [24.1, -30.1, 0.85], tr: 20 },
+  ema:   { is: [42.8, -51.0, 1.01], oos: [23.7, -32.7, 0.83], tr: 18 },
+  bh:    { is: [34.2, -79.3, 0.77], oos: [-3.2, -68.6, 0.17] }
+};
+
+async function getJSON(url){ var r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+async function kl(iv){
+  var a = await getJSON(FAPI + '/fapi/v1/klines?symbol=BTCUSDT&interval=' + iv + '&limit=500');
+  var rows = a.map(function(k){ return { t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], ct: k[6] }; });
+  var live = rows.length && rows[rows.length - 1].ct > Date.now() ? rows.pop() : null;   // 진행 중인 봉은 따로
+  return { rows: rows, live: live };
+}
+
+/* ---------- 계산 ---------- */
+function sma(c, n){ var o = [], s = 0; for (var i = 0; i < c.length; i++){ s += c[i]; if (i >= n) s -= c[i - n]; o.push(i >= n - 1 ? s / n : null); } return o; }
+function ema(c, n){ var o = [], k = 2 / (n + 1), e = null; for (var i = 0; i < c.length; i++){ e = e == null ? c[i] : e + k * (c[i] - e); o.push(e); } return o; }
+function er(c, n){ var o = []; for (var i = 0; i < c.length; i++){ if (i < n){ o.push(null); continue; } var p = 0; for (var j = i - n + 1; j <= i; j++) p += Math.abs(c[j] - c[j - 1]); o.push(p > 0 ? Math.abs(c[i] - c[i - n]) / p : 0); } return o; }
+// 봉마다 포지션(0/1)과 지표값. 마지막 원소까지(진행 중 봉을 붙이면 '이대로 마감하면')
+function calc(id, c){
+  var pos = [], ind = {};
+  if (id === 'ema'){
+    var f = ema(c, 10), s = ema(c, 50); ind = { f: f, s: s };
+    for (var i = 0; i < c.length; i++) pos.push(i < 50 ? null : f[i] > s[i] ? 1 : 0);
+  } else {
+    var m = sma(c, 50), e = er(c, 8), p = 0; ind = { m: m, e: e };
+    for (var i = 0; i < c.length; i++){
+      if (m[i] == null){ pos.push(null); continue; }
+      if (id === 'sma') p = c[i] > m[i] ? 1 : 0;
+      else { if (p === 1 && c[i] < m[i]) p = 0; else if (p === 0 && c[i] > m[i] && e[i] >= 0.2) p = 1; }
+      pos.push(p);
+    }
+  }
+  return { pos: pos, ind: ind };
+}
+// 거래 목록: 봉 i 마감에 신호 → 다음 봉 시가(≈ 그 봉 종가)에 진입·청산
+function trades(rows, pos){
+  var T = [], cur = null;
+  for (var i = 0; i < rows.length; i++){
+    if (pos[i] == null) continue;
+    if (pos[i] === 1 && !cur) cur = { t0: rows[i].ct + 1, p0: rows[i].c };
+    else if (pos[i] === 0 && cur){ cur.t1 = rows[i].ct + 1; cur.p1 = rows[i].c; cur.r = cur.p1 / cur.p0 - 1; T.push(cur); cur = null; }
+  }
+  return { done: T, open: cur };
+}
+
+/* ---------- 화면 ---------- */
+function fmt(x, d){ return x == null || !isFinite(x) ? '–' : x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function sg(x, d){ return x == null || !isFinite(x) ? '–' : (x >= 0 ? '+' : '') + fmt(x, d); }
+function kst(ms, withH){ var d = new Date(ms + 9 * 3600000); return (d.getUTCFullYear() % 100) + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + (withH ? ' ' + String(d.getUTCHours()).padStart(2, '0') + ':00' : ''); }
+function setSt(cls, txt){ $('st').className = 'st ' + cls; $('st').lastChild.textContent = txt; }
+function posTxt(p){ return p === 1 ? LL('롱', 'Long') : p === 0 ? LL('없음', 'Flat') : '–'; }
+function posCls(p){ return p === 1 ? 'long' : 'dim'; }
+function chart(D){
+  var R = D.rows.slice(-200), c = D.rows.map(function(r){ return r.c; }), m = sma(c, 50).slice(-200), P = calc('sma', c).pos.slice(-200);
+  if (R.length < 2) return '';
+  var W = 600, Hh = 190, pl = 46, pr = 8, pt = 8, pb = 18, lo = Infinity, hi = -Infinity;
+  R.forEach(function(r, i){ lo = Math.min(lo, r.c, m[i] || r.c); hi = Math.max(hi, r.c, m[i] || r.c); });
+  var pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+  var X = function(i){ return pl + (W - pl - pr) * i / (R.length - 1); }, Y = function(v){ return pt + (Hh - pt - pb) * (hi - v) / (hi - lo); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block">', bw = (W - pl - pr) / (R.length - 1);
+  P.forEach(function(p, i){ if (p === 1) s += '<rect x="' + (X(i) + bw * 0.5).toFixed(1) + '" y="' + pt + '" width="' + bw.toFixed(2) + '" height="' + (Hh - pt - pb) + '" fill="var(--up)" opacity=".13"/>'; });
+  for (var k = 0; k <= 3; k++){ var v = lo + (hi - lo) * k / 3; s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" stroke-dasharray="1 3"/><text x="' + (pl - 4) + '" y="' + (Y(v) + 4) + '" font-size="10" text-anchor="end" fill="var(--dim)">' + fmt(v / 1000, 0) + 'k</text>'; }
+  var line = function(arr, col, w, dash){ var d = '', st = false; arr.forEach(function(v, i){ if (v == null){ st = false; return; } d += (st ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); st = true; }); return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+  s += line(m, 'var(--warn)', 1.4, '5 3') + line(R.map(function(r){ return r.c; }), 'var(--ink)', 1.3);
+  s += '<text x="' + pl + '" y="' + (Hh - 4) + '" font-size="10" fill="var(--dim)">' + kst(R[0].t) + '</text><text x="' + (W - pr) + '" y="' + (Hh - 4) + '" font-size="10" text-anchor="end" fill="var(--dim)">' + kst(R[R.length - 1].t) + '</text>';
+  return s + '</svg>';
+}
+function ruleCard(R, D, ivMs){
+  var rows = D.rows, c = rows.map(function(r){ return r.c; }), X = calc(R.id, c), n = rows.length - 1, p = X.pos[n];
+  var px = D.live ? D.live.c : rows[n].c, Tr = trades(rows, X.pos);
+  var cl = c.concat(D.live ? [D.live.c] : []), XL = calc(R.id, cl), pv = XL.pos[cl.length - 1];   // 지금 가격으로 마감하면
+  var chg = n > 0 && X.pos[n - 1] != null && X.pos[n - 1] !== p;
+  var h = '<div class="card rule"><h3>' + LL(R.ko, R.en) + ' <span class="big ' + posCls(p) + '">' + posTxt(p) + '</span>' + (chg ? ' <span class="tag" style="border-color:var(--warn);color:var(--ink)">' + LL('방금 바뀜', 'Just changed') + '</span>' : '') + '</h3>';
+  h += '<div class="small dim why">' + LL(R.kd, R.ed) + '</div><div class="kv">';
+  if (Tr.open) h += '<span>' + LL('진입', 'Entry') + ' ' + kst(Tr.open.t0, R.tf === 'h') + '</span><b>' + fmt(Tr.open.p0, 0) + ' <span class="' + (px >= Tr.open.p0 ? 'long' : 'short') + '">' + sg((px / Tr.open.p0 - 1) * 100, 1) + '%</span></b>';
+  else { var lt = Tr.done[Tr.done.length - 1]; if (lt) h += '<span>' + LL('청산', 'Exited') + ' ' + kst(lt.t1, R.tf === 'h') + '</span><b>' + fmt(lt.p1, 0) + ' <span class="dim">' + LL('그 뒤 ', 'since ') + sg((px / lt.p1 - 1) * 100, 1) + '%</span></b>'; }
+  if (R.id === 'ema'){
+    var f = X.ind.f[n], s = X.ind.s[n];
+    h += '<span>EMA10 / EMA50</span><b>' + fmt(f, 0) + ' / ' + fmt(s, 0) + ' <span class="dim">' + sg((f / s - 1) * 100, 2) + '%</span></b>';
+  } else {
+    var m = X.ind.m[n];
+    h += '<span>SMA50 (' + LL('마감 기준', 'last close') + ')</span><b>' + fmt(m, 0) + ' <span class="dim">' + LL('지금 가격 ', 'price ') + sg((px / m - 1) * 100, 1) + '%</span></b>';
+    if (R.id === 'smaer') h += '<span>ER 8' + LL('일', 'd') + '</span><b>' + fmt(X.ind.e[n], 2) + ' <span class="dim">' + LL('(0.2 이상이면 진입 가능)', '(≥ 0.2 to enter)') + '</span></b>';
+  }
+  h += '<span>' + LL('지금 가격으로 마감하면', 'If it closed at the current price') + '</span><b class="' + posCls(pv) + '">' + posTxt(pv) + '</b>';
+  h += '<span>' + LL('다음 판단', 'Next check') + '</span><b>' + LL('한국 ', 'KST ') + kst(D.live ? D.live.ct + 1 : rows[n].ct + 1 + ivMs, true) + '</b>';
+  var b = BT[R.id];
+  h += '<span>' + LL('검증 2024~ (학습 2020~23)', 'Test 2024– (train 2020–23)') + '</span><b>' + LL('연 ', '') + sg(b.oos[0], 1) + '%' + LL('', '/yr') + ' · MDD ' + fmt(b.oos[1], 0) + '% <span class="dim">(' + sg(b.is[0], 0) + '%, ' + fmt(b.is[1], 0) + '%)</span></b>';
+  h += '</div>';
+  var L = Tr.done.slice(-5).reverse();
+  if (L.length){
+    h += '<div class="scroll" style="margin-top:6px"><table><tr><th>' + LL('진입', 'Entry') + '</th><th>' + LL('청산', 'Exit') + '</th><th class="n">' + LL('결과', 'Result') + '</th></tr>';
+    L.forEach(function(t){ h += '<tr><td>' + kst(t.t0, R.tf === 'h') + ' ' + fmt(t.p0, 0) + '</td><td>' + kst(t.t1, R.tf === 'h') + ' ' + fmt(t.p1, 0) + '</td><td class="n ' + (t.r > 0 ? 'long' : 'short') + '">' + sg(t.r * 100, 1) + '%</td></tr>'; });
+    h += '</table></div>';
+  }
+  return { html: h + '</div>', pos: p, chg: chg };
+}
+function render(){
+  $('ttl').textContent = LL('추세 규칙 (롱만)', 'Trend rules (long only)');
+  $('langBtn').textContent = LANG === 'ko' ? 'EN' : '한';
+  $('themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '☾';
+  var m = $('main');
+  if (!state.d || !state.h){
+    m.innerHTML = '<div class="card">' + (state.err ? '<b class="short">' + LL('바이낸스 봉을 못 받았어요', 'Could not load Binance candles') + '</b><div class="small dim">' + state.err + '</div>' : LL('받는 중…', 'Loading…')) + '</div>';
+    return;
+  }
+  var out = RULES.map(function(R){ return ruleCard(R, R.tf === 'd' ? state.d : state.h, R.tf === 'd' ? DAY : H12); });
+  var nL = out.filter(function(o){ return o.pos === 1; }).length, px = state.h.live ? state.h.live.c : state.h.rows[state.h.rows.length - 1].c;
+  var h = '<div class="card"><h3>' + LL('지금', 'Now') + '</h3><div class="big ' + (nL ? 'long' : 'dim') + '">' + LL('롱 ' + nL + ' / 3', nL + ' of 3 long') + '</div>';
+  h += '<div class="small dim">' + LL('BTC ' + fmt(px, 0) + ' · 세 규칙 모두 롱만 해요. 아니면 포지션 없이 기다림(숏 안 함)', 'BTC ' + fmt(px, 0) + ' · All three are long-only; otherwise stay flat (no shorts)') + '</div></div>';
+  h += out.map(function(o){ return o.html; }).join('');
+  h += '<div class="card"><h3>' + LL('일봉과 SMA50 (최근 200일)', 'Daily close and SMA50 (last 200 days)') + '</h3>' + chart(state.d) + '<div class="small dim">' + LL('초록 = 일봉 SMA50 규칙이 롱인 구간, 주황 점선 = SMA50', 'Green = daily SMA50 rule in a long, orange dashed = SMA50') + '</div></div>';
+  h += '<div class="card small"><h3>' + LL('검증 방법과 주의', 'How it was tested') + '</h3><ul>';
+  h += '<li>' + LL('바이낸스 BTCUSDT 무기한 선물 1시간봉 2020-01~2026-12에서 단순 규칙 25개 × 봉 4종(1h·4h·12h·1d) × 롱·숏/롱만 = 200개를 시험. 2020~2023으로 고르고 2024~를 처음 보는 구간으로 확인. 이 세 개만 두 구간 모두 샤프 0.8 이상', 'Tested 200 combinations (25 simple rules × 1h/4h/12h/1d × long-short/long-only) on Binance BTCUSDT perpetual 1h data, Jan 2020–Dec 2026. Picked on 2020–23, checked on 2024– as unseen data. Only these three had Sharpe ≥ 0.8 in both') + '</li>';
+  h += '<li>' + LL('노출 1배(레버리지 없음), 수수료 0.05% + 슬리피지 0.02%(편도), 실제 펀딩비 포함. 같은 기간 그냥 보유: 검증 연 ' + sg(BT.bh.oos[0], 1) + '%·MDD ' + fmt(BT.bh.oos[1], 0) + '% (학습 연 ' + sg(BT.bh.is[0], 0) + '%·MDD ' + fmt(BT.bh.is[1], 0) + '%)', '1× exposure (no leverage), 0.05% fee + 0.02% slippage per side, real funding. Buy-and-hold in the same periods: test ' + sg(BT.bh.oos[0], 1) + '%/yr, MDD ' + fmt(BT.bh.oos[1], 0) + '% (train ' + sg(BT.bh.is[0], 0) + '%/yr, MDD ' + fmt(BT.bh.is[1], 0) + '%)') + '</li>';
+  h += '<li>' + LL('수익은 몇 번의 큰 상승장에서 거의 다 나오고 그사이 작은 손절이 이어져요. 학습 구간 최대 낙폭은 −51~−60%였고 2025년엔 거의 본전이었어요. 200개 중에서 고른 것이라 실제로는 더 나쁠 수 있어요', 'Most of the gain comes from a few big rallies, with runs of small losses in between. Max drawdown in the training period was −51 to −60%, and 2025 was roughly flat. Picked from 200 candidates, so live results may be worse') + '</li>';
+  h += '<li>' + LL('판단 시각: 일봉은 한국 09시, 12시간봉은 09시·21시 마감 직후. 표시만 하고 주문하지 않아요', 'Checks: right after the daily close (09:00 KST) and the 12h closes (09:00/21:00 KST). Display only, no orders') + '</li></ul>';
+  h += '<div class="dim" style="margin-top:6px">' + LL('갱신 ', 'Updated ') + kst(state.at, false) + ' ' + new Date(state.at + 9 * 3600000).toISOString().slice(11, 19) + LL(' (한국)', ' KST') + '</div></div>';
+  m.innerHTML = h;
+  if (EMBED && window.parent !== window){ try { window.parent.postMessage({ tr: { n: nL, chg: out.some(function(o){ return o.chg; }), t: Date.now() } }, location.origin); } catch (e){} }
+}
+async function load(){
+  setSt('', LL('받는 중…', 'Loading…'));
+  try { var a = await Promise.all([kl('1d'), kl('12h')]); state.d = a[0]; state.h = a[1]; state.err = ''; state.at = Date.now(); setSt('live', 'Binance'); }
+  catch (e){ state.err = e.message; setSt('bad', LL('바이낸스 못 받음', 'Binance failed')); }
+  render();
+}
+$('langBtn').onclick = function(){ LANG = LANG === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('btcLang', LANG); } catch (e){} document.documentElement.lang = LANG; render(); };
+$('themeBtn').onclick = function(){ var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('btcTheme', t); } catch (e){} render(); };
+if (!window.__TEST__){
+  render(); load();
+  setInterval(function(){ if (!document.hidden) load(); }, 300000);   // 5분마다(지금 가격·'이대로 마감하면')
+  // 12시간봉 마감(UTC 0·12시) 1분 뒤 다시 판단
+  (function sched(){ var now = Date.now(), nx = Math.floor(now / H12) * H12 + H12 + 60000; setTimeout(function(){ load(); sched(); }, nx - now); })();
+}
+</script>
+</body>
+</html>
