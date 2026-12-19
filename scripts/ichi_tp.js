@@ -1,4 +1,4 @@
-// 일목 대시보드 익절 거리 비교(수동): v1.4.2 조합(구간 1.5·4시간 ±2·5분 6봉·3분 20/1분 30·1시간 구름 손절 ≥0.15%·지정가 진입)을 그대로 두고
+// 일목 대시보드 익절 거리 비교(수동): v1.5.0 조합(구간 1.5·4시간 ±2·15분 6봉·5분 20/3분 30·1시간 구름 손절 ≥0.15%·지정가 진입)을 그대로 두고
 // 익절만 2R~10R·본전 이동·추적 청산으로 바꿔 OKX BTC-USDT-SWAP 1분봉(기본 180일)·VIP2 수수료·펀딩비로 비교. 앞 2/3 = 학습, 뒤 1/3 = 검증
 // 실행: GitHub Actions 'Ichimoku take-profit compare' (이 파일을 바꿔 푸시하면 돎). 결과는 실행 로그·요약. 한 거래 최대 보유 CAP_D일(기본 3일), 넘으면 종가 청산
 const fs = require('fs');
@@ -15,7 +15,7 @@ const RealDate = Date, realNow = Date.now.bind(Date); Date.now = () => simNow;
 const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240 };
 const env = { $:() => mk(), store:{ get(){ return null; }, set(){} }, LL:(k) => k, tr:k => k, indP:() => [9, 26, 52], FAPI:'', SYM:'BTCUSDT', IV_MIN, NQ:true, ST:{},
   nfx:(v, d) => Number(v).toFixed(d), document:{ hidden:true, createElement:mk, body:mk(), addEventListener(){} }, window:{}, addEventListener(){}, setInterval(){}, clearInterval(){}, setTimeout(){}, fetch:null };
-const BASE = { near:1.5, sc:2, w3:20, w1:30, w5:6, smin:0, rr:3, gate:false };   /* v1.4.2 대시보드 조합, gate:false = 신호를 모두 기록(손절 폭 0.15% 미만은 아래에서 뺌) */   /* gate:false = 손절 폭과 상관없이 신호를 모두 기록(손절은 pick에서 고름) */
+const BASE = { near:1.5, sc:2, w3:20, w1:30, w5:6, smin:0, rr:3, gate:false };   /* v1.5.0 대시보드 조합, gate:false = 신호를 모두 기록(손절 폭 0.15% 미만은 아래에서 뺌) */   /* gate:false = 손절 폭과 상관없이 신호를 모두 기록(손절은 pick에서 고름) */
 const PATCH = [['rule', /const RULE = \{[^}]*\}/, P => 'const RULE = ' + JSON.stringify(P)]];   /* index.html 일목 대시보드의 판정 규칙 한 줄을 바꿈 */
 const mkI = (o) => {
   const P = { ...BASE, ...o }; let code = blk;
@@ -24,7 +24,8 @@ const mkI = (o) => {
   new Function(...Object.keys(env), `let lastPrice; Object.defineProperty(globalThis, '__lp', { set(v){ lastPrice = v; }, configurable:true }); ${code}`)(...Object.values(env));
   return globalThis.__I;
 };
-const MS = { '1m':6e4, '3m':18e4, '5m':3e5, '1h':36e5, '4h':144e5 };
+const MS = { '1m':6e4, '3m':18e4, '5m':3e5, '15m':9e5, '1h':36e5, '4h':144e5 };
+const TF = ['4h', '1h', '15m', '5m', '3m'];   /* v1.5.0 대시보드 시간대(1분봉 M으로 진행 중인 봉을 만듦) */
 const MAKER = +(process.env.MAKER || 0.015) / 100, TAKER = +(process.env.TAKER || 0.036) / 100;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HOSTS = ['https://www.okx.com', 'https://aws.okx.com', 'https://my.okx.com']; let HOST = null, SRC = 'okx';
@@ -40,7 +41,7 @@ async function okx(path){
   }
   throw new Error('OKX 데이터를 못 받음: ' + err);
 }
-const OKBAR = { '1m':'1m', '3m':'3m', '5m':'5m', '1h':'1H', '4h':'4H' };
+const OKBAR = { '1m':'1m', '3m':'3m', '5m':'5m', '15m':'15m', '1h':'1H', '4h':'4H' };
 async function klines(iv, from, to){
   const m = new Map(); let after = to;
   while (after > from){
@@ -76,18 +77,18 @@ const VAR = [
 async function run(){
   const end = Math.floor(realNow() / 6e4) * 6e4, start = end - DAYS * 864e5;
   const D = {};
-  for (const iv of ['4h', '1h', '5m', '3m', '1m']) D[iv] = await klines(iv, start - 310 * MS[iv], end);
+  for (const iv of ['4h', '1h', '15m', '5m', '3m', '1m']) D[iv] = await klines(iv, start - 310 * MS[iv], end);
   const FUND = await fundingHist(start - 864e5, end + 864e5);
   console.log('source', HOST, Object.entries(D).map(([k, v]) => k + ':' + v.length).join(' '), 'funding:' + FUND.length);
   const fAvg = FUND.length ? FUND.reduce((x, f) => x + f.r, 0) / FUND.length : 0, f0 = FUND.length ? FUND[0].t : Infinity;
   const fundAt = (a, b) => { let s = 0; for (let t = Math.ceil(a / 288e5) * 288e5; t <= b && t < f0; t += 288e5) s += fAvg; for (const f of FUND) if (f.t > a && f.t <= b) s += f.r; return s; };
   const M = D['1m'], i0 = M.findIndex(k => k.t >= start);
-  const I = mkI({}), idx = {}; for (const iv of ['4h', '1h', '5m', '3m']) idx[iv] = 0;
+  const I = mkI({}), idx = {}; for (const iv of TF) idx[iv] = 0;
   const SG = []; let prev = false;
   for (let j = i0; j < M.length; j++){
     const T = M[j].t + 6e4; simNow = T + 1000; globalThis.__lp = M[j].c;
-    const data = { '1m':M.slice(Math.max(0, j - 299), j + 1).map(k => ({ ...k })) };
-    for (const iv of ['4h', '1h', '5m', '3m']){
+    const data = {};
+    for (const iv of TF){
       const A = D[iv]; while (idx[iv] < A.length && A[idx[iv]].t + MS[iv] <= T) idx[iv]++;
       const closed = A.slice(Math.max(0, idx[iv] - 299), idx[iv]).map(k => ({ ...k }));
       const ot = Math.floor(T / MS[iv]) * MS[iv];
@@ -128,7 +129,7 @@ async function run(){
     return { n, w:v.filter(x => x.n > 0).length / n, m, se:sd / Math.sqrt(n), s, dd, mr, hold:v.reduce((a, x) => a + (x.te - x.t0), 0) / n / 36e5, cap:v.filter(x => x.kd === 'cap').length / n }; };
   const cell = (z, dn) => z ? `${z.n}건(하루 ${(z.n / dn).toFixed(2)}) · 승률 ${Math.round(z.w * 100)}% · ${fm(z.m)}R ±${z.se.toFixed(2)} · 합 ${fm(z.s)}R · 최대 연속 손실 ${z.mr} · 최대 낙폭 ${z.dd.toFixed(1)}R · 평균 보유 ${z.hold.toFixed(1)}시간${z.cap ? ` · 시간 초과 ${Math.round(z.cap * 100)}%` : ''}` : '—';
   const L = [`데이터: OKX ${HOST} BTC-USDT-SWAP 1분봉 ${new Date(start + 9 * 36e5).toISOString().slice(0, 10)}~${new Date(end + 9 * 36e5).toISOString().slice(0, 10)} (한국 날짜), 학습 ~${new Date(cut + 9 * 36e5).toISOString().slice(0, 10)} / 검증 그 뒤`,
-    `조합: v1.4.2 대시보드(구간 1.5·4시간 ±2·5분 6봉·3분 20/1분 30·1시간 구름 손절 ≥0.15%·지정가 진입·경고 포함). 수수료 메이커 ${(MAKER * 100).toFixed(3)}%·테이커 ${(TAKER * 100).toFixed(3)}%, 펀딩비 포함. 최대 보유 ${CAP / 1440}일. 거래가 열려 있는 동안 새 신호는 건너뜀`,
+    `조합: v1.5.0 대시보드(구간 1.5·4시간 ±2·15분 6봉·5분 20/3분 30·1시간 구름 손절 ≥0.15%·지정가 진입·경고 포함). 수수료 메이커 ${(MAKER * 100).toFixed(3)}%·테이커 ${(TAKER * 100).toFixed(3)}%, 펀딩비 포함. 최대 보유 ${CAP / 1440}일. 거래가 열려 있는 동안 새 신호는 건너뜀`,
     `신호 ${SG.length}개`, '', '| 익절 방식 | 학습(앞 2/3) | 검증(뒤 1/3) | 전체 |', '|---|---|---|---|'];
   for (const v of VAR){
     const tr = []; let busy = 0;

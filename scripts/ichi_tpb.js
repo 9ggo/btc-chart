@@ -1,5 +1,5 @@
 // 일목 대시보드 익절 거리 비교 — 바이낸스 판(수동): ichi_tp.js와 같은 조합·같은 익절 방식을 바이낸스 BTCUSDT 무기한 선물 1분봉 공개 아카이브
-// (data.binance.vision 월별 파일, 2020-01부터)로 돌림. 3분·5분·1시간·4시간봉은 1분봉을 묶어서 만듦. 수수료는 OKX VIP2(원식님 거래소), 펀딩비는 바이낸스 기록
+// (data.binance.vision 월별 파일, 2020-01부터)로 돌림. 3분·5분·15분·1시간·4시간봉은 1분봉을 묶어서 만듦. 수수료는 OKX VIP2(원식님 거래소), 펀딩비는 바이낸스 기록
 // 실행: GitHub Actions 'Ichimoku take-profit compare (Binance)' (이 파일을 바꿔 푸시하면 돎). 해마다 병렬(sig) → 합치기(sum). 결과는 실행 로그·요약
 const fs = require('fs');
 const DAYS = +(process.env.DAYS || 180), MODE = process.argv[2] || 'sig';
@@ -15,7 +15,7 @@ const RealDate = Date, realNow = Date.now.bind(Date); Date.now = () => simNow;
 const IV_MIN = { '1m':1, '3m':3, '5m':5, '15m':15, '30m':30, '1h':60, '2h':120, '4h':240 };
 const env = { $:() => mk(), store:{ get(){ return null; }, set(){} }, LL:(k) => k, tr:k => k, indP:() => [9, 26, 52], FAPI:'', SYM:'BTCUSDT', IV_MIN, NQ:true, ST:{},
   nfx:(v, d) => Number(v).toFixed(d), document:{ hidden:true, createElement:mk, body:mk(), addEventListener(){} }, window:{}, addEventListener(){}, setInterval(){}, clearInterval(){}, setTimeout(){}, fetch:null };
-const BASE = { near:1.5, sc:2, w3:20, w1:30, w5:6, smin:0, rr:3, gate:false };   /* v1.4.2 대시보드 조합, gate:false = 신호를 모두 기록(손절 폭 0.15% 미만은 아래에서 뺌) */   /* gate:false = 손절 폭과 상관없이 신호를 모두 기록(손절은 pick에서 고름) */
+const BASE = { near:1.5, sc:2, w3:20, w1:30, w5:6, smin:0, rr:3, gate:false };   /* v1.5.0 대시보드 조합, gate:false = 신호를 모두 기록(손절 폭 0.15% 미만은 아래에서 뺌) */   /* gate:false = 손절 폭과 상관없이 신호를 모두 기록(손절은 pick에서 고름) */
 const PATCH = [['rule', /const RULE = \{[^}]*\}/, P => 'const RULE = ' + JSON.stringify(P)]];   /* index.html 일목 대시보드의 판정 규칙 한 줄을 바꿈 */
 const mkI = (o) => {
   const P = { ...BASE, ...o }; let code = blk;
@@ -24,7 +24,8 @@ const mkI = (o) => {
   new Function(...Object.keys(env), `let lastPrice; Object.defineProperty(globalThis, '__lp', { set(v){ lastPrice = v; }, configurable:true }); ${code}`)(...Object.values(env));
   return globalThis.__I;
 };
-const MS = { '1m':6e4, '3m':18e4, '5m':3e5, '1h':36e5, '4h':144e5 };
+const MS = { '1m':6e4, '3m':18e4, '5m':3e5, '15m':9e5, '1h':36e5, '4h':144e5 };
+const TF = ['4h', '1h', '15m', '5m', '3m'];   /* v1.5.0 대시보드 시간대(1분봉 M으로 진행 중인 봉을 만듦) */
 const MAKER = +(process.env.MAKER || 0.015) / 100, TAKER = +(process.env.TAKER || 0.036) / 100;
 const CAP = Math.round(+(process.env.CAP_D || 3) * 1440);
 /* 익절 방식: t = 고정 목표 R, be = 이만큼 가면 손절을 진입가로, tr = 이만큼 가면 추적 시작(최고점 − tw R) */
@@ -71,16 +72,16 @@ async function sig(){
   const FROM = process.env.FROM, TO = process.env.TO;
   const { M, F:FUND } = await load(ymAdd(FROM, -3), ymAdd(TO, 1));
   const start = ymT(FROM), end = Math.min(ymT(ymAdd(TO, 1)), M[M.length - 1].t + 6e4);
-  const D = { '1m':M }; for (const iv of ['3m', '5m', '1h', '4h']) D[iv] = agg(M, MS[iv]);
+  const D = { '1m':M }; for (const iv of ['3m', '5m', '15m', '1h', '4h']) D[iv] = agg(M, MS[iv]);
   const fAvg = FUND.length ? FUND.reduce((x, f) => x + f.r, 0) / FUND.length : 1e-4;
   const fundAt = (a, b) => { let s = 0; if (!FUND.length){ for (let t = Math.ceil(a / 288e5) * 288e5; t <= b; t += 288e5) s += fAvg; return s; } for (const f of FUND) if (f.t > a && f.t <= b) s += f.r; return s; };
   const i0 = M.findIndex(k => k.t >= start);
-  const I = mkI({}), idx = {}; for (const iv of ['4h', '1h', '5m', '3m']) idx[iv] = 0;
+  const I = mkI({}), idx = {}; for (const iv of TF) idx[iv] = 0;
   const SG = []; let prev = false;
   for (let j = i0; j < M.length && M[j].t < end; j++){
     const T = M[j].t + 6e4; simNow = T + 1000; globalThis.__lp = M[j].c;
-    const data = { '1m':M.slice(Math.max(0, j - 299), j + 1).map(k => ({ ...k })) };
-    for (const iv of ['4h', '1h', '5m', '3m']){
+    const data = {};
+    for (const iv of TF){
       const A = D[iv]; while (idx[iv] < A.length && A[idx[iv]].t + MS[iv] <= T) idx[iv]++;
       const closed = A.slice(Math.max(0, idx[iv] - 299), idx[iv]).map(k => ({ ...k }));
       const ot = Math.floor(T / MS[iv]) * MS[iv];
@@ -131,8 +132,8 @@ function sum(){
     const m = s / n, sd = Math.sqrt(v.reduce((a, x) => a + (x.n - m) ** 2, 0) / Math.max(1, n - 1));
     return { n, w:v.filter(x => x.n > 0).length / n, m, se:sd / Math.sqrt(n), s, dd, mr, hold:v.reduce((a, x) => a + (x.te - x.t0), 0) / n / 36e5, cap:v.filter(x => x.kd === 'cap').length / n }; };
   const cell = (z, dn) => z ? `${z.n}건(하루 ${(z.n / dn).toFixed(2)}) · 승률 ${Math.round(z.w * 100)}% · ${fm(z.m)}R ±${z.se.toFixed(2)} · 합 ${fm(z.s)}R · 최대 연속 손실 ${z.mr} · 최대 낙폭 ${z.dd.toFixed(1)}R · 평균 보유 ${z.hold.toFixed(1)}시간${z.cap ? ` · 시간 초과 ${Math.round(z.cap * 100)}%` : ''}` : '—';
-  const L = [`데이터: 바이낸스 BTCUSDT 무기한 선물 1분봉 월별 아카이브 ${d9(start)}~${d9(end)} (한국 날짜). 3분·5분·1시간·4시간봉은 1분봉을 묶음. 학습 = 앞 2/3 (~${d9(cut)}), 검증 = 뒤 1/3`,
-    `조합: v1.4.2 대시보드(구간 1.5·4시간 ±2·5분 6봉·3분 20/1분 30·1시간 구름 손절 ≥0.15%·지정가 진입·경고 포함). 수수료 OKX VIP2 메이커 ${(MAKER * 100).toFixed(3)}%·테이커 ${(TAKER * 100).toFixed(3)}%, 펀딩비 = 바이낸스 기록. 최대 보유 ${CAP / 1440}일. 거래가 열려 있는 동안 새 신호는 건너뜀(해마다 따로 계산해서 해 경계만 예외)`,
+  const L = [`데이터: 바이낸스 BTCUSDT 무기한 선물 1분봉 월별 아카이브 ${d9(start)}~${d9(end)} (한국 날짜). 3분·5분·15분·1시간·4시간봉은 1분봉을 묶음. 학습 = 앞 2/3 (~${d9(cut)}), 검증 = 뒤 1/3`,
+    `조합: v1.5.0 대시보드(구간 1.5·4시간 ±2·15분 6봉·5분 20/3분 30·1시간 구름 손절 ≥0.15%·지정가 진입·경고 포함). 수수료 OKX VIP2 메이커 ${(MAKER * 100).toFixed(3)}%·테이커 ${(TAKER * 100).toFixed(3)}%, 펀딩비 = 바이낸스 기록. 최대 보유 ${CAP / 1440}일. 거래가 열려 있는 동안 새 신호는 건너뜀(해마다 따로 계산해서 해 경계만 예외)`,
     `신호 ${files.reduce((a, f) => a + f.sig, 0)}개 (해마다: ${files.map(f => f.from.slice(0, 4) + ' ' + f.sig).join(', ')})`, '',
     '| 익절 방식 | 학습(앞 2/3) | 검증(뒤 1/3) | 전체 |', '|---|---|---|---|'];
   const all = {};
