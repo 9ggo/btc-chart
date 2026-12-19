@@ -134,6 +134,7 @@ function card(v){
   const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
   return `<div class="card ${v.side}"><h3>${esc(v.head)}</h3>
     <div class="blk ${v.blocks.length ? '' : 'ok'}">${v.blocks.length ? LL('알림 기준을 넘지 않은 이유: ', 'Not alerting: ') + esc(v.blocks.join('; ')) : LL('알림 기준을 모두 넘었어요.', 'All alert conditions met.')}</div>
+    <div class="small ldiff" data-entry="${v.entry}" data-sl="${v.sl}" data-tp1="${v.tp1}" data-side="${v.side}" style="margin-top:6px"></div>
     <div class="probs"><div>${LL('동전 던지기', 'Coin flip')}<b>${Math.round(v.p_rw * 100)}%</b></div><div>${LL('가격 구조만', 'Structure only')}<b>${Math.round(v.p_struct * 100)}%</b></div><div>${LL('모든 근거', 'All evidence')}<b>${Math.round(v.p * 100)}%</b></div><div>${LL('기대값', 'Expected')}<b>${(v.ev >= 0 ? '+' : '') + v.ev.toFixed(2)}R</b></div></div>
     <h4>${LL('계획', 'Plan')}</h4>${ul(v.plan.concat(v.size))}
     <h4>${LL('왜 이 확률인가', 'Why this probability')}</h4>${ul(v.why)}
@@ -208,12 +209,34 @@ function draw(forceSet){
     const go = vs.length && !vs[0].blocks.length;
     $('pill').hidden = false; $('pill').className = 'pill' + (go ? ' go' : ''); $('pill').textContent = go ? LL('알림: ' + vs[0].kr + ' 고려', 'Alert: ' + (vs[0].side === 'long' ? 'Long' : 'Short')) : LL('관망', 'Wait');
     $('price').textContent = fmt(v.price, 1);
-    $('when').textContent = LL(`기준 봉 ${v.time} 마감`, `Bar ${v.time} KST`);
+    const upd = new Date(v.updated + 9 * 3600e3).toISOString().slice(11, 19);
+    $('when').textContent = v.live ? LL(`${v.time} 마감 봉 요인 + 현재가로 다시 계산 · ${upd}`, `Bar ${v.time} factors + live price · ${upd} KST`) : LL(`기준 봉 ${v.time} 마감 · ${upd}`, `Bar ${v.time} close · ${upd} KST`);
   }
   s += history(DATA.history) + report(DATA.report);
-  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 15분봉 마감마다 새로 계산하고, 이 화면은 1분마다 새로 받아요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Recomputed every 15m bar, refreshed every minute here. No orders are placed.')}</div>`;
+  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 요인은 15분봉 마감마다, 진입가·손절·확률은 1분마다 현재가로 다시 계산해요. 알림은 15분봉 마감 때만 내요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Factors update every 15m bar close; entry, stop and probabilities are recomputed with the live price every minute. Alerts only at bar close. No orders are placed.')}</div>`;
   m.innerHTML = s;
+  if (LIVE) liveDiff(LIVE);
 }
+
+/* 실시간 가격(OKX 무기한 선물 체결가): 판단은 PC가 1분마다 다시 계산하고, 그사이 가격은 여기서 바로 보여 줌 */
+let LIVE = 0, ws = null;
+function liveDiff(px){
+  $('price').textContent = fmt(px, 1);
+  document.querySelectorAll('.ldiff').forEach(el => {
+    const e = +el.dataset.entry, sl = +el.dataset.sl, tp = +el.dataset.tp1, lg = el.dataset.side === 'long';
+    const d = (px / e - 1) * 100, gone = lg ? (px <= sl || px >= tp) : (px >= sl || px <= tp);
+    el.innerHTML = gone ? `<span class="neg"><b>${LL('지금 가격', 'Live')} ${fmt(px, 1)}</b> — ${LL('손절가나 익절1을 이미 지나 이 계획은 쓸 수 없어요. 다음 갱신을 기다리세요.', 'already past SL or TP1, this plan is void. Wait for the next update.')}</span>`
+      : `<span class="dim">${LL('지금 가격', 'Live')} <b style="color:var(--ink)">${fmt(px, 1)}</b> (${LL('계획 진입가보다', 'vs plan entry')} ${(d >= 0 ? '+' : '') + d.toFixed(2)}%)</span>`;
+  });
+}
+function liveWS(){
+  try { ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/public'); } catch (e) { return; }
+  let ping = null;
+  ws.onopen = () => { ws.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'tickers', instId: 'BTC-USDT-SWAP' }] })); ping = setInterval(() => { try { ws.send('ping'); } catch (e) {} }, 25e3); };
+  ws.onmessage = ev => { if (ev.data === 'pong') return; try { const m = JSON.parse(ev.data); if (m.data && m.data[0] && m.data[0].last) { LIVE = +m.data[0].last; liveDiff(LIVE); } } catch (e) {} };
+  ws.onclose = () => { clearInterval(ping); setTimeout(liveWS, 5e3); };
+}
+liveWS();
 
 function bindSet(){
   $('saveBtn').onclick = async () => {
@@ -236,7 +259,7 @@ $('main').addEventListener('click', async e => {
 });
 
 draw(); load();
-setInterval(() => { if (!document.hidden) load(); }, 60e3);
+setInterval(() => { if (!document.hidden) load(); }, 20e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script>
 </body>
