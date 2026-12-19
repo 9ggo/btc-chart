@@ -73,6 +73,8 @@ def describe(key, x, ctx, side):
         return "주말"
     if key == "us_session":
         return "미국 장중"
+    if key == "stop_atr":
+        return f"손절 폭이 15분 변동성(ATR)의 {ctx.get('stop_atr', 0):.1f}배"
     return f"{x:+.2f}"
 
 
@@ -119,20 +121,21 @@ def factor_item(c, ctx, side, b):
             "refs": ", ".join(SHORT_REF.get(r, r) for r in info["refs"][:2]), "tag": learned_tag(key, b).strip(" ()")}
 
 
-def build_view(res, other, cur, sim, notes, health, cfg, size, ev_min, sid, mk, blocks):
+def build_view(res, other, cur, sim, notes, health, cfg, size, ev_min, sid, mk, blocks, tier=None):
     """한 방향(롱 또는 숏)의 판단 설명을 구조화된 dict로. 메일과 웹 페이지가 같이 씀."""
     side = res["side"]
     kr = "롱" if side == "long" else "숏"
     pl, ctx, b = res["plan"], res["ctx"], (cur.get("weights") or M.prior_vec()[0])
     T = kst(mk.close_ts[-1])
-    alert = not blocks
-    v = {"side": side, "kr": kr, "alert": alert, "blocks": list(blocks), "p": res["p"], "ev": res["ev"],
+    tier = tier or ("full" if not blocks else "wait")
+    alert = tier == "full"
+    v = {"side": side, "kr": kr, "alert": alert, "tier": tier, "blocks": list(blocks), "p": res["p"], "ev": res["ev"],
          "p_rw": res["p_rw"], "p_struct": res["p_struct"], "ev_min": ev_min, "sid": sid,
          "entry": pl["entry"], "sl": pl["sl"], "tp1": pl["tp1"], "tp2": pl["tp2"],
          "rr1": pl["rr1"], "rr2": pl["rr2"], "stop_pct": pl["stop_pct"],
          "time": f"{T:%m/%d %H:%M}"}
-    v["head"] = (f"{kr} 고려 · 익절확률 {res['p']*100:.0f}% · 기대값 {res['ev']:+.2f}R" if alert
-                 else f"관망 · {kr} {res['p']*100:.0f}% · 기대값 {res['ev']:+.2f}R")
+    v["head"] = {"full": f"{kr} 고려", "lite": f"{kr} 가볍게 (크기 절반)"}.get(tier, f"관망 · {kr}") + \
+        f" · 익절확률 {res['p']*100:.0f}% · 기대값 {res['ev']:+.2f}R"
     v["plan"] = [f"진입: {pl['entry']:,.1f} 부근 (확률·기대값은 이 가격 진입 기준이에요)",
                  f"손절: {pl['sl']:,.1f} ({pl['stop_pct']:.2f}%, {pl['sl_why']})",
                  f"익절1: {pl['tp1']:,.1f} ({pl['rr1']:.1f}R, {pl['tp1_why']}) → 절반 정리 후 손절을 본전으로",
@@ -146,10 +149,18 @@ def build_view(res, other, cur, sim, notes, health, cfg, size, ev_min, sid, mk, 
             v["size"].append("증거금 상한에 걸려 포지션을 줄였어요.")
     else:
         v["size"] = ["켈리 기준으로 걸 만한 우위가 없어 권장 크기가 없어요 (들어가지 않는 쪽을 권해요)."]
+    alts = res.get("alts") or []
+    v["alts"] = [f"손절 {a['plan']['stop_pct']:.2f}%({a['plan']['sl_why'].split(',')[0]}) · 익절1 {a['plan']['rr1']:.1f}R → "
+                 f"확률 {a['p']*100:.0f}%, 기대값 {a['ev']:+.2f}R" for a in alts[:3]]
     v["why"] = [f"아무 정보 없는 동전 던지기라면 이 손익비({pl['rr1']:.1f}R)에서 익절1이 먼저 닿을 확률은 {res['p_rw']*100:.0f}%예요.",
                 f"가격 구조만 반영하면 {res['p_struct']*100:.0f}%, 아래 근거를 모두 반영하면 {res['p']*100:.0f}%로 봐요.",
                 f"수수료·슬리피지(왕복 {cfg['fee_slip_pct']:.2f}%)까지 빼면 1번 걸 때 기대값은 {res['ev']:+.2f}R이에요"
-                f" (알림 기준 {ev_min:.2f}R)."]
+                f" (알림 기준 {ev_min:.2f}R, 가볍게 {cfg.get('ev_min_lite', 0):.2f}R)."]
+    if alts:
+        v["why"].append(f"손절 폭·익절 목표를 달리한 계획 {len(alts) + 1}개 중 기대값이 가장 높은 것을 골랐어요"
+                        f" (손절 {pl['stop_pct']:.2f}% = 변동성의 {pl['risk'] / pl['atr']:.1f}배).")
+    if tier == "lite":
+        v["why"].append("기대값이 알림 기준에는 못 미쳐 권장 크기를 절반으로 줄였어요.")
     v["pro"] = [factor_item(c, ctx, side, b) for c in res["contrib"] if c[1] > 0.001][:5]
     v["con"] = [factor_item(c, ctx, side, b) for c in res["contrib"] if c[1] < -0.001][:5]
     v["sim"] = None
@@ -209,6 +220,8 @@ def view_text(v):
         f" [{f['refs']}]" if f["refs"] else "") + (f" ({f['tag']})" if f["tag"] else "")
     L += ["■ 근거 (확률을 올린 것)"] + ([fl(f) for f in v["pro"]] or [" (뚜렷한 근거 없음)"])
     L += ["", "■ 반대 근거 (확률을 내린 것)"] + ([fl(f) for f in v["con"]] or [" (뚜렷한 반대 근거 없음)"])
+    if v.get("alts"):
+        L += ["", "■ 다른 손절 폭으로 세운 계획"] + ["- " + a for a in v["alts"]]
     if v["sim"]:
         L += ["", "■ 비슷했던 과거 상황", v["sim"]]
     L += ["", "■ 이 판단을 버릴 조건"] + ["- " + k for k in v["kill"]]

@@ -189,9 +189,25 @@ class Market:
         return i >= 400 and self.ema1h[i] is not None and self.atr[i] > 0
 
     # ------------------------------------------------------------ 매매 계획
-    def plan(self, i, side, cfg, entry=None):
+    def plans(self, i, side, cfg, entry=None):
+        """손절 폭·익절 목표를 달리한 계획 후보들 (같은 자리라도 손절 폭에 따라 기대값이 달라짐)"""
+        out, seen = [], set()
+        for sa, rr in cfg.get("plan_variants", [[None, None]]):
+            pl = self.plan(i, side, cfg, entry, stop_atr=sa, rr=rr)
+            if not pl:
+                continue
+            key = (round(pl["sl"], 1), round(pl["tp1"], 1))
+            if key in seen:
+                continue
+            seen.add(key)
+            pl["variant"] = len(out)
+            out.append(pl)
+        return out
+
+    def plan(self, i, side, cfg, entry=None, stop_atr=None, rr=None):
         """구조 기반 손절/익절. 반환 dict 또는 None.
-        entry: 지금 가격(봉 중간 갱신용). 없으면 i번 봉 종가."""
+        entry: 지금 가격(봉 중간 갱신용). 없으면 i번 봉 종가.
+        stop_atr: 손절을 구조 대신 'ATR × 이 값'으로. rr: 익절1을 구조 대신 이 손익비로."""
         sgn = 1 if side == "long" else -1
         entry = entry or self.c[i]
         a = self.atr[i]
@@ -209,7 +225,9 @@ class Market:
             cands.append((max(self.h[i - 11:i + 1]) + buf, "최근 3시간 고점 위"))
         lo_d, hi_d = cfg["sl_min_atr"] * a, cfg["sl_max_atr"] * a
         valid = [(sl, w) for sl, w in cands if sgn * (entry - sl) > 0 and lo_d <= abs(entry - sl) <= hi_d]
-        if valid:
+        if stop_atr:
+            sl, why = entry - sgn * stop_atr * a, f"변동성(ATR)의 {stop_atr:g}배"
+        elif valid:
             sl, why = min(valid, key=lambda z: abs(entry - z[0]))
         else:
             sl, why = entry - sgn * cfg["sl_default_atr"] * a, "가까운 구조가 없어 변동성(ATR) 기준"
@@ -225,14 +243,24 @@ class Market:
             if 0 < r - sl < 0.15 * a:
                 sl = r + entry * 0.0003
                 why += ", 라운드넘버 위로 조정"
+        # 안전장치: 수수료가 손실 1R의 일정 비율(max_cost_r)을 넘지 않을 만큼은 손절을 띄움
+        min_d = entry * cfg["fee_slip_pct"] / 100 / cfg.get("max_cost_r", 0.25)
+        if abs(entry - sl) < min_d:
+            sl = entry - sgn * min_d
+            why += ", 수수료 대비 최소 폭으로 넓힘"
         risk = abs(entry - sl)
-        if risk <= 0:
+        if risk <= 0 or risk > cfg.get("max_stop_atr", 4.0) * a:
             return None
         # 익절1: 1.2R~3R 사이 첫 반대 구조 앞, 없으면 1.6R
         lv = self.pivots(i, 192, "hi" if side == "long" else "lo")
         lv = sorted({p for p in lv if sgn * (p - entry) > 0}, key=lambda p: sgn * (p - entry))
         tp1, tp1w = None, None
-        for p in lv:
+        if rr:
+            tp1, tp1w = entry + sgn * rr * risk, f"{rr:g}R 목표"
+            block = [p for p in lv if 0 < sgn * (p - entry) < rr * risk]
+            if block:
+                tp1w += ", 앞에 " + ("저항" if side == "long" else "지지") + " 있음"
+        for p in ([] if rr else lv):
             cand = p - sgn * 0.1 * risk
             d = sgn * (cand - entry) / risk
             if 1.2 <= d <= 3.0:
@@ -300,6 +328,8 @@ class Market:
         f["round_ahead"] = max(0.0, 1 - dist / 1.5)   # 이미 '불리한 쪽' 값(0~1)
         ctx["round_level"] = rnd
         f["atr_pct"] = clip((a / c * 100) / 0.25 - 1)
+        f["stop_atr"] = clip(math.log(max(pl["risk"] / a, 0.1) / 1.5) / 0.5)
+        ctx["stop_atr"] = pl["risk"] / a
         ctx["atr_pct"] = a / c * 100
         dt = datetime.fromtimestamp(T / 1000, timezone.utc)
         f["weekend"] = 1.0 if dt.weekday() >= 5 else 0.0

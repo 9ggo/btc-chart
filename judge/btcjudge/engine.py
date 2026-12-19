@@ -19,14 +19,14 @@ DEFAULT_CFG = {
     "kelly_frac": 0.25,       # 분수 켈리 비율
     "max_leverage": 10,
     "max_margin_pct": 35.0,
-    "fee_slip_pct": 0.10,     # 왕복 수수료+슬리피지(%)
+    "fee_slip_pct": 0.06,     # 왕복 수수료+슬리피지(%): OKX VIP2 지정가 진입 0.015 + 손절 시장가 0.036 + 슬리피지 약 0.01
     "mmr_pct": 0.5,
     # 계획
     "sl_min_atr": 0.8, "sl_max_atr": 2.5, "sl_default_atr": 1.2,
     "horizon_bars": 24,       # 결과 채점 기간 (15분봉 24개 = 6시간)
     # 알림 기준
     "ev_min_default": 0.10,   # 기대값(R) 기본 기준. 기록으로 자동 조정됨
-    "ev_min_lo": 0.05, "ev_min_hi": 0.40,
+    "ev_min_lo": 0.05, "ev_min_hi": 0.30,
     "ev_min_fixed": None,     # 숫자를 넣으면 자동 조정 대신 이 값 고정
     "p_min": 0.30,
     "min_atr_pct": 0.10,      # 변동성이 이보다 작으면 수수료에 불리 -> 알림 안 함
@@ -44,7 +44,15 @@ DEFAULT_CFG = {
     "email_alerts": False,    # True면 알림·재학습·주간 성적표를 메일로도 보냄
     "web_host": "127.0.0.1",  # 다른 기기(휴대폰)에서 보려면 "0.0.0.0" (같은 와이파이 안에서만)
     "web_port": 8765,
-    "auto_update": True,      # btc-chart 저장소(judge/)에서 새 버전을 30분마다 확인해 스스로 바꿈
+    "auto_update": True,
+    # 계획 후보: [손절 ATR 배수(None=가격 구조), 익절1 손익비(None=구조 또는 1.6R)]
+    "plan_variants": [[None, None], [None, 2.2], [1.5, None], [1.5, 2.2], [2.2, None], [2.2, 2.5]],
+    "max_cost_r": 0.25,       # 안전장치: 수수료가 1R의 25%를 넘지 않게 손절을 띄움
+    "max_stop_atr": 4.0,      # 이보다 넓은 손절 계획은 버림
+    "ev_min_lite": 0.03,      # 알림 기준엔 못 미쳐도 이 이상이면 '가볍게(크기 절반)'
+    "daily_loss_r": -2.0,     # 오늘(한국 시각) 알림·가벼운 진입 결과 합이 이 R 이하면 내일까지 쉬기
+    "loss_streak_rest": 3,    # 연속 손실 이만큼이면
+    "rest_hours": 3,          # 마지막 손실 뒤 이 시간 쉬기      # btc-chart 저장소(judge/)에서 새 버전을 30분마다 확인해 스스로 바꿈
     "db": "judge.db",
 }
 
@@ -56,7 +64,19 @@ def load_cfg():
     p = os.path.join(HERE, "config.json")
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
-            cfg.update({k: v for k, v in json.load(f).items() if not k.startswith("_")})
+            user = json.load(f)
+        # 한 번만: 처음 설치 때 들어간 옛 기본 수수료 0.10%를 사용자 수수료 등급(VIP2, 지정가 진입) 값으로
+        if user.get("fee_slip_pct") == 0.10 and not user.get("_fee_migrated"):
+            user["fee_slip_pct"] = DEFAULT_CFG["fee_slip_pct"]
+            user["_fee_migrated"] = True
+            user["_fee_slip_pct"] = ("왕복 수수료+슬리피지(%). OKX VIP2 기준: 지정가 진입 0.015 + 손절 시장가 0.036 + 슬리피지 약 0.01."
+                                     " 시장가로 들어가면 0.08~0.10으로 올려 주세요.")
+            try:
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(user, f, ensure_ascii=False, indent=2)
+            except OSError:
+                pass
+        cfg.update({k: v for k, v in user.items() if not k.startswith("_")})
     return cfg
 
 
@@ -131,15 +151,13 @@ def build_samples(mk, cfg, src="boot", hourly=True, start=400):
         if not mk.ready(i):
             continue
         for side in ("long", "short"):
-            pl = mk.plan(i, side, cfg)
-            if not pl:
-                continue
-            fe, _ = mk.features(i, side, pl)
-            oc = mk.outcome(i, pl, H)
-            if oc is None:
-                continue
-            rows.append({"t": mk.close_ts[i], "side": side, "src": src, "feats": fe,
-                         "plan": slim(pl), "label": oc[0], "r_net": oc[1], "bars": oc[2]})
+            for k, pl in enumerate(mk.plans(i, side, cfg)):
+                fe, _ = mk.features(i, side, pl)
+                oc = mk.outcome(i, pl, H)
+                if oc is None:
+                    continue
+                rows.append({"t": mk.close_ts[i], "side": side, "src": src if k == 0 else f"{src}{k}",
+                             "feats": fe, "plan": slim(pl), "label": oc[0], "r_net": oc[1], "bars": oc[2]})
     return rows
 
 
@@ -152,11 +170,14 @@ def design(rows, cfg, now_ms):
     X, y, w, extra = [], [], [], []
     hl = cfg["halflife_days"] * H24
     overlap = 1.0 / max(1.0, cfg["horizon_bars"] / 4.0)   # 1시간 간격 표본, 6시간 결과 -> 1/6
+    nvar = {}
+    for r in rows:                                         # 같은 자리의 계획 후보 여러 개는 합쳐서 한 번 무게
+        nvar[(r["t"], r["side"])] = nvar.get((r["t"], r["side"]), 0) + 1
     for r in rows:
         X.append(M.vec(r["feats"]))
         y.append(int(r["label"]))
         age = max(0, now_ms - r["t"])
-        w.append(overlap * 0.5 ** (age / hl))
+        w.append(overlap * 0.5 ** (age / hl) / nvar[(r["t"], r["side"])])
         extra.append((r["plan"]["rr1"], r["plan"]["cost_r"], r["r_net"]))
     return X, y, w, extra
 
@@ -177,7 +198,7 @@ def retrain(store, cfg, first=False, verbose=True):
     va = [k for k, t in enumerate(ts) if t >= cut_t]
     mu, sd = M.prior_vec()
     cur = store.current_model()
-    inc = cur["weights"] if cur and not first else mu
+    inc = M.pad(cur["weights"]) if cur and not first else mu
     sub = lambda idx, arr: [arr[k] for k in idx]  # noqa
     cand = M.fit(sub(tr, X), sub(tr, y), sub(tr, w), mu, sd, init=inc)
     Xv, yv = sub(va, X), sub(va, y)
@@ -194,7 +215,7 @@ def retrain(store, cfg, first=False, verbose=True):
     thr_rows = [(X[k], ex[k][0], ex[k][1], ex[k][2]) for k in va]
     ev_min, table, found = M.tune_threshold(judge_b, thr_rows, cfg["ev_min_default"],
                                             cfg["ev_min_lo"], cfg["ev_min_hi"])
-    n_live = sum(1 for r in rows if r["src"] == "live")
+    n_live = sum(1 for r in rows if r["src"] == "live")   # 실제로 고른 계획만 셈
     metrics = {"val_cand": m_c, "val_inc": m_i, "val_prior": m_p, "n": len(rows), "n_live": n_live,
                "n_train": len(tr), "n_val": len(va),
                "val_from": cut_t, "thr_table": table, "thr_found": found,
@@ -253,6 +274,7 @@ def print_train_report(m, accept, ev_min, ver, old, new, first):
 def model_weights(store):
     cur = store.current_model()
     if cur:
+        cur["weights"] = M.pad(cur["weights"])
         return cur["weights"], cur
     mu, _ = M.prior_vec()
     return mu, {"ver": 0, "ev_min": None, "metrics": {}, "created": None}
@@ -260,7 +282,7 @@ def model_weights(store):
 
 # ---------------------------------------------------------------- 비슷한 과거 사례
 class Similar:
-    def __init__(self, store, weights, limit=30000):
+    def __init__(self, store, weights, limit=20000):
         self.rows = store.labeled(hourly_only=True, limit=limit)
         self.keys = [k for k in FACTOR_KEYS if k not in ("ln_rr", "is_long")]
         idx = {k: i + 1 for i, k in enumerate(FACTOR_KEYS)}
@@ -309,9 +331,20 @@ def sizing(pl, p, cfg, mult=1.0):
 
 # ---------------------------------------------------------------- 판단
 def judge_side(mk, i, side, cfg, b, entry=None):
-    pl = mk.plan(i, side, cfg, entry)
-    if not pl:
+    """손절 폭을 달리한 계획 후보를 모두 평가해 기대값이 가장 높은 것을 고름"""
+    cands = []
+    for pl in mk.plans(i, side, cfg, entry):
+        r = _judge_plan(mk, i, side, pl, b)
+        cands.append(r)
+    if not cands:
         return None
+    cands.sort(key=lambda r: -r["ev"])
+    best = cands[0]
+    best["alts"] = cands[1:]
+    return best
+
+
+def _judge_plan(mk, i, side, pl, b):
     fe, ctx = mk.features(i, side, pl)
     x = M.vec(fe)
     z = M.dot(b, x)
@@ -383,10 +416,9 @@ def label_pending(store, mk, cfg):
 
 
 def guard_reasons(store, mk, i, best, cfg, now_ms, ev_min):
+    """들어가면 안 되는 이유(안전장치). 기대값 기준과 알림 횟수 제한은 따로(tier, alert_gate)"""
     why = []
     T = mk.close_ts[i]
-    if best["ev"] < ev_min:
-        why.append(f"기대값 {best['ev']:+.2f}R < 기준 {ev_min:.2f}R")
     if best["p"] < cfg["p_min"]:
         why.append(f"익절 확률 {best['p']*100:.0f}% < {cfg['p_min']*100:.0f}%")
     if best["ctx"].get("atr_pct", 1) < cfg["min_atr_pct"]:
@@ -394,18 +426,59 @@ def guard_reasons(store, mk, i, best, cfg, now_ms, ev_min):
     for t, ttl in mk.events:
         if T - cfg["event_blackout_after_min"] * 60000 <= t <= T + cfg["event_blackout_before_min"] * 60000:
             why.append(f"지표 발표 직전·직후({ttl})")
-    al = store.alerts(since=now_ms - H24)
-    if len(al) >= cfg["max_alerts_day"]:
-        why.append(f"오늘 알림 {len(al)}번 — 하루 상한(과잉매매 방지)")
-    same = [a for a in al if a["side"] == best["side"] and a["t"] >= now_ms - cfg["cooldown_min"] * 60000]
-    if same:
-        why.append("같은 방향 재알림 대기")
+    rest = risk_rest(store, cfg, now_ms)
+    if rest:
+        why.append(rest)
     if not cfg["allow_short"] and best["side"] == "short":
         why.append("숏 알림 꺼 둠")
     if now_ms - T > 40 * 60000:
         why.append("데이터가 늦음(최근 봉이 40분 넘게 지남)")
     return why
 
+
+def _res_r(a):
+    if a["my_r"] is not None:
+        return a["my_r"]
+    if a["label"] not in (0, 1) or a["r_net"] is None:
+        return None
+    return a["r_net"] * (0.5 if a["level"] == 2 else 1.0)    # 가벼운 진입은 크기 절반
+
+
+def risk_rest(store, cfg, now_ms):
+    """안전장치: 하루 손실 한도, 연속 손실 뒤 쉬기"""
+    kst_mid = int((now_ms + 9 * 3600000) // H24 * H24 - 9 * 3600000)
+    al = store.alerts(since=now_ms - 3 * H24, level=0)
+    today = [r for r in (_res_r(a) for a in al if a["t"] >= kst_mid) if r is not None]
+    if today and sum(today) <= cfg["daily_loss_r"]:
+        return f"오늘 결과 합 {sum(today):+.1f}R — 하루 손실 한도({cfg['daily_loss_r']:+.0f}R), 내일 0시까지 쉬기"
+    done = [(a["t"], _res_r(a)) for a in al if _res_r(a) is not None]
+    streak, last_t = 0, None
+    for t, r in reversed(done):
+        if r < 0:
+            streak += 1
+            last_t = last_t or t
+        else:
+            break
+    n, hrs = cfg["loss_streak_rest"], cfg["rest_hours"]
+    if streak >= n and last_t and now_ms - last_t < hrs * H1:
+        return f"{streak}연속 손실 — 마지막 손실 뒤 {hrs}시간 쉬기(감정 매매 방지)"
+    return None
+
+
+def alert_gate(store, side, cfg, now_ms, level):
+    """알림(메일·기록) 횟수 제한. 화면 판단에는 영향 없음"""
+    al = store.alerts(since=now_ms - H24, level=0)
+    full = [a for a in al if a["level"] == 1]
+    if level == 1 and len(full) >= cfg["max_alerts_day"]:
+        return f"오늘 알림 {len(full)}번 — 하루 상한(과잉매매 방지)"
+    if [a for a in al if a["side"] == side and a["t"] >= now_ms - cfg["cooldown_min"] * 60000]:
+        return "같은 방향 재알림 대기"
+    return None
+
+
+SCHEMA = 2   # 계획·요인 계산 방식이 바뀌면 올림 -> 과거 표본을 다시 만듦 (2: 손절 폭 후보 여러 개 + 손절 폭 요인)
+
+_SIM = {}
 
 _LAST = {}   # 마지막 15분봉 판단 때 받은 시장 자료 (1분마다 현재가로 다시 계산할 때 씀)
 
@@ -433,10 +506,14 @@ def cycle(store, cfg, notify=None, dry=False, force_explain=False, verbose=True,
     entry = forming["c"] if forming else None
     res = [r for r in (judge_side(mk, i, s, cfg, b, entry) for s in ("long", "short")) if r]
     new = (store.get("last_T") != T) and not live
-    if new:
-        store.add_samples([{"t": T, "side": r["side"], "src": "live", "feats": r["feats"],
-                            "plan": slim(r["plan"]), "p": r["p"], "ev": r["ev"],
-                            "model_ver": cur["ver"]} for r in res])
+    if new:   # 고른 계획은 'live', 나머지 후보는 'live1'… (학습용)
+        rows = []
+        for r in res:
+            for k, x in enumerate([r] + r.get("alts", [])):
+                rows.append({"t": T, "side": r["side"], "src": "live" if k == 0 else f"live{k}",
+                             "feats": x["feats"], "plan": slim(x["plan"]), "p": x["p"], "ev": x["ev"],
+                             "model_ver": cur["ver"]})
+        store.add_samples(rows)
         store.put("last_T", T)
     res.sort(key=lambda r: -r["ev"])
     best = res[0] if res else None
@@ -447,29 +524,47 @@ def cycle(store, cfg, notify=None, dry=False, force_explain=False, verbose=True,
                                   "note": "지금은 가까운 손절 자리를 잡을 수 없어 계획을 세우지 않았어요."})
         return out
     from .explain import build_view, view_text
-    sim = Similar(store, b)
+    key = (cur.get("ver"), store.get("last_T"))
+    if _SIM.get("key") != key:                 # 비슷한 과거 사례 표는 봉마다 한 번만 새로 읽음
+        _SIM.update(key=key, obj=Similar(store, b))
+    sim = _SIM["obj"]
     views = []
     for k, r in enumerate(res):
         blocks = guard_reasons(store, mk, i, r, cfg, now, ev_min)
         notes, mult = psych_checks(store, r, cfg, now)
+        if r["ev"] >= ev_min:
+            tier = "full"
+        elif r["ev"] >= cfg["ev_min_lite"]:
+            tier = "lite"
+            mult *= 0.5
+        else:
+            tier = "wait"
+            blocks.insert(0, f"기대값 {r['ev']:+.2f}R < 가벼운 진입 기준 {cfg['ev_min_lite']:.2f}R")
         size = sizing(r["plan"], r["p"], cfg, mult)
-        if size is None:
+        if size is None and tier != "wait":
             blocks.append("켈리 기준으로 걸 만한 우위가 없음")
         if k > 0 and not blocks:
             blocks.append("반대 방향이 기대값이 더 높음")
-        if live and not blocks:
-            blocks.append("봉 중간 갱신(알림은 15분봉 마감 때만)")
+        if blocks:
+            tier = "wait"
         other = res[1 - k] if len(res) > 1 else None
         sid = store.sample_id(T, r["side"])
         views.append(build_view(r, other, cur, sim.query(r["feats"]), notes, health, cfg, size, ev_min,
-                                sid, mk, blocks))
+                                sid, mk, blocks, tier))
     v = views[0]
-    alert = not v["blocks"] and new
+    alert = False
+    if new and v["tier"] in ("full", "lite"):
+        lvl = 1 if v["tier"] == "full" else 2
+        gate = alert_gate(store, v["side"], cfg, now, lvl)
+        v["gate"] = gate
+        if not gate and v["sid"]:
+            store.set_alerted(v["sid"], lvl)
+            alert = lvl == 1
     stamp = kst(T).strftime("%m/%d %H:%M")
     if verbose:
         line = " / ".join(f"{'롱' if r['side']=='long' else '숏'} {r['p']*100:.0f}% EV{r['ev']:+.2f}R" for r in res)
         print(f"{datetime.now(KST):%H:%M:%S} [{stamp} 봉{' +현재가' if live else ''}] {res[0]['plan']['entry']:,.1f} | {line} | "
-              + ("알림!" if alert else "관망: " + "; ".join(v["blocks"][:2])), flush=True)
+              + ("알림!" if alert else {"full": "진입 고려", "lite": "가볍게(크기 절반)"}.get(v["tier"], "관망: " + "; ".join(v["blocks"][:2]))), flush=True)
     lo = max(0, mk.n - 96 + (1 if forming else 0))
     candles = [[mk.close_ts[j], round(mk.o[j], 1), round(mk.h[j], 1), round(mk.l[j], 1), round(mk.c[j], 1)]
                for j in range(lo, mk.n)]
@@ -484,8 +579,6 @@ def cycle(store, cfg, notify=None, dry=False, force_explain=False, verbose=True,
         out.update(subject=subj, body=body)
         if alert:
             out["alert"] = True
-            if v["sid"]:
-                store.set_alerted(v["sid"])
             if notify and not dry:
                 notify(subj, body)
     return out

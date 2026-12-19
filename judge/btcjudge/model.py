@@ -27,6 +27,12 @@ def prior_vec():
     return mu, sd
 
 
+def pad(b):
+    """요인이 늘어난 뒤 예전 모델을 읽을 때: 없는 요인은 연구 출발 값으로 채움"""
+    mu, _ = prior_vec()
+    return list(b) + mu[len(b):] if len(b) < len(mu) else list(b)
+
+
 def vec(feats):
     return [1.0] + [float(feats.get(k, 0.0)) for k in FACTOR_KEYS]
 

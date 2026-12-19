@@ -61,13 +61,14 @@ class Store:
         r = self.db.execute("SELECT id FROM samples WHERE t=? AND side=? AND src=?", (t, side, src)).fetchone()
         return r[0] if r else None
 
-    def set_alerted(self, sid):
-        self.db.execute("UPDATE samples SET alerted=1 WHERE id=?", (sid,))
+    def set_alerted(self, sid, level=1):
+        """1 = 알림(기준 통과), 2 = 가벼운 진입 후보(크기 절반)"""
+        self.db.execute("UPDATE samples SET alerted=? WHERE id=?", (level, sid))
         self.db.commit()
 
     def pending(self, src="live"):
         return [dict(id=r[0], t=r[1], side=r[2], plan=json.loads(r[3])) for r in self.db.execute(
-            "SELECT id,t,side,plan FROM samples WHERE src=? AND label IS NULL ORDER BY t", (src,))]
+            "SELECT id,t,side,plan FROM samples WHERE src LIKE ? AND label IS NULL ORDER BY t", (src + "%",))]
 
     def set_label(self, sid, label, r_net, bars):
         self.db.execute("UPDATE samples SET label=?, r_net=?, bars=? WHERE id=?", (label, r_net, bars, sid))
@@ -93,15 +94,21 @@ class Store:
                         "plan": json.loads(pl), "label": lab, "r_net": rn, "alerted": al, "p": p})
         return out
 
-    def alerts(self, since=None):
-        q = ("SELECT id,t,side,p,ev,label,r_net,took,my_r,plan FROM samples WHERE alerted=1 AND src='live'")
+    def alerts(self, since=None, level=1):
+        """level=1: 알림만, level=0: 알림 + 가벼운 진입 후보"""
+        q = ("SELECT id,t,side,p,ev,label,r_net,took,my_r,plan,alerted FROM samples WHERE "
+             + ("alerted=1" if level == 1 else "alerted>=1") + " AND src='live'")
         args = []
         if since:
             q += " AND t>=?"
             args.append(since)
         q += " ORDER BY t"
         return [dict(id=r[0], t=r[1], side=r[2], p=r[3], ev=r[4], label=r[5], r_net=r[6],
-                     took=r[7], my_r=r[8], plan=json.loads(r[9])) for r in self.db.execute(q, args)]
+                     took=r[7], my_r=r[8], plan=json.loads(r[9]), level=r[10]) for r in self.db.execute(q, args)]
+
+    def delete_src(self, prefix):
+        self.db.execute("DELETE FROM samples WHERE src LIKE ?", (prefix + "%",))
+        self.db.commit()
 
     def recent(self, n=40):
         """최근 실시간 판단: 봉마다 기대값이 높은 쪽 하나씩"""

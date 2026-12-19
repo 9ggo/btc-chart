@@ -54,13 +54,14 @@ def open_browser(cfg):
 
 def cmd_bootstrap(cfg, st):
     days = opt("--days", 365, int)
-    if "--if-needed" in sys.argv and st.current_model() is not None:
+    if "--if-needed" in sys.argv and st.current_model() is not None and st.get("schema") == E.SCHEMA:
         print("이미 과거 기록으로 학습돼 있어서 건너뛰어요. (다시 하려면 --if-needed 없이 실행)")
         return
     t0 = time.time()
     mk = E.fetch_history(days)
     print(f"과거 판단 재현 중 (1시간마다 롱·숏 각각, 결과는 이후 {cfg['horizon_bars']//4}시간 안에 채점)...", flush=True)
     rows = E.build_samples(mk, cfg, src="boot", hourly=True)
+    st.delete_src("boot")                              # 예전 방식으로 만든 과거 표본은 지우고 새로
     first_live = st.db.execute("SELECT MIN(t) FROM samples WHERE src='live'").fetchone()[0]
     if first_live:
         rows = [r for r in rows if r["t"] < first_live]   # 실시간 기록과 겹치지 않게
@@ -69,7 +70,8 @@ def cmd_bootstrap(cfg, st):
     wins = sum(r["label"] for r in rows)
     print(f"과거 표본 {len(rows):,}건 저장 (익절1 먼저 닿음 {wins/len(rows)*100:.1f}%) · 전체 기록 {tot:,}건"
           f" · {time.time()-t0:.0f}초", flush=True)
-    E.retrain(st, cfg, first=st.current_model() is None)
+    st.put("schema", E.SCHEMA)
+    E.retrain(st, cfg, first=True)
 
 
 def cmd_run(cfg, st):
@@ -106,6 +108,12 @@ def cmd_run(cfg, st):
             print(f"[업데이트 확인 실패] {str(ex)[:150]}", flush=True)
     try_update()
     last_upd = time.time()
+    if st.get("schema") != E.SCHEMA:
+        print("계산 방식이 바뀌어 과거 1년 표본을 다시 만들고 학습해요. 몇 분 걸려요...", flush=True)
+        try:
+            cmd_bootstrap(cfg, st)
+        except Exception as ex:  # noqa
+            print(f"[다시 학습 실패] {str(ex)[:150]} — 다음에 켤 때 다시 시도해요.", flush=True)
     if st.current_model() is None:
         print("※ 아직 학습 전이에요. 먼저 judge.py bootstrap 을 한 번 돌리면 판단이 훨씬 나아져요.", flush=True)
     print("15분봉 마감마다 판단합니다. 주문은 내지 않아요. (중지: Ctrl+C)", flush=True)

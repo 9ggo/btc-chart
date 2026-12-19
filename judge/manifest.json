@@ -1,10 +1,10 @@
 {
- "version": "2026.12.19.3",
+ "version": "2026.12.19.4",
  "files": [
   {
    "path": "README.md",
    "src": "judge/README.md",
-   "sha256": "920054a0598987ccd6ad11178ae82f311ee25cc1cca9ddcac7b4fb6dcba13c10"
+   "sha256": "def022f00f672a5ac26ad6f9813ce45f5e31e2715e37860cdc0b473da1f8b591"
   },
   {
    "path": "RESEARCH.md",
@@ -29,7 +29,7 @@
   {
    "path": "judge.py",
    "src": "judge/judge.py",
-   "sha256": "b69fd3ce0aa656b5caeb47ed03ef1d6ec3a8034c439000f28f3cd7e702d07640"
+   "sha256": "2da7038b0b3984b0b296c0f2dea9f0fbbe179b1f78401b1eb7900767517fa171"
   },
   {
    "path": "run_windows.bat",
@@ -54,27 +54,27 @@
   {
    "path": "btcjudge/engine.py",
    "src": "judge/btcjudge/engine.py",
-   "sha256": "5d95b379880adfdda188bfe05d67e0d18694b2c380ef72cacd422b8bf9a6dc1e"
+   "sha256": "793b349e6ce49f4863ee5cd7c6c1cb57f84c76e96a81dea84cb34a7d08960875"
   },
   {
    "path": "btcjudge/explain.py",
    "src": "judge/btcjudge/explain.py",
-   "sha256": "2e0e7b77883cffae37aa1082c1ac31357afb046ec944ce97a93b4231394c457a"
+   "sha256": "6a5f6618ecdae8c41eef37493d5d4c2fb89bc65d11d4c44fbb703e6b04a4089f"
   },
   {
    "path": "btcjudge/features.py",
    "src": "judge/btcjudge/features.py",
-   "sha256": "36d99a023d6df0496aaf6979ad9d14669de5e288da43c63084afe098abe23d09"
+   "sha256": "cd682622461105d13e8d5b447eb573ce7f2ee32d8b5b4bb16f5ecf3ef37dbfb4"
   },
   {
    "path": "btcjudge/knowledge.py",
    "src": "judge/btcjudge/knowledge.py",
-   "sha256": "3523390e18e764fd2dce2285c53bb944811871600aa23f83a6db36d01780fa46"
+   "sha256": "87f2d2451a780ed75a709102c4fa9e39d2fb90c840a81781e27d418f19b62d18"
   },
   {
    "path": "btcjudge/model.py",
    "src": "judge/btcjudge/model.py",
-   "sha256": "17e282ea31ea46fb5b8c9fc3199f3bcba09bbcac55d764fde51785156d95f24b"
+   "sha256": "bf602ae5c4f001607d6598f43a143ca1cec1baa9a58700f967dd8ba2cccdc79b"
   },
   {
    "path": "btcjudge/notify.py",
@@ -84,7 +84,7 @@
   {
    "path": "btcjudge/store.py",
    "src": "judge/btcjudge/store.py",
-   "sha256": "55034674945810eb0f512af970ffcf20f1052f629d9fe30e127234751966f0ec"
+   "sha256": "44d3adea842b5455858e60ebc0373753b5cd985676525e7f4ae53b92ef631c43"
   },
   {
    "path": "btcjudge/update.py",
@@ -94,12 +94,12 @@
   {
    "path": "btcjudge/web.py",
    "src": "judge/btcjudge/web.py",
-   "sha256": "03c588d80dcfc28c07d30e1760735bd646b3a76243b90389a250ca0a430119b9"
+   "sha256": "70de966dba23a484d210d43d097b23c78a24a169fa6e7a417c9b81ede1e31758"
   },
   {
    "path": "tests/synth_test.py",
    "src": "judge/tests/synth_test.py",
-   "sha256": "4f90c6173090fa9ad44c29dd100c22fe65387d2a713bc687c7318d663960446d"
+   "sha256": "cddd98862efc1ac81142b26d9f6374ca2ddc624ecf231d97625c6d3746fb6670"
   },
   {
    "path": "collector/journal-collector.js",

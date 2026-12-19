@@ -128,8 +128,11 @@ def mark_form(sid, compact=False):
 def side_card(v):
     cls = v["side"]
     parts = [f'<div class="card {cls}"><h2>{e(v["head"])}</h2>']
-    if v["blocks"]:
-        parts.append('<div class="blocks">알림 기준을 넘지 않은 이유: ' + e("; ".join(v["blocks"])) + "</div>")
+    tier = v.get("tier") or ("wait" if v["blocks"] else "full")
+    if tier == "wait":
+        parts.append('<div class="blocks">관망하는 이유: ' + e("; ".join(v["blocks"])) + "</div>")
+    elif tier == "lite":
+        parts.append('<div class="blocks" style="color:var(--acc)">가볍게 들어갈 만한 자리예요. 기대값이 알림 기준엔 못 미쳐 크기는 절반이에요.</div>')
     else:
         parts.append('<div class="blocks" style="color:var(--acc)">알림 기준을 모두 넘었어요.</div>')
     parts.append('<div class="probs">'
@@ -141,6 +144,8 @@ def side_card(v):
     parts.append("<h3>왜 이 확률인가</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in v["why"]) + "</ul>")
     parts.append("<h3>근거 (확률을 올린 것)</h3>" + fac_html(v["pro"], True))
     parts.append("<h3>반대 근거 (확률을 내린 것)</h3>" + fac_html(v["con"], False))
+    if v.get("alts"):
+        parts.append("<h3>다른 손절 폭으로 세운 계획</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in v["alts"]) + "</ul>")
     if v["sim"]:
         parts.append(f"<h3>비슷했던 과거 상황</h3><div>{e(v['sim'])}</div>")
     parts.append("<h3>이 판단을 버릴 조건</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in v["kill"]) + "</ul>")
@@ -255,8 +260,9 @@ def page(st, cfg):
     status = ""
     if view:
         vs = view.get("views") or []
-        go = bool(vs) and not vs[0]["blocks"]
-        status = (f'<span class="pill {"go" if go else "wait"}">{"알림: " + e(vs[0]["kr"]) + " 고려" if go else "관망"}</span>'
+        t0 = (vs[0].get("tier") or ("wait" if vs[0]["blocks"] else "full")) if vs else "wait"
+        lab = {"full": vs[0]["kr"] + " 고려", "lite": vs[0]["kr"] + " 가볍게"}.get(t0, "관망") if vs else "관망"
+        status = (f'<span class="pill {"go" if t0 != "wait" else "wait"}">{e(lab)}</span>'
                   f'<span>현재가 <b>{view["price"]:,.1f}</b></span>'
                   f'<span class="mut">기준 봉 {e(view["time"])} 마감 · {kst(view["updated"]):%H:%M:%S} 갱신</span>')
     return ("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"

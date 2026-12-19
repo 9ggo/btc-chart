@@ -137,16 +137,21 @@ function markBox(id){
   return `<span class="mk" data-id="${+id}"><button data-act="took">${LL('들어감', 'Took')}</button><button data-act="skip">${LL('안 들어감', 'Skipped')}</button><input placeholder="R"><button data-act="r">${LL('결과 저장', 'Save R')}</button></span>`;
 }
 
+const tierOf = v => v.tier || (v.blocks.length ? 'wait' : 'full');
 function card(v){
-  const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+  const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>', t = tierOf(v);
+  const note = t === 'wait' ? LL('관망하는 이유: ', 'Why wait: ') + esc(v.blocks.join('; '))
+    : t === 'lite' ? LL('가볍게 들어갈 만한 자리예요. 기대값이 알림 기준엔 못 미쳐 크기는 절반이에요.', 'Light entry: EV is below the alert bar, so size is halved.')
+    : LL('알림 기준을 모두 넘었어요.', 'All alert conditions met.');
   return `<div class="card ${v.side}"><h3>${esc(v.head)}</h3>
-    <div class="blk ${v.blocks.length ? '' : 'ok'}">${v.blocks.length ? LL('알림 기준을 넘지 않은 이유: ', 'Not alerting: ') + esc(v.blocks.join('; ')) : LL('알림 기준을 모두 넘었어요.', 'All alert conditions met.')}</div>
+    <div class="blk ${t === 'wait' ? '' : 'ok'}">${note}</div>
     <div class="small ldiff" data-entry="${v.entry}" data-sl="${v.sl}" data-tp1="${v.tp1}" data-side="${v.side}" style="margin-top:6px"></div>
     <div class="probs"><div>${LL('동전 던지기', 'Coin flip')}<b>${Math.round(v.p_rw * 100)}%</b></div><div>${LL('가격 구조만', 'Structure only')}<b>${Math.round(v.p_struct * 100)}%</b></div><div>${LL('모든 근거', 'All evidence')}<b>${Math.round(v.p * 100)}%</b></div><div>${LL('기대값', 'Expected')}<b>${(v.ev >= 0 ? '+' : '') + v.ev.toFixed(2)}R</b></div></div>
     <h4>${LL('계획', 'Plan')}</h4>${ul(v.plan.concat(v.size))}
     <h4>${LL('왜 이 확률인가', 'Why this probability')}</h4>${ul(v.why)}
     <h4>${LL('근거 (확률을 올린 것)', 'For (raised the probability)')}</h4>${facs(v.pro, true)}
     <h4>${LL('반대 근거 (확률을 내린 것)', 'Against (lowered it)')}</h4>${facs(v.con, false)}
+    ${v.alts && v.alts.length ? `<h4>${LL('다른 손절 폭으로 세운 계획', 'Other stop widths')}</h4>${ul(v.alts)}` : ''}
     ${v.sim ? `<h4>${LL('비슷했던 과거 상황', 'Similar past setups')}</h4><div>${esc(v.sim)}</div>` : ''}
     <h4>${LL('이 판단을 버릴 조건', 'Invalidation')}</h4>${ul(v.kill)}
     ${v.notes.length ? `<h4>${LL('심리 점검', 'Psychology check')}</h4>${ul(v.notes)}` : ''}
@@ -167,7 +172,7 @@ function history(h){
     let res = r.label === 1 || r.label === 0 ? `<span class="${r.r_net > 0 ? 'pos' : 'neg'}">${(r.r_net >= 0 ? '+' : '') + r.r_net.toFixed(2)}R</span>${r.label === 1 ? LL(' (익절1)', ' (TP1)') : ''}` : r.label === -1 ? `<span class="dim">${LL('채점 불가', 'n/a')}</span>` : `<span class="dim">${LL('진행 중', 'open')}</span>`;
     let mine = ({ took: LL('들어감', 'took'), skip: LL('안 들어감', 'skipped') })[r.took] || '';
     if (r.my_r != null) mine += ` ${(r.my_r >= 0 ? '+' : '') + r.my_r.toFixed(2)}R`;
-    return `<tr><td>${kst(r.t)}</td><td class="${r.side === 'long' ? 'pos' : 'neg'}">${r.side === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')}</td><td class="n">${Math.round(r.p * 100)}%</td><td class="n">${(r.ev >= 0 ? '+' : '') + r.ev.toFixed(2)}R</td><td>${r.alerted ? LL('알림', 'alert') : ''}</td><td>${res}</td><td>${esc(mine)}</td><td>${r.alerted || r.took ? markBox(r.id) : ''}</td></tr>`;
+    return `<tr><td>${kst(r.t)}</td><td class="${r.side === 'long' ? 'pos' : 'neg'}">${r.side === 'long' ? LL('롱', 'Long') : LL('숏', 'Short')}</td><td class="n">${Math.round(r.p * 100)}%</td><td class="n">${(r.ev >= 0 ? '+' : '') + r.ev.toFixed(2)}R</td><td>${r.alerted === 1 ? LL('알림', 'alert') : r.alerted === 2 ? LL('가볍게', 'light') : ''}</td><td>${res}</td><td>${esc(mine)}</td><td>${r.alerted || r.took ? markBox(r.id) : ''}</td></tr>`;
   }).join('');
   return `<div class="card"><h3>${LL('최근 판단 기록', 'Recent judgments')}</h3><div class="dim small">${LL('15분봉마다 기대값이 높은 쪽 한 줄. 결과는 6시간 안에 익절1·손절·시간 초과 중 무엇이 먼저였는지(수수료 뺀 R).', 'One row per 15m bar (higher-EV side). Result = TP1 / SL / timeout within 6h, net of fees.')}</div>
     <div style="overflow-x:auto"><table><tr><th>${LL('봉 마감', 'Bar close')}</th><th>${LL('방향', 'Side')}</th><th>${LL('익절확률', 'P(TP1)')}</th><th>${LL('기대값', 'EV')}</th><th></th><th>${LL('결과', 'Result')}</th><th>${LL('내 표시', 'Mine')}</th><th></th></tr>${rows}</table></div></div>`;
@@ -214,8 +219,9 @@ function draw(forceSet){
         (b.health ? `<h4>${LL('못 본 데이터', 'Missing data')}</h4><div class="dim">${esc(b.health)}</div>` : '') +
         `<h4>${LL('모델', 'Model')}</h4><div class="dim">${esc(b.model)}</div></div>`;
     }
-    const go = vs.length && !vs[0].blocks.length;
-    $('pill').hidden = false; $('pill').className = 'pill' + (go ? ' go' : ''); $('pill').textContent = go ? LL('알림: ' + vs[0].kr + ' 고려', 'Alert: ' + (vs[0].side === 'long' ? 'Long' : 'Short')) : LL('관망', 'Wait');
+    const t0 = vs.length ? tierOf(vs[0]) : 'wait', en = vs.length ? (vs[0].side === 'long' ? 'Long' : 'Short') : '';
+    $('pill').hidden = false; $('pill').className = 'pill' + (t0 !== 'wait' ? ' go' : '');
+    $('pill').textContent = t0 === 'full' ? LL(vs[0].kr + ' 고려', en) : t0 === 'lite' ? LL(vs[0].kr + ' 가볍게 (절반)', en + ' (half size)') : LL('관망', 'Wait');
     $('price').textContent = fmt(v.price, 1);
     const upd = new Date(v.updated + 9 * 3600e3).toISOString().slice(11, 19);
     $('when').textContent = v.live ? LL(`${v.time} 마감 봉 요인 + 현재가로 다시 계산 · ${upd}`, `Bar ${v.time} factors + live price · ${upd} KST`) : LL(`기준 봉 ${v.time} 마감 · ${upd}`, `Bar ${v.time} close · ${upd} KST`);

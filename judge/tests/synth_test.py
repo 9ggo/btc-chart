@@ -122,18 +122,24 @@ def main():
     E.fetch_live = fake_live
     real_time = time.time
     alerts = 0
+    tiers = {}
+    N_LIVE = int(os.environ.get('SYNTH_LIVE', 300))
     # 알림 경로까지 점검하려고 기준을 일부러 낮춤 (실제 설정 아님)
     cfg_live = dict(cfg, ev_min_fixed=-0.6, p_min=0.0, fee_slip_pct=0.0)
     t = real_time()
-    for step in range(10 * 96 - 30):
+    for step in range(N_LIVE):
         calls["k"] = cut + step + 1
         cur_close = m15[calls["k"] - 1]["ts"] + M15
         time.time = lambda c=cur_close: c / 1000 + 30
-        out = E.cycle(st, cfg_live, notify, verbose=False)
+        out = E.cycle(st, cfg_live if step < N_LIVE // 2 else cfg, notify, verbose=False)
         alerts += out["alert"]
+        lv = st.get("latest_view")
+        if lv and lv.get("views") and step >= N_LIVE // 2:
+            tiers[lv["views"][0]["tier"]] = tiers.get(lv["views"][0]["tier"], 0) + 1
     time.time = real_time
-    print(f"[live] {10*96-30}번 판단, 알림 {alerts}번, {real_time()-t:.1f}초 (1회 평균 {(real_time()-t)/(10*96-30)*1000:.0f}ms)")
+    print(f"[live] {N_LIVE}번 판단, 알림 {alerts}번, {real_time()-t:.1f}초 (1회 평균 {(real_time()-t)/N_LIVE*1000:.0f}ms)")
     tot, lab = st.count()
+    print(f"[tier] 기본 설정으로 본 마지막 {sum(tiers.values())}번: {tiers}")
     print(f"[store] 전체 {tot:,}, 채점 {lab:,}, 실시간 채점 {st.count('live')[1]}")
     if sent:
         print("\n----- 알림 메일 예시 -----")
