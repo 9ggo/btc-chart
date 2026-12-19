@@ -10,10 +10,10 @@ const mk = src => new Function(head + src + '\nreturn compute;')();
 const base = html.slice(a, b);
 const V = {
   '지금 규칙(추세+온체인)': mk(base),
-  '온체인 필터 뺌': mk(base.replace('var ocOk = oc ?', 'var ocOk = true || oc ?')),
+  '온체인 필터 뺌': mk(base.replace('var ocOk = oc ?', 'var ocOk = true; var ocOk0 = oc ?')),
   '추세 필터 뺌': mk(base.replace('trend === dir && ocOk', 'true && ocOk')),
-  '둘 다 뺌(폭발봉만)': mk(base.replace('var ocOk = oc ?', 'var ocOk = true || oc ?').replace('trend === dir && ocOk', 'true && ocOk')),
-  '반대 방향(가짜 신호 확인용)': mk(base.replace('var sig = spike && dir !== 0 && trend === dir && ocOk ? dir : 0;', 'var sig = spike && dir !== 0 && trend === dir && ocOk ? -dir : 0;')),
+  '둘 다 뺌(폭발봉만)': mk(base.replace('var ocOk = oc ?', 'var ocOk = true; var ocOk0 = oc ?').replace('trend === dir && ocOk', 'true && ocOk')),
+  '비교: 폭발봉 없이 하루 한 번 추세 방향(00시 UTC)': mk(base.replace('var sig = spike && dir !== 0 && trend === dir && ocOk ? dir : 0;', 'var sig = (b.t % 86400000 === 0) && trend !== 0 ? trend : 0;')),
 };
 const ymAdd = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12){ m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
 async function get(url){ for (let i = 0; i < 5; i++){ try { const r = await fetch(url, { headers:{ 'user-agent':'btc-chart-vscheck' } }); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return Buffer.from(await r.arrayBuffer()); } catch (e){ console.log('retry', url, e.message); await new Promise(r => setTimeout(r, 2000 * (i + 1))); } } throw new Error('fail ' + url); }
