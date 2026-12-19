@@ -46,7 +46,7 @@ main{max-width:1100px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-dir
 @media (max-width:520px){.plan{grid-template-columns:repeat(2,1fr)}}
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--dim)}td.n{text-align:right}
+th{color:var(--dim)}th.n,td.n{text-align:right}
 .scroll{overflow-x:auto}
 .warn{background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:1px solid var(--warn);border-radius:10px;padding:9px 12px}
 ul{margin:0;padding-left:18px}li{margin:2px 0}
@@ -171,6 +171,7 @@ async function tick(){
 /* ---------- 화면 ---------- */
 function fmt(x, d){ return x == null || !isFinite(x) ? '–' : x.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 1 : d }); }
 function tstr(ms){ var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function dstr(ms){ var d = new Date(ms); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 function dirTxt(d){ return d > 0 ? LL('롱', 'Long') : d < 0 ? LL('숏', 'Short') : LL('없음', 'None'); }
 function setSt(cls, txt){ $('st').className = 'st ' + cls; $('st').lastChild.textContent = txt; }
 function render(soft){
@@ -237,10 +238,10 @@ function render(soft){
   // 최근 신호
   var done = tr.filter(function(x){ return x.R != null; }), sumR = 0;
   done.forEach(function(x){ sumR += x.R; });
-  h += '<div class="card"><h3>' + LL('최근 신호', 'Recent signals') + ' <span class="dim small">' + LL('지난 ' + Math.round(bars.length / 24) + '일, ' + done.length + '번, 합계 ', 'last ' + Math.round(bars.length / 24) + ' days, ' + done.length + ' trades, total ') + (sumR >= 0 ? '+' : '') + sumR.toFixed(2) + 'R</span></h3><div class="scroll"><table><tr><th>' + LL('신호 봉 마감', 'Signal close') + '</th><th>' + LL('방향', 'Side') + '</th><th class="n">' + LL('진입', 'Entry') + '</th><th class="n">' + LL('손절', 'Stop') + '</th><th class="n">' + LL('익절', 'Target') + '</th><th>' + LL('결과', 'Result') + '</th><th class="n">R</th></tr>';
+  h += '<div class="card"><h3>' + LL('최근 신호', 'Recent signals') + ' <span class="dim small">' + LL('지난 ' + Math.round(bars.length / 24) + '일, ' + done.length + '번, 합계 ', 'last ' + Math.round(bars.length / 24) + ' days, ' + done.length + ' trades, total ') + (sumR >= 0 ? '+' : '') + sumR.toFixed(2) + 'R</span></h3><div class="scroll"><table><tr><th>' + LL('신호 봉 마감(기기 시간)', 'Signal close (local)') + '</th><th>' + LL('방향', 'Side') + '</th><th class="n">' + LL('진입(다음 봉 시가)', 'Entry (next open)') + '</th><th class="n">' + LL('손절', 'Stop') + '</th><th class="n">' + LL('익절', 'Target') + '</th><th>' + LL('결과', 'Result') + '</th><th class="n">R</th></tr>';
   tr.slice(-12).reverse().forEach(function(x){
     var res = x.pending ? LL('진입 대기', 'entering') : x.open ? LL('진행 중', 'open') : x.how === 'tp' ? LL('익절', 'target') : x.how === 'sl' ? LL('손절', 'stop') : LL('12시간 청산', '12h exit');
-    h += '<tr><td>' + tstr(x.t) + '</td><td class="' + (x.dir > 0 ? 'long' : 'short') + '">' + dirTxt(x.dir) + '</td><td class="n">' + fmt(x.raw) + '</td><td class="n">' + fmt(x.sl) + '</td><td class="n">' + fmt(x.tp) + '</td><td>' + res + '</td><td class="n ' + (x.R > 0 ? 'long' : x.R < 0 ? 'short' : '') + '">' + (x.R == null ? '' : (x.R >= 0 ? '+' : '') + x.R.toFixed(2)) + '</td></tr>';
+    h += '<tr><td>' + dstr(x.t) + '</td><td class="' + (x.dir > 0 ? 'long' : 'short') + '">' + dirTxt(x.dir) + '</td><td class="n">' + fmt(x.raw, 1) + '</td><td class="n">' + fmt(x.sl, 1) + '</td><td class="n">' + fmt(x.tp, 1) + '</td><td>' + res + '</td><td class="n ' + (x.R > 0 ? 'long' : x.R < 0 ? 'short' : '') + '">' + (x.R == null ? '' : (x.R >= 0 ? '+' : '') + x.R.toFixed(2)) + '</td></tr>';
   });
   if (!tr.length) h += '<tr><td colspan="7" class="dim">' + LL('이 기간엔 신호가 없었어요', 'No signals in this period') + '</td></tr>';
   h += '</table></div><div class="small dim" style="margin-top:6px">' + LL('수수료 0.05%·슬리피지 0.02%(한쪽) 포함. 데이터', 'Fees 0.05% + slippage 0.02% per side. Data') + ': ' + state.src + '</div></div>';
