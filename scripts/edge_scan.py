@@ -296,3 +296,54 @@ if not c: say('- 없음')
 if os.environ.get('GITHUB_STEP_SUMMARY'):
     open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(OUT) + '\n')
 os.makedirs('out', exist_ok=True); open('out/edge_scan.md', 'w').write('\n'.join(OUT) + '\n')
+
+# ---------------- 강건성 검사 (1차 결과의 후보만) ----------------
+def nw_multi(X, y, lag):
+    X = np.c_[np.ones(len(y)), np.asarray(X, float)]; y = np.asarray(y, float)
+    XtX = np.linalg.inv(X.T @ X); b = XtX @ X.T @ y; e = y - X @ b; u = X * e[:, None]; S = u.T @ u
+    for L in range(1, lag + 1):
+        w = 1 - L / (lag + 1); G = u[L:].T @ u[:-L]; S += w * (G + G.T)
+    V = XtX @ S @ XtX; return b[1:] / np.sqrt(np.diag(V)[1:])
+say('\n## 강건성 검사')
+# 1) 자기상관을 이분산에 강한 t로 다시
+for nm, s in [('1시간', r1), ('하루', rd)]:
+    d = pd.concat([s, s.shift(-1)], axis=1).dropna()
+    say(f'- {nm} 수익률 1칸 뒤 자기상관: NW t {fm(nw_t(d.iloc[:, 0].values, d.iloc[:, 1].values, 5))} (단순 t는 위 표)')
+    say('  ' + ', '.join(f'{y_}: {fm(d[d.index.year == y_].iloc[:, 0].corr(d[d.index.year == y_].iloc[:, 1]), 3)}' for y_ in sorted(set(d.index.year))))
+# 2) 해마다 IC, 그리고 추세(지난 30일 수익률)를 같이 넣었을 때 남는지
+mom30 = lp - lp.shift(30)
+CAND = []
+if len(MT.dropna(how='all')):
+    CAND += [('상위 트레이더 롱숏(계정, z)', zroll(MT.top_acc, 180, 90)), ('전체 계정 롱숏(z)', zroll(MT['glob'], 180, 90)),
+             ('OI 7일 변화 − 가격 7일 변화', (MT.oiv / MT.oiv.shift(7) - 1) - (P / P.shift(7) - 1))]
+if 'CapMVRVCur' in CM: CAND += [('MVRV 365일 z', L1(zroll(CM.CapMVRVCur)))]
+if 'FlowInExNtv' in CM: CAND += [('거래소 유입량 7일 z', L1(zroll(CM.FlowInExNtv.rolling(7).mean())))]
+if len(FG): CAND += [('공포탐욕지수', L1(FG))]
+for nm, x in CAND:
+    for h in (7, 30):
+        fr = lp.shift(-h) - lp
+        d = pd.DataFrame({'x': x, 'm': mom30, 'y': fr}).replace([np.inf, -np.inf], np.nan).dropna()
+        if len(d) < 300: continue
+        xs = (d.x - d.x.mean()) / d.x.std(); ms_ = (d.m - d.m.mean()) / d.m.std()
+        t2 = nw_multi(np.c_[xs, ms_], d.y.values, h + 5)
+        yr = ', '.join(f'{y_}: {fm(g.x.rank().corr(g.y.rank()), 2)}' for y_, g in d.groupby(d.index.year) if len(g) > 100)
+        say(f'- {nm} → {h}일: 추세 함께 넣은 NW t {fm(t2[0])} (추세 {fm(t2[1])}) · 해마다 IC {yr}')
+# 3) 롱숏 비율 역발상 간단 규칙: z < −1 롱, z > +1 숏, 그 사이 쉼. 하루 보유, 매일 다시 판단, 바뀔 때만 테이커 수수료 0.036%×2
+rdP = np.log(P).diff()
+for nm, x in CAND[:2]:
+    z = x.dropna(); pos = pd.Series(np.where(z < -1, 1, np.where(z > 1, -1, 0)), index=z.index)
+    ret = (pos * rdP.shift(-1).reindex(z.index)).dropna(); turn = pos.diff().abs().fillna(0).reindex(ret.index)
+    net = ret - turn * 0.00036 * 2 / 2
+    bh = rdP.shift(-1).reindex(ret.index)
+    sh = lambda s: s.mean() / s.std() * math.sqrt(365) if s.std() > 0 else 0
+    say(f'- 규칙 [{nm}: z<−1 롱 / z>+1 숏] {ret.index[0]:%Y-%m}~: 포지션 있는 날 {int((pos.reindex(ret.index) != 0).sum())}/{len(ret)}일, 연 수익(수수료 뒤) {fm(net.sum() / len(net) * 365 * 100, 1)}%, 샤프 {fm(sh(net))} · 그냥 보유 연 {fm(bh.mean() * 365 * 100, 1)}%, 샤프 {fm(sh(bh))}')
+    say('  해마다(수수료 뒤 %): ' + ', '.join(f'{y_}: {fm(g.sum() * 100, 1)}' for y_, g in net.groupby(net.index.year)))
+    lo = ret[pos.reindex(ret.index) == 1]; sho = ret[pos.reindex(ret.index) == -1]
+    say(f'  롱 쪽 하루 수익 평균 {fm(lo.mean() * 1e4)}bp ({len(lo)}일) · 숏 쪽 하루 수익 평균 {fm(sho.mean() * 1e4)}bp ({len(sho)}일)')
+# 4) UTC 21·22시 봉: 요일별
+for h in (21, 22):
+    s = r1[r1.index.hour == h]
+    say(f'- UTC {h}시 봉 요일별 평균 bp: ' + ', '.join(f'{DN[w]} {fm(s[s.index.dayofweek == w].mean() * 1e4, 1)}' for w in range(7)))
+if os.environ.get('GITHUB_STEP_SUMMARY'):
+    open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(OUT[OUT.index('\n## 강건성 검사'):]) + '\n')
+open('out/edge_scan.md', 'w').write('\n'.join(OUT) + '\n')
