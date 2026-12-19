@@ -416,7 +416,7 @@ html.noCalc #mkCalc{display:none!important}
     </span>
   </div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><canvas id="cvx"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><select id="dbFill"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><button type="button" id="dbFx"></button><button type="button" id="dbOte"></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbPin"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><div id="layBox"><div id="layLbl"></div><div id="layGrid"></div></div><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><a id="jdgLink" href="judge.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxPin" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="openAllBtn" type="button" class="mini" hidden>지표 모두 펼치기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span><span id="appVer">v1.4.10</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
+<div id="wrap"><canvas id="cv"></canvas><canvas id="cvx"></canvas><button id="toolBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="4" r="2"/><path d="M4 9h7"/><path d="M13 15h7"/></svg></button><div id="toolPop" hidden></div><button id="hideBtn" type="button" hidden><svg class="e1" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><svg class="e0" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg></button><button id="undoBtn" type="button" hidden disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="eraseBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="brushBtn" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div id="drawBar" hidden><span class="dbsw"></span><span id="dbFs" class="dbtx"><button type="button" data-fs="-1">A−</button><b id="dbFsV"></b><button type="button" data-fs="1">A+</button></span><select id="dbW"></select><select id="dbO"></select><select id="dbFill"></select><button type="button" data-ds="solid"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ds="dash"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg></button><button type="button" data-ds="dot"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="1.5 2.5" stroke-linecap="round"/></svg></button><button type="button" id="dbFx"></button><button type="button" id="dbOte"></button><span class="dbsep"></span><button type="button" id="dbLock"></button><button type="button" id="dbPin"></button><button type="button" id="dbHide"></button><button type="button" id="dbDel"></button></div><span class="prof" id="profBox"><button id="profBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg></button><div id="profPop" hidden><label><span id="profLbl"></span><select id="profSel"></select></label><div id="layBox"><div id="layLbl"></div><div id="layGrid"></div></div><a id="jrnLink" href="journal.html" target="_blank" rel="noopener"></a><a id="jdgLink" href="judge.html" target="_blank" rel="noopener"></a><div id="acct"></div></div></span><div id="ctx" class="ctxmenu" hidden><div id="ctxIcons"><button id="ctxLock" type="button" hidden></button><button id="ctxPin" type="button" hidden></button><button id="ctxHide" type="button" hidden></button><button id="ctxDelSel" type="button" hidden></button><button id="ctxBell" type="button" hidden></button></div><button id="ctxAlert" type="button" hidden></button><button id="ctxNow" type="button">현재로 이동</button><button id="ctxAuto" type="button">차트 기본값으로</button></div><button id="foldAllBtn" type="button" class="mini" hidden>지표 모두 접기</button><button id="openAllBtn" type="button" class="mini" hidden>지표 모두 펼치기</button><button id="paneHBtn" type="button" class="mini" title="켜 둔 지표들의 높이만 처음 높이로" hidden>높이 기본값</button><div class="foot-r"><button id="legendBtn" type="button">설명 접기</button><span id="status">연결 중…</span><span id="appVer">v1.5.0</span></div><button id="toNow" type="button" hidden></button><div id="toast" role="status" hidden></div></div>
 <div id="indDlg" class="sheet" role="dialog" aria-modal="true" aria-labelledby="indTitle" hidden>
   <div class="sheet-box">
     <div class="sheet-hd"><b id="indTitle">지표</b><button id="indClose" type="button" aria-label="닫기">✕</button></div>
@@ -5208,18 +5208,18 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
   chip.querySelector('span').textContent = LL('포지션', 'Size');
 }
 // ---------- 일목 대시보드 (상단바 '일목' 칩, 사용자 요청: 전자책 '일목균형표로 읽는 비트코인 선물'의 판단 순서) ----------
-// 4시간(방향 점수표) → 1시간(눌림 구간) → 5분(되돌림 멈춤) → 3분(전환·기준 교차 신호) → 1분(타이밍)을 한 화면에. 손절·익절 후보, 쉬어야 하는 상황 경고.
+// 4시간(방향 점수표) → 1시간(눌림 구간) → 15분(되돌림 멈춤) → 5분(전환·기준 교차 신호) → 3분(타이밍)을 한 화면에. 손절·익절 후보, 쉬어야 하는 상황 경고.
 // 바이낸스 선물 봉 300개씩(가벼운 요청), 팝업이 열려 있으면 15초, 닫혀 있으면 칩 점 색만 1분마다. 기간은 차트 일목 설정(기본 9·26·52)을 그대로 씀
 {
   const chip = $('mkIchi'), CK = 'btcIchiD';
   /* 판정 규칙(2026-12-18 사용자 요청: OKX 선물 180일·VIP2 수수료 검증에서 전체 평균 R이 가장 높았던 조합, scripts/ichi_search.js).
-     near = 1시간 구간 폭(1시간 ATR 배수), sc = 4시간 점수 문턱, w5 = 5분 기준선 터치를 찾는 봉 수, w3 = 3분 교차를 찾는 봉 수, w1 = 1분 타이밍 기다리는 봉 수,
+     near = 1시간 구간 폭(1시간 ATR 배수), sc = 4시간 점수 문턱, w5 = 15분 기준선 터치를 찾는 봉 수, w3 = 5분 교차를 찾는 봉 수, w1 = 3분 타이밍 기다리는 봉 수,
      smin = 1시간 구름 손절 최소 폭(%), rr = 익절 R, gate = 손절 폭이 모자라면 진입 후보에서 뺌(검증 스크립트는 false) */
   const RULE = { near:1.5, sc:2, w5:6, w3:20, w1:30, smin:0.15, rr:3, gate:true };
   const FEE = { mk:0.015, tk:0.036 };   /* OKX VIP2 선물 수수료(%): 메이커·테이커 (2026-04-08부터) */
-  const TFS = ['4h', '1h', '5m', '3m', '1m'];
-  const ROLE = { '4h':LL('방향', 'Direction'), '1h':LL('구간', 'Zone'), '5m':LL('준비', 'Ready'), '3m':LL('신호', 'Signal'), '1m':LL('타이밍', 'Timing') };
-  const TFN = { '4h':LL('4시간', '4H'), '1h':LL('1시간', '1H'), '5m':LL('5분', '5m'), '3m':LL('3분', '3m'), '1m':LL('1분', '1m') };
+  const TFS = ['4h', '1h', '15m', '5m', '3m'];
+  const ROLE = { '4h':LL('방향', 'Direction'), '1h':LL('구간', 'Zone'), '15m':LL('준비', 'Ready'), '5m':LL('신호', 'Signal'), '3m':LL('타이밍', 'Timing') };
+  const TFN = { '4h':LL('4시간', '4H'), '1h':LL('1시간', '1H'), '15m':LL('15분', '15m'), '5m':LL('5분', '5m'), '3m':LL('3분', '3m') };
   let pop = null, tick = 0, data = {}, at = 0, busy = false, res = null, err = '';
   async function load(){
     if (busy) return; busy = true;
@@ -5274,7 +5274,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
       const s = series(K), st = state(s, c, lastPrice > 0 ? lastPrice : K[K.length - 1].c); if (!st) return null;
       R[iv] = { s, st, iv };
     }
-    const p = R['1m'].st.p, h4 = R['4h'].st;
+    const p = R['3m'].st.p, h4 = R['4h'].st;
     /* ① 4시간 점수: 구름·전환/기준·후행·미래 구름 각 ±1 (마감된 4시간봉 기준) */
     const score = h4.posC + h4.tk + h4.chi + h4.fut;
     const dir = score >= RULE.sc && h4.posC > 0 ? 1 : score <= -RULE.sc && h4.posC < 0 ? -1 : 0;
@@ -5289,22 +5289,22 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     else if (de >= 0 && de <= near) z1 = 'cloud';
     else z1 = 'wait';
     out.z1 = z1; out.dk = dk; out.rng = h1.rng;
-    /* ③ 5분 준비: 구름 위 유지 + 선이 안 엉킴 + 최근 RULE.w5봉 안 기준선 터치 뒤 기준선 위 마감 */
-    const m5 = R['5m'], s5 = m5.st, K5 = m5.s.K, tol5 = s5.at * 0.05;
+    /* ③ 15분 준비: 구름 위 유지 + 선이 안 엉킴 + 최근 RULE.w5봉 안 기준선 터치 뒤 기준선 위 마감 */
+    const m5 = R['15m'], s5 = m5.st, K5 = m5.s.K, tol5 = s5.at * 0.05;
     let touch = false; for (let i = s5.c - RULE.w5 + 1; i <= s5.c; i++) if (d > 0 ? K5[i].l <= m5.s.Kj[i] + tol5 : K5[i].h >= m5.s.Kj[i] - tol5) touch = true;
     const back = (K5[s5.c].c - s5.k) * d > 0;
     const r5 = s5.posC !== d || s5.pos !== d ? 'inside' : s5.tangled ? 'tangled' : touch && back ? 'ready' : 'pull';
     out.r5 = r5;
-    /* ④ 3분 신호: 최근 RULE.w3봉 안 전환선이 기준선을 그 방향으로 교차 + (구름 위 마감 또는 후행스팬 캔들 위) */
-    const m3 = R['3m'], s3 = m3.st, T3 = m3.s.T, J3 = m3.s.Kj, K3 = m3.s.K;
+    /* ④ 5분 신호: 최근 RULE.w3봉 안 전환선이 기준선을 그 방향으로 교차 + (구름 위 마감 또는 후행스팬 캔들 위) */
+    const m3 = R['5m'], s3 = m3.st, T3 = m3.s.T, J3 = m3.s.Kj, K3 = m3.s.K;
     let xg = -1; for (let i = s3.c; i > s3.c - RULE.w3 && i > 0; i--) if ((T3[i] - J3[i]) * d > 0 && (T3[i - 1] - J3[i - 1]) * d <= 0){ xg = i; break; }
     const tkX = xg >= 0 && (s3.t - s3.k) * d > 0, above3 = s3.posC === d, chi3 = s3.chi === d;
     const xz = xg >= 0 ? m3.s.cloud(xg) : null, xIn = xz ? (d > 0 ? K3[xg].c > xz.top : K3[xg].c < xz.bot) : false;
     const sig3 = tkX && (above3 || chi3), strong = sig3 && above3 && chi3 && xIn;
-    out.s3 = { tkX, above3, chi3, sig3, strong, xIn, ago:xg >= 0 ? s3.c - xg : -1, t:xg >= 0 ? K3[xg].t + 3 * 6e4 : 0 };
-    /* ⑤ 1분 타이밍: 3분 신호 뒤 1분봉 RULE.w1개 안, 1분 전환선 위 첫 마감 또는 직전 1분 고점 돌파 */
-    const m1 = R['1m'], s1 = m1.st, K1 = m1.s.K, T1 = m1.s.T, c1 = s1.c;
-    const n1 = sig3 ? K1.filter(k => k.t >= out.s3.t && k.t + 6e4 <= now).length : 0;
+    out.s3 = { tkX, above3, chi3, sig3, strong, xIn, ago:xg >= 0 ? s3.c - xg : -1, t:xg >= 0 ? K3[xg].t + 5 * 6e4 : 0 };
+    /* ⑤ 3분 타이밍: 5분 신호 뒤 3분봉 RULE.w1개 안, 3분 전환선 위 첫 마감 또는 직전 3분 고점 돌파 */
+    const m1 = R['3m'], s1 = m1.st, K1 = m1.s.K, T1 = m1.s.T, c1 = s1.c;
+    const n1 = sig3 ? K1.filter(k => k.t >= out.s3.t && k.t + 3 * 6e4 <= now).length : 0;
     const first = (K1[c1].c - T1[c1]) * d > 0 && (K1[c1 - 1].c - T1[c1 - 1]) * d <= 0, brk = (K1[c1].c - (d > 0 ? K1[c1 - 1].h : K1[c1 - 1].l)) * d > 0;
     out.t1 = !sig3 ? 'nosig' : n1 > RULE.w1 ? 'expired' : (first || brk) ? 'go' : 'wait'; out.n1 = n1;
     /* 단계 */
@@ -5313,15 +5313,15 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     /* 손절 후보 (진입 = 현재가) */
     const buf = p * 0.0001, lo6 = d > 0 ? Math.min(...K1.slice(c1 - 5, c1 + 1).map(x => x.l)) - buf : Math.max(...K1.slice(c1 - 5, c1 + 1).map(x => x.h)) + buf;
     const z3 = s3.cLive, stops = [
-      { nm:LL('1분 구조 (직전 6봉 ' + (d > 0 ? '저점' : '고점') + ')', '1m structure (last 6 bars ' + (d > 0 ? 'low' : 'high') + ')'), v:lo6 },
-      { nm:LL('3분 기준선 ' + (d > 0 ? '아래' : '위'), '3m Kijun ' + (d > 0 ? 'below' : 'above')), v:s3.kLive - buf * d },
-      { nm:LL('3분 구름 ' + (d > 0 ? '하단 아래' : '상단 위'), '3m cloud ' + (d > 0 ? 'bottom' : 'top')), v:(d > 0 ? z3.bot : z3.top) - buf * d },
+      { nm:LL('3분 구조 (직전 6봉 ' + (d > 0 ? '저점' : '고점') + ')', '3m structure (last 6 bars ' + (d > 0 ? 'low' : 'high') + ')'), v:lo6 },
+      { nm:LL('5분 기준선 ' + (d > 0 ? '아래' : '위'), '5m Kijun ' + (d > 0 ? 'below' : 'above')), v:s3.kLive - buf * d },
+      { nm:LL('5분 구름 ' + (d > 0 ? '하단 아래' : '상단 위'), '5m cloud ' + (d > 0 ? 'bottom' : 'top')), v:(d > 0 ? z3.bot : z3.top) - buf * d },
       { nm:LL('1시간 구름 ' + (d > 0 ? '상단 아래' : '하단 위'), '1H cloud ' + (d > 0 ? 'top' : 'bottom')), v:(d > 0 ? h1.cLive.top : h1.cLive.bot) - buf * d, h1:true }
     ].filter(x => (p - x.v) * d > 0).map(x => ({ ...x, dist:Math.abs(p - x.v), pct:Math.abs(p - x.v) / p * 100 }));
     for (const x of stops) x.pass = x.pct >= RULE.smin;
     const pick = stops.find(x => x.h1 && x.pass) || null; if (pick) pick.pick = true;   /* 손절 = 1시간 구름 밖, 폭 RULE.smin% 이상일 때만 */
     out.stops = stops; out.pick = pick;
-    /* 익절 후보: 1차 = 1시간 직전 고점(저점)과 1.5R 중 가까운 쪽, 2차 = 4시간 기준선·구름 경계·평평한 선행스팬2, 추적 = 3분 기준선·1시간 전환선 */
+    /* 익절 후보: 1차 = 1시간 직전 고점(저점)과 1.5R 중 가까운 쪽, 2차 = 4시간 기준선·구름 경계·평평한 선행스팬2, 추적 = 5분 기준선·1시간 전환선 */
     const K1h = R['1h'].s.K, sw = d > 0 ? Math.max(...K1h.slice(h1.c - 25, h1.c + 1).map(x => x.h)) : Math.min(...K1h.slice(h1.c - 25, h1.c + 1).map(x => x.l));
     const R1 = pick ? p + pick.dist * RULE.rr * d : null, swOk = (sw - p) * d > (pick ? pick.dist * 0.5 : p * 0.0005);   /* 직전 고점이 현재가에 너무 붙어 있으면(0.5R 안) 1.5R을 씀 */
     const t1v = swOk && R1 != null ? (Math.abs(sw - p) < Math.abs(R1 - p) ? sw : R1) : swOk ? sw : R1;
@@ -5332,7 +5332,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     out.tp1 = R1 != null ? { v:R1, nm:RULE.rr + 'R' } : null;   /* 익절 = 고정 RULE.rr R 지정가 (예전: 1시간 직전 고점과 1.5R 중 가까운 쪽 = t1v) */
     out.tp2 = R1 != null ? lv.filter(([, v]) => (v - p) * d < (R1 - p) * d).slice(0, 2) : [];   /* 목표 전에 있는 벽(참고) */
     out.fee = pick ? { sl:(FEE.mk + FEE.tk) / pick.pct, tp:FEE.mk * 2 / pick.pct } : null;   /* 수수료를 R로: 지정가 진입 + 손절(테이커) / 익절(메이커) */
-    out.trail = [[LL('3분 기준선', '3m Kijun'), s3.kLive], [LL('1시간 전환선', '1H Tenkan'), h1.tLive]];
+    out.trail = [[LL('5분 기준선', '5m Kijun'), s3.kLive], [LL('1시간 전환선', '1H Tenkan'), h1.tLive]];
     /* 쉬어야 하는 상황 (전자책 8장) */
     const W = out.warn;
     if (!dir) W.push(h4.posC === 0 && h4.tangled ? LL('4시간 횡보: 가격이 구름 안이고 전환·기준선이 엉켜 있어요', '4H range: price inside the cloud, Tenkan/Kijun tangled') : LL(`4시간 점수 ${score > 0 ? '+' : ''}${score}: ±3이 안 돼서 관망`, `4H score ${score > 0 ? '+' : ''}${score}: not ±3, stand aside`));
@@ -5343,7 +5343,7 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     const wall = lv[0];
     if (dir && pick && wall && Math.abs(wall[1] - p) < pick.dist * RULE.rr) W.push(LL(`목표 전에 벽: ${wall[0]} ${nfx(wall[1], 1)}까지 ${nfx(Math.abs(wall[1] - p), 0)}, 목표 ${RULE.rr}R보다 가까워요`, `Wall before target: ${wall[0]} ${nfx(wall[1], 1)} is ${nfx(Math.abs(wall[1] - p), 0)} away, closer than the ${RULE.rr}R target`));
     if (dir && !pick && stops.length) W.push(LL(`손절 폭 부족: 1시간 구름까지 ${RULE.smin}%가 안 돼서 수수료 비중이 커요. 건너뛰기`, `Stop too tight: the 1H cloud is under ${RULE.smin}% away, so fees take too much. Skip`));
-    { let wk = 0; for (let i = s3.c - 4; i <= s3.c; i++){ const b = K3[i], r = b.h - b.l; if (r > s3.at && Math.abs(b.c - b.o) < r * 0.4) wk++; } if (wk >= 3) W.push(LL('3분봉에 긴 꼬리가 연달아 나와요: 손절이 쓸리기 쉬워요', 'Long wicks in a row on 3m: stops get swept easily')); }
+    { let wk = 0; for (let i = s3.c - 4; i <= s3.c; i++){ const b = K3[i], r = b.h - b.l; if (r > s3.at && Math.abs(b.c - b.o) < r * 0.4) wk++; } if (wk >= 3) W.push(LL('5분봉에 긴 꼬리가 연달아 나와요: 손절이 쓸리기 쉬워요', 'Long wicks in a row on 5m: stops get swept easily')); }
     { const u = new Date(now), mi = u.getUTCHours() * 60 + u.getUTCMinutes(); for (const f of [0, 480, 960, 1440]){ const dm = mi - f; if (dm >= -10 && dm <= 5) W.push(LL(`펀딩 정산 ${dm < 0 ? -dm + '분 전' : dm ? dm + '분 뒤' : '지금'} (한국 ${(f / 60 + 9) % 24}시): 전후 몇 분은 새 진입 피하기`, `Funding ${dm < 0 ? 'in ' + -dm + 'm' : dm ? dm + 'm ago' : 'now'}: avoid new entries around it`)); } }
     return out;
   }
@@ -5354,12 +5354,12 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     if (o.z1 === 'broken' || o.z1 === 'inside') return [0, LL(side + ' 보류', side + ' on hold'), LL('1시간이 4시간 방향을 따르지 않아요', '1H is not following the 4H direction')];
     if (o.z1 === 'chase') return [2, LL('추격 금지', 'Don\'t chase'), LL(`${L ? '눌림' : '반등'}을 기다려요 (1시간 기준선 쪽으로)`, `Wait for a ${L ? 'pullback' : 'bounce'} toward the 1H Kijun`)];
     if (o.z1 === 'wait') return [2, LL(side + ' 구간 기다림', 'Waiting for ' + side.toLowerCase() + ' zone'), LL(`1시간 기준선이나 구름 ${L ? '상단' : '하단'}까지 ${L ? '눌릴' : '반등할'} 때까지`, `Until price reaches the 1H Kijun or cloud ${L ? 'top' : 'bottom'}`)];
-    if (o.r5 !== 'ready') return [2, LL('5분 준비 기다림', 'Waiting on 5m'), LL('되돌림이 멈췄는지 아직 확인 안 됨', 'Pullback not confirmed as stopped yet')];
-    if (!o.s3.sig3) return [2, LL('3분 신호 기다림', 'Waiting on 3m signal'), LL(`3분 전환선이 기준선을 ${L ? '위로' : '아래로'} 넘는 신호`, `3m Tenkan crossing ${L ? 'above' : 'below'} the Kijun`)];
-    if (o.t1 === 'expired') return [2, LL('3분 신호 지나감', '3m signal expired'), LL(`1분봉 ${RULE.w1}개 안에 타이밍이 안 나왔어요. 다음 신호를 기다려요`, `No 1m timing within ${RULE.w1} bars. Wait for the next signal`)];
-    if (o.t1 !== 'go') return [3, LL(side + ' 신호, 1분 타이밍 기다림', side + ' signal, waiting on 1m'), LL(`1분 전환선 ${L ? '위' : '아래'} 첫 마감이나 직전 1분 ${L ? '고점 돌파' : '저점 이탈'} (${RULE.w1 - o.n1}분 남음)`, `First 1m close ${L ? 'above' : 'below'} Tenkan or break of the last 1m ${L ? 'high' : 'low'} (${RULE.w1 - o.n1}m left)`)];
+    if (o.r5 !== 'ready') return [2, LL('15분 준비 기다림', 'Waiting on 15m'), LL('되돌림이 멈췄는지 아직 확인 안 됨', 'Pullback not confirmed as stopped yet')];
+    if (!o.s3.sig3) return [2, LL('5분 신호 기다림', 'Waiting on 5m signal'), LL(`5분 전환선이 기준선을 ${L ? '위로' : '아래로'} 넘는 신호`, `5m Tenkan crossing ${L ? 'above' : 'below'} the Kijun`)];
+    if (o.t1 === 'expired') return [2, LL('5분 신호 지나감', '5m signal expired'), LL(`3분봉 ${RULE.w1}개 안에 타이밍이 안 나왔어요. 다음 신호를 기다려요`, `No 3m timing within ${RULE.w1} bars. Wait for the next signal`)];
+    if (o.t1 !== 'go') return [3, LL(side + ' 신호, 3분 타이밍 기다림', side + ' signal, waiting on 3m'), LL(`3분 전환선 ${L ? '위' : '아래'} 첫 마감이나 직전 3분 ${L ? '고점 돌파' : '저점 이탈'} (${(RULE.w1 - o.n1) * 3}분 남음)`, `First 3m close ${L ? 'above' : 'below'} Tenkan or break of the last 3m ${L ? 'high' : 'low'} (${(RULE.w1 - o.n1) * 3}m left)`)];
     if (RULE.gate && !o.pick) return [3, LL(side + ' 신호, 손절 폭 부족', side + ' signal, stop too tight'), LL(`1시간 구름까지 ${RULE.smin}%가 안 돼요. 이번엔 건너뛰기`, `The 1H cloud is under ${RULE.smin}% away. Skip this one`)];
-    return [4, LL(side + ' 진입 후보', side + ' entry candidate'), o.s3.strong ? LL('구름 ' + (L ? '위' : '아래') + ' 교차, 다섯 시간대 조건이 다 맞아요', 'Cross ' + (L ? 'above' : 'below') + ' the cloud, all five timeframes line up') : LL('다섯 시간대 조건이 맞아요 (3분 신호는 보통 세기)', 'All five timeframes line up (3m signal is moderate)')];
+    return [4, LL(side + ' 진입 후보', side + ' entry candidate'), o.s3.strong ? LL('구름 ' + (L ? '위' : '아래') + ' 교차, 다섯 시간대 조건이 다 맞아요', 'Cross ' + (L ? 'above' : 'below') + ' the cloud, all five timeframes line up') : LL('다섯 시간대 조건이 맞아요 (5분 신호는 보통 세기)', 'All five timeframes line up (5m signal is moderate)')];
   }
   function drawChip(){
     const dot = chip.querySelector('i'); if (!dot) return;
@@ -5378,10 +5378,10 @@ $('interval').addEventListener('change', e => changeInterval(e.target.value));
     if (iv === '4h'){ st = `${LL('점수', 'Score')} ${sg(o.score)} · ${o.dir > 0 ? LL('롱만', 'longs only') : o.dir < 0 ? LL('숏만', 'shorts only') : LL('관망', 'stand aside')}`; cl = o.dir; }
     else if (iv === '1h'){ st = { broken:LL('구름 반대쪽 마감', 'closed through cloud'), inside:LL('구름 안', 'in the cloud'), chase:LL('추격 구간', 'chasing'), kijun:LL('기준선 근처 (1순위)', 'at Kijun (best)'), cloud:LL(`구름 ${L ? '상단' : '하단'} 근처 (2순위)`, `at cloud ${L ? 'top' : 'bottom'} (2nd)`), wait:LL(L ? '눌림 기다림' : '반등 기다림', L ? 'wait for pullback' : 'wait for bounce') }[o.z1];
       st += ` · ${LL('기준선 대비', 'vs Kijun')} ${sg(Math.round(o.dk * d))}`; cl = ok ? d : o.z1 === 'broken' || o.z1 === 'inside' ? -d : 0; }
-    else if (iv === '5m'){ st = { ready:LL('준비 완료', 'ready'), pull:LL(L ? '눌림 진행 중' : '반등 진행 중', 'pullback in progress'), tangled:LL('선이 엉킴', 'lines tangled'), inside:LL('구름 안·반대쪽', 'in/through cloud') }[o.r5]; cl = ok ? d : o.r5 === 'inside' ? -d : 0; }
-    else if (iv === '3m'){ const s = o.s3; st = s.sig3 ? (s.strong ? LL('강한 신호', 'strong signal') : LL('신호', 'signal')) + ` · ${s.ago ? LL(s.ago + '봉 전 교차', 'crossed ' + s.ago + ' bars ago') : LL('방금 교차', 'just crossed')}` + (s.xIn ? '' : LL(' (구름 안 교차)', ' (cross in cloud)')) : LL('신호 없음', 'no signal'); cl = ok ? d : 0;
+    else if (iv === '15m'){ st = { ready:LL('준비 완료', 'ready'), pull:LL(L ? '눌림 진행 중' : '반등 진행 중', 'pullback in progress'), tangled:LL('선이 엉킴', 'lines tangled'), inside:LL('구름 안·반대쪽', 'in/through cloud') }[o.r5]; cl = ok ? d : o.r5 === 'inside' ? -d : 0; }
+    else if (iv === '5m'){ const s = o.s3; st = s.sig3 ? (s.strong ? LL('강한 신호', 'strong signal') : LL('신호', 'signal')) + ` · ${s.ago ? LL(s.ago + '봉 전 교차', 'crossed ' + s.ago + ' bars ago') : LL('방금 교차', 'just crossed')}` + (s.xIn ? '' : LL(' (구름 안 교차)', ' (cross in cloud)')) : LL('신호 없음', 'no signal'); cl = ok ? d : 0;
       return `<div class="itf${gate ? ' gate' : ''}"><div class="ih"><b>${TFN[iv]}</b><small>${ROLE[iv]}</small><span class="is ${cl > 0 ? 'up' : cl < 0 ? 'dn' : 'nt'}">${st}</span></div><div class="ib">${pill(LL(L ? '전환선 상향 교차' : '전환선 하향 교차', L ? 'TK cross up' : 'TK cross down') + (s.tkX ? ' ✓' : ' ✗'), s.tkX ? d : 0)}${pill(LL(L ? '구름 위 마감' : '구름 아래 마감', L ? 'close above cloud' : 'close below cloud') + (s.above3 ? ' ✓' : ' ✗'), s.above3 ? d : 0)}${pill(LL(L ? '후행 캔들 위' : '후행 캔들 아래', L ? 'Chikou above' : 'Chikou below') + (s.chi3 ? ' ✓' : ' ✗'), s.chi3 ? d : 0)}${pill(thT, q.thLv < 0 ? -1 : 0)}</div></div>`; }
-    else { st = { nosig:LL('3분 신호 뒤에 봐요', 'after a 3m signal'), expired:LL(`신호 지나감 (${RULE.w1}봉 넘음)`, `signal expired (${RULE.w1}+ bars)`), wait:LL(`기다림 · ${o.n1}/${RULE.w1}봉`, `waiting · ${o.n1}/${RULE.w1}`), go:LL('지금 타이밍', 'timing now') }[o.t1]; cl = ok ? d : 0; }
+    else { st = { nosig:LL('5분 신호 뒤에 봐요', 'after a 5m signal'), expired:LL(`신호 지나감 (${RULE.w1}봉 넘음)`, `signal expired (${RULE.w1}+ bars)`), wait:LL(`기다림 · ${o.n1}/${RULE.w1}봉`, `waiting · ${o.n1}/${RULE.w1}`), go:LL('지금 타이밍', 'timing now') }[o.t1]; cl = ok ? d : 0; }
     return `<div class="itf${gate && iv !== '4h' ? ' gate' : ''}"><div class="ih"><b>${TFN[iv]}</b><small>${ROLE[iv]}</small><span class="is ${cl > 0 ? 'up' : cl < 0 ? 'dn' : 'nt'}">${st}</span></div>` +
       `<div class="ib">${pill(posT, q.pos)}${pill(tkT, q.tangled ? 0 : q.tk)}${pill(chT, q.chi)}${iv === '4h' || iv === '1h' ? pill(fuT, q.fut) : ''}${pill(LL('구름', 'Cloud') + ' ' + thT + ' ' + (q.thick / q.p * 100).toFixed(2) + '%', q.thLv < 0 ? -1 : 0)}</div>` +
       `<div class="iv">${LL('전환', 'T')} ${f1(q.tLive)} · ${LL('기준', 'K')} ${f1(q.kLive)} · ${LL('구름', 'Cloud')} ${f1(q.cLive.bot)}–${f1(q.cLive.top)}</div></div>`;
