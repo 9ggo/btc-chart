@@ -99,8 +99,15 @@ async function load(){
   if (!busy) draw();
 }
 
-function chart(c, v){
+let CH = null, chT = 0;   /* 지금 그린 차트 자료: 실시간 가격으로 마지막 봉·진입선을 바로 옮길 때 씀 */
+function chart(c, v, px){
   if (!c || !c.length) return '';
+  if (px) {   /* 실시간 가격: 만들어지는 봉의 종가·고가·저가와 진입선을 지금 가격으로 */
+    c = c.map(x => x.slice()); const last = c[c.length - 1];
+    if (CH && CH.live) { last[4] = px; last[2] = Math.max(last[2], px); last[3] = Math.min(last[3], px); }
+    else c.push([last[0] + 9e5, last[4], Math.max(last[4], px), Math.min(last[4], px), px]);
+    if (v) v = Object.assign({}, v, { entry: px });
+  }
   const W = 1100, H = 250, P = 8, R = 120;
   const lv = v ? [v.entry, v.sl, v.tp1, v.tp2].filter(x => x) : [];
   let hi = Math.max(...c.map(x => x[2]), ...lv), lo = Math.min(...c.map(x => x[3]), ...lv); const sp = (hi - lo) || 1;
@@ -114,7 +121,7 @@ function chart(c, v){
     const p = v[k]; if (!p) return;
     s += `<line x1="0" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="${col}" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W - R + 4}" y="${y(p) + 4}" fill="${col}" font-size="12.5" font-weight="700">${lab} ${fmt(p, 0)}</text>`;
   });
-  return s + `</svg><div class="dim small">${LL('최근 24시간 15분봉 · 점선은 기대값이 높은 쪽 계획', 'Last 24h, 15m candles · dashed lines = plan of the higher-EV side')} (${esc(v ? v.kr : '')})</div>`;
+  return s + `</svg><div class="dim small">${px ? LL('진입선·마지막 봉은 실시간 가격, 손절·익절은 PC가 최근 다시 계산한 값 · ', 'Entry line and last candle follow the live price; SL/TP from the latest PC recompute · ') : ''}${LL('최근 24시간 15분봉 · 점선은 기대값이 높은 쪽 계획', 'Last 24h, 15m candles · dashed lines = plan of the higher-EV side')} (${esc(v ? v.kr : '')})</div>`;
 }
 
 function facs(list, pos){
@@ -197,7 +204,8 @@ function draw(forceSet){
     if (age > 35) s += `<div class="warn">${LL(`마지막 판단이 ${Math.round(age)}분 전이에요. PC에서 판단 프로그램이 멈췄거나 인터넷이 끊겼을 수 있어요.`, `Last judgment was ${Math.round(age)} min ago.`)}</div>`;
     if (v.note) s += `<div class="card">${esc(v.note)}</div>`;
     const vs = v.views || [], b = vs[0];
-    s += `<div class="card">${chart(v.candles, b)}</div>`;
+    CH = { candles: v.candles, best: b, live: v.live };
+    s += `<div class="card" id="chartBox">${chart(v.candles, b, LIVE)}</div>`;
     if (vs.length) {
       s += `<div class="grid2">${vs.map(card).join('')}</div>`;
       s += `<div class="card"><h4 style="margin-top:0">${LL('시장 맥락', 'Market context')}</h4><div>${esc(b.context)}</div>` +
@@ -213,7 +221,7 @@ function draw(forceSet){
     $('when').textContent = v.live ? LL(`${v.time} 마감 봉 요인 + 현재가로 다시 계산 · ${upd}`, `Bar ${v.time} factors + live price · ${upd} KST`) : LL(`기준 봉 ${v.time} 마감 · ${upd}`, `Bar ${v.time} close · ${upd} KST`);
   }
   s += history(DATA.history) + report(DATA.report);
-  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 요인은 15분봉 마감마다, 진입가·손절·확률은 1분마다 현재가로 다시 계산해요. 알림은 15분봉 마감 때만 내요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Factors update every 15m bar close; entry, stop and probabilities are recomputed with the live price every minute. Alerts only at bar close. No orders are placed.')}</div>`;
+  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 요인은 15분봉 마감마다, 진입가·손절·확률은 20초마다 현재가로 다시 계산해요. 알림은 15분봉 마감 때만 내요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Factors update every 15m bar close; entry, stop and probabilities are recomputed with the live price every 20 s. Alerts only at bar close. No orders are placed.')}</div>`;
   m.innerHTML = s;
   if (LIVE) liveDiff(LIVE);
 }
@@ -222,6 +230,8 @@ function draw(forceSet){
 let LIVE = 0, ws = null;
 function liveDiff(px){
   $('price').textContent = fmt(px, 1);
+  const cb = $('chartBox');
+  if (cb && cb.innerHTML !== undefined && CH && Date.now() - chT > 700) { chT = Date.now(); cb.innerHTML = chart(CH.candles, CH.best, px); }
   document.querySelectorAll('.ldiff').forEach(el => {
     const e = +el.dataset.entry, sl = +el.dataset.sl, tp = +el.dataset.tp1, lg = el.dataset.side === 'long';
     const d = (px / e - 1) * 100, gone = lg ? (px <= sl || px >= tp) : (px >= sl || px <= tp);
@@ -259,7 +269,7 @@ $('main').addEventListener('click', async e => {
 });
 
 draw(); load();
-setInterval(() => { if (!document.hidden) load(); }, 20e3);
+setInterval(() => { if (!document.hidden) load(); }, 10e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script>
 </body>
