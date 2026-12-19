@@ -11,6 +11,8 @@
 // 거래량 폭발봉 추종 + 4시간 EMA 추세 + 거래소 보유량(온체인) 필터. 브라우저가 바이낸스 1시간봉과 onchain.json(봇)을 직접 받아 계산
 var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
 try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+var EMBED = /[?&]embed\b/.test(location.search);   // 차트 사이트(index.html) 폭발봉 칩 창 안에 들어갈 때
+if (EMBED) document.documentElement.classList.add('embed');
 document.documentElement.lang = LANG;
 function LL(ko, en){ return LANG === 'ko' ? ko : en; }
 </script>
@@ -48,6 +50,7 @@ th{color:var(--dim)}td.n{text-align:right}
 .scroll{overflow-x:auto}
 .warn{background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:1px solid var(--warn);border-radius:10px;padding:9px 12px}
 ul{margin:0;padding-left:18px}li{margin:2px 0}
+html.embed header{display:none}html.embed main{padding:8px 8px 24px;gap:8px}html.embed .grid2{grid-template-columns:1fr;gap:8px}html.embed .card{padding:9px 11px}
 </style>
 </head>
 <body>
@@ -251,6 +254,7 @@ function render(soft){
   h += '<li>' + LL('2017~2023으로 고르고 2024.1~2026.5에 시험(1% 리스크): OKX 선물 170번 거래당 +0.26R, +51%, 최대낙폭 9% · 바이낸스 현물 154번 +0.35R, +69%, 최대낙폭 6%', 'Picked on 2017–2023, tested Jan 2024–May 2026 (1% risk): OKX perp 170 trades +0.26R each, +51%, max DD 9% · Binance spot 154 trades +0.35R, +69%, max DD 6%') + '</li>';
   h += '<li>' + LL('통계적으로 확정된 우위는 아니에요. 필터는 시험 구간 성적을 보고 고른 면이 있고, OKX 2020년은 손실이었어요.', 'Not a statistically proven edge. The filter was partly chosen after seeing the test period, and OKX 2020 lost.') + '</li></ul></div>';
   m.innerHTML = h;
+  if (EMBED && window.parent !== window){ try { window.parent.postMessage({ vs: { dir: openT ? openT.dir : 0, active: !!openT, t: Date.now() } }, location.origin); } catch (e){} }
 }
 function cond(name, ok, val){ return '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '·') + '</span><span>' + name + '</span><span class="dim">' + val + '</span>'; }
 function plan(e, sl, tp, exitT){
