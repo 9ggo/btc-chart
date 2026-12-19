@@ -1,0 +1,21 @@
+name: Long/short ratio history
+on:
+  schedule:
+    - cron: '17 1,4,7,13,19 * * *'   # 바이낸스 일별 metrics 파일은 다음 날 UTC 새벽~오전에 올라옴
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/lsratio.py', '.github/workflows/lsratio.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/lsratio.py
+      - run: |
+          git config user.name "lsratio-bot"
+          git config user.email "lsratio-bot@users.noreply.github.com"
+          git add lsratio.json
+          git diff --cached --quiet || (git commit -m "롱숏 비율 기록 갱신" && git pull -q --rebase origin main && git push)
