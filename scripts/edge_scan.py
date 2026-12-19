@@ -163,7 +163,7 @@ def daily_test(name, x, px, hs=(1, 7, 30), group='일'):
         cut = d.index[int(len(d) * 2 / 3)]; A, B = d[d.index < cut], d[d.index >= cut]
         xs = (d.x - d.x.mean()) / d.x.std()
         t = nw_t(xs.values, d.y.values, h + 5)
-        ica = A.x.corr(A.y, method='spearman'); icb = B.x.corr(B.y, method='spearman')
+        ica = A.x.rank().corr(A.y.rank()); icb = B.x.rank().corr(B.y.rank())   # 순위 상관(scipy 없이)
         q1, q4 = A.x.quantile(0.2), A.x.quantile(0.8)   # 학습 구간 기준 상·하위 20%
         sp = (B.y[B.x >= q4].mean() - B.y[B.x <= q1].mean()) * 100
         TESTS.append((group, name, f'{h}일', len(d), t, pval(t), ica, icb, sp, f'{d.index[0]:%Y-%m}'))
