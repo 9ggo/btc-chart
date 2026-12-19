@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet">
+<title>Long/Short contrarian · BTC</title>
+<script>
+// 바이낸스 BTCUSDT 무기한 선물 롱숏 비율 역발상 판단(사용자 요청 2026-12-19, scripts/edge_scan.py 검증 결과).
+// 지난 기록은 lsratio.json(봇, data.binance.vision 일별 metrics), 어제·오늘은 브라우저가 바이낸스 API(최근 30일만 줌)에서 직접 받아 그날(UTC) 5분 값 평균을 냄
+// 규칙: 어제(UTC) 전체 계정 롱숏 비율의 180일 z < −1 → 오늘(UTC) 롱, > +1 → 숏, 그 사이는 쉼. 판단은 표시만, 주문 기능 없음
+var LANG = (function(){ try { return localStorage.getItem('btcLang') === 'ko' ? 'ko' : 'en'; } catch (e){ return 'en'; } })();
+try { document.documentElement.dataset.theme = localStorage.getItem('btcTheme') === 'dark' ? 'dark' : 'light'; } catch (e){}
+var EMBED = /[?&]embed\b/.test(location.search);   // 차트 사이트(index.html) 롱숏 칩 창 안에 들어갈 때
+if (EMBED) document.documentElement.classList.add('embed');
+document.documentElement.lang = LANG;
+function LL(ko, en){ return LANG === 'ko' ? ko : en; }
+</script>
+<style>
+:root{--bg:#161b22;--panel:#1e242c;--line:#3a414a;--ink:#c9d1d9;--dim:#8b949e;--btn:#2a313a;--btn2:#3a414a;--up:#26a69a;--dn:#ef5350;--acc:#1f77d0;--warn:#d9a12b}
+:root[data-theme=light]{--bg:#bec4cb;--panel:#b3bac2;--line:#99a1aa;--ink:#161a1f;--dim:#2f363d;--btn:#cdd2d8;--btn2:#b9bfc6;--up:#0f7f74;--dn:#c62828;--acc:#1560b0;--warn:#9a6200}
+*{box-sizing:border-box}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Rg-v2.woff2") format("woff2");font-weight:100 599;font-display:swap}
+@font-face{font-family:"NanumSquareNeo";src:url("NanumSquareNeo-Bd-v3.woff2") format("woff2");font-weight:600 900;font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Satoshi","NanumSquareNeo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em;overflow-x:hidden}
+header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600}
+header b{font-size:15.5px}
+header .sp{flex:1}
+button{height:26px;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 9px;font:inherit;font-size:13px;font-weight:600;letter-spacing:inherit;cursor:pointer}
+button:hover{background:var(--btn2)}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--dim)}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.st.live i{background:var(--up)}.st.bad i{background:var(--dn)}
+main{max-width:1100px;margin:0 auto;padding:12px 10px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2>*{min-width:0}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.big{font-size:24px;font-weight:800}
+.long{color:var(--up)}.short{color:var(--dn)}.dim{color:var(--dim)}.small{font-size:12.5px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;font-variant-numeric:tabular-nums}.kv b{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--dim)}th.n,td.n{text-align:right}
+.scroll{overflow-x:auto}
+.warn{background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:1px solid var(--warn);border-radius:10px;padding:9px 12px}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+svg text{font-family:inherit}
+html.embed header{display:none}html.embed main{padding:8px 8px 24px;gap:8px}html.embed .grid2{grid-template-columns:1fr;gap:8px}html.embed .card{padding:9px 11px}
+</style>
+</head>
+<body>
+<header><b id="ttl"></b><span class="sp"></span>
+<span id="st" class="st"><i></i><span></span></span><button id="langBtn"></button><button id="themeBtn"></button></header>
+<main id="main"><div class="card dim"></div></main>
+<script>
+var DAY = 86400000, WIN = 180, MINW = 90, TH = 1, FEE = 0.00036;   // z 창 180일(90일 이상), 문턱 ±1, 테이커 수수료(OKX VIP2) 편도
+var $ = function(id){ return document.getElementById(id); };
+var state = { hist: null, live: {}, px: null, err: '', apiErr: '' };
+var FAPI = 'https://fapi.binance.com';
+
+function dkey(ms){ return new Date(ms).toISOString().slice(0, 10); }
+function dms(k){ return Date.parse(k + 'T00:00:00Z'); }
+
+/* ---------- 데이터 ---------- */
+async function getJSON(url){ var r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+async function getHist(){ return getJSON('lsratio.json?t=' + Math.floor(Date.now() / 600000)); }
+// 바이낸스 5분 값을 어제 0시(UTC)부터 두 번에 나눠 받아 날짜별 평균. 하루 280개 이상이면 '완성', 오늘은 진행 중
+async function getLive(){
+  var now = Date.now(), t0 = Math.floor(now / DAY) * DAY - DAY, out = {};
+  var eps = { g: '/futures/data/globalLongShortAccountRatio', a: '/futures/data/topLongShortAccountRatio' };
+  for (var k in eps){
+    var pts = [];
+    for (var s = t0; s < now; s += 500 * 300000){
+      var arr = await getJSON(FAPI + eps[k] + '?symbol=BTCUSDT&period=5m&limit=500&startTime=' + s);
+      pts = pts.concat(arr);
+    }
+    var by = {};
+    pts.forEach(function(p){ var d = dkey(+p.timestamp); (by[d] = by[d] || {}); by[d][+p.timestamp] = +p.longShortRatio; });
+    for (var d in by){ var v = Object.values(by[d]); out[d] = out[d] || { d: d }; out[d][k] = v.reduce(function(x, y){ return x + y; }, 0) / v.length; out[d]['n' + k] = v.length; }
+  }
+  return out;
+}
+async function getPx(){
+  var a = await getJSON(FAPI + '/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=500');
+  return a.map(function(k){ return { t: +k[0], o: +k[1], c: +k[4] }; });
+}
+
+/* ---------- 계산 ---------- */
+// 기록(봇) + 바이낸스에서 받은 날(봇에 없는 날만, 완성된 날)을 합쳐 날짜순 배열. 오늘(진행 중)은 따로
+function merge(){
+  var rows = {}, hist = state.hist ? state.hist.rows : [], today = dkey(Date.now()), chk = [];
+  hist.forEach(function(r){ rows[r.d] = { d: r.d, g: r.g, a: r.a, src: 'bot' }; });
+  var partial = null;
+  for (var d in state.live){
+    var L = state.live[d];
+    if (rows[d] && L.g && L.ng >= 280) chk.push(Math.abs(L.g / rows[d].g - 1));   // 같은 날 두 출처 비교(정의가 같은지 확인)
+    if (d === today){ partial = { d: d, g: L.g, a: L.a, n: L.ng, src: 'live' }; continue; }
+    if (!rows[d] && L.g && L.ng >= 280) rows[d] = { d: d, g: L.g, a: L.a, src: 'live' };
+  }
+  var arr = Object.values(rows).sort(function(x, y){ return x.d < y.d ? -1 : 1; });
+  arr.forEach(function(r, i){ r.zg = zAt(arr, i, 'g'); r.za = zAt(arr, i, 'a'); });
+  if (partial){ var tmp = arr.concat([partial]); partial.zg = zAt(tmp, tmp.length - 1, 'g'); partial.za = zAt(tmp, tmp.length - 1, 'a'); }
+  return { rows: arr, partial: partial, mism: chk.length ? Math.max.apply(null, chk) : null };
+}
+function zAt(arr, i, k){
+  var w = [];
+  for (var j = Math.max(0, i - WIN + 1); j <= i; j++) if (arr[j][k] != null && isFinite(arr[j][k])) w.push(arr[j][k]);
+  if (w.length < MINW || arr[i][k] == null) return null;
+  var m = w.reduce(function(x, y){ return x + y; }, 0) / w.length;
+  var sd = Math.sqrt(w.reduce(function(x, y){ return x + (y - m) * (y - m); }, 0) / (w.length - 1));
+  return sd > 0 ? (arr[i][k] - m) / sd : null;
+}
+function sigOf(z){ return z == null ? null : z < -TH ? 1 : z > TH ? -1 : 0; }
+// 규칙 성적: D일 z로 D+1일(UTC 일봉) 포지션, 바뀔 때만 수수료
+function perf(rows, px){
+  var zByD = {}; rows.forEach(function(r){ zByD[r.d] = r.zg; });
+  var pByD = {}; px.forEach(function(k){ pByD[dkey(k.t)] = k; });
+  var out = [], prev = 0;
+  px.forEach(function(k){
+    var d = dkey(k.t), yd = dkey(k.t - DAY);
+    if (k.t + DAY > Date.now()) return;   // 마감된 날만
+    var z = zByD[yd]; if (z == null) return;
+    var pos = sigOf(z), r = k.c / k.o - 1, fee = Math.abs(pos - prev) * FEE;
+    out.push({ d: d, pos: pos, r: r, net: pos * r - fee }); prev = pos;
+  });
+  return out;
+}
+
+/* ---------- 화면 ---------- */
+function fmt(x, d){ return x == null || !isFinite(x) ? '–' : x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function sg(x, d){ return x == null || !isFinite(x) ? '–' : (x >= 0 ? '+' : '') + fmt(x, d); }
+function dirTxt(d){ return d > 0 ? LL('롱', 'Long') : d < 0 ? LL('숏', 'Short') : LL('쉼', 'Flat'); }
+function dirCls(d){ return d > 0 ? 'long' : d < 0 ? 'short' : 'dim'; }
+function kst(ms){ var d = new Date(ms + 9 * 3600000); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':00'; }
+function setSt(cls, txt){ $('st').className = 'st ' + cls; $('st').lastChild.textContent = txt; }
+function chart(rows, partial){
+  var R = rows.filter(function(r){ return r.zg != null; }).slice(-WIN); if (partial && partial.zg != null) R = R.concat([partial]);
+  if (R.length < 2) return '';
+  var W = 600, Hh = 170, pl = 28, pr = 8, pt = 8, pb = 18, lo = -3, hi = 3;
+  R.forEach(function(r){ lo = Math.min(lo, Math.floor(r.zg)); hi = Math.max(hi, Math.ceil(r.zg)); });
+  var X = function(i){ return pl + (W - pl - pr) * i / (R.length - 1); }, Y = function(v){ return pt + (Hh - pt - pb) * (hi - v) / (hi - lo); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" style="display:block">';
+  s += '<rect x="' + pl + '" y="' + Y(hi) + '" width="' + (W - pl - pr) + '" height="' + (Y(TH) - Y(hi)) + '" fill="var(--dn)" opacity=".10"/>';
+  s += '<rect x="' + pl + '" y="' + Y(-TH) + '" width="' + (W - pl - pr) + '" height="' + (Y(lo) - Y(-TH)) + '" fill="var(--up)" opacity=".10"/>';
+  [hi, TH, 0, -TH, lo].forEach(function(v){ s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" stroke-dasharray="' + (Math.abs(v) === TH ? '4 3' : '1 3') + '"/><text x="' + (pl - 4) + '" y="' + (Y(v) + 4) + '" font-size="10" text-anchor="end" fill="var(--dim)">' + (v > 0 ? '+' : '') + v + '</text>'; });
+  var p = R.map(function(r, i){ return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(r.zg).toFixed(1); }).join('');
+  s += '<path d="' + p + '" fill="none" stroke="var(--ink)" stroke-width="1.4"/>';
+  R.forEach(function(r, i){ var c = r.zg < -TH ? 'var(--up)' : r.zg > TH ? 'var(--dn)' : null; if (c) s += '<circle cx="' + X(i) + '" cy="' + Y(r.zg) + '" r="2.2" fill="' + c + '"/>'; });
+  if (partial && partial.zg != null) s += '<circle cx="' + X(R.length - 1) + '" cy="' + Y(partial.zg) + '" r="3.5" fill="none" stroke="var(--warn)" stroke-width="1.6"/>';
+  s += '<text x="' + pl + '" y="' + (Hh - 4) + '" font-size="10" fill="var(--dim)">' + R[0].d + '</text><text x="' + (W - pr) + '" y="' + (Hh - 4) + '" font-size="10" text-anchor="end" fill="var(--dim)">' + R[R.length - 1].d + '</text>';
+  return s + '</svg>';
+}
+function render(){
+  $('ttl').textContent = LL('롱숏 비율 역발상', 'Long/short contrarian');
+  $('langBtn').textContent = LANG === 'ko' ? 'EN' : '한';
+  $('themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '☾';
+  var m = $('main');
+  if (!state.hist && !Object.keys(state.live).length){
+    m.innerHTML = '<div class="card">' + (state.err ? '<b class="short">' + LL('기록을 못 받았어요', 'Could not load data') + '</b><div class="small dim">' + state.err + '</div>' : LL('받는 중…', 'Loading…')) + '</div>';
+    return;
+  }
+  var M = merge(), rows = M.rows, now = Date.now(), today = dkey(now), yd = dkey(now - DAY);
+  var y = rows.length && rows[rows.length - 1].d === yd ? rows[rows.length - 1] : null;
+  var sig = y ? sigOf(y.zg) : null, h = '';
+  if (!y) h += '<div class="warn small">' + LL('어제(UTC) 롱숏 비율을 아직 못 받았어요. 오늘 판단은 비어 있어요.', 'Yesterday\'s (UTC) ratio is not available yet, so there is no call for today.') + (state.apiErr ? ' (' + state.apiErr + ')' : '') + '</div>';
+  if (M.mism != null && M.mism > 0.02) h += '<div class="warn small">' + LL('바이낸스 API와 기록(봇)의 같은 날 값이 ' + fmt(M.mism * 100, 1) + '% 달라요. 계산이 어긋났을 수 있어요.', 'Binance API and the stored history differ by ' + fmt(M.mism * 100, 1) + '% on the same day. The calculation may be off.') + '</div>';
+  var endT = Math.floor(now / DAY) * DAY + DAY;
+  h += '<div class="grid2"><div class="card"><h3>' + LL('오늘 판단', 'Today') + '</h3>';
+  h += '<div class="big ' + dirCls(sig) + '">' + (sig == null ? '–' : dirTxt(sig)) + '</div>';
+  h += '<div class="small dim">' + LL('한국 시간 ' + kst(endT - DAY) + ' ~ ' + kst(endT) + ' (UTC 하루) 동안. 어제 전체 계정 롱숏 z ' + (y ? sg(y.zg, 2) : '–') + (sig ? (sig > 0 ? ' → 숏 쏠림이라 롱' : ' → 롱 쏠림이라 숏') : ' → ±1 안이라 쉼'), 'KST ' + kst(endT - DAY) + ' – ' + kst(endT) + ' (one UTC day). Yesterday\'s global account L/S z ' + (y ? sg(y.zg, 2) : '–') + (sig ? (sig > 0 ? ' → crowd short, so long' : ' → crowd long, so short') : ' → inside ±1, so flat')) + '</div></div>';
+  var P = M.partial, ps = P ? sigOf(P.zg) : null;
+  h += '<div class="card"><h3>' + LL('숫자', 'Numbers') + '</h3><div class="kv">';
+  h += '<span>' + LL('어제 전체 계정 롱숏 비율', 'Yesterday global account L/S') + '</span><b>' + (y ? fmt(y.g, 3) : '–') + ' <span class="dim">z ' + (y ? sg(y.zg, 2) : '–') + '</span></b>';
+  h += '<span>' + LL('어제 상위 트레이더 계정(참고)', 'Yesterday top-trader accounts (ref.)') + '</span><b>' + (y && y.a ? fmt(y.a, 3) : '–') + ' <span class="dim">z ' + (y ? sg(y.za, 2) : '–') + '</span></b>';
+  h += '<span>' + LL('오늘 지금까지(진행 중)', 'Today so far (in progress)') + '</span><b>' + (P ? fmt(P.g, 3) : '–') + ' <span class="dim">z ' + (P ? sg(P.zg, 2) : '–') + '</span></b>';
+  h += '<span>' + LL('이대로 끝나면 내일', 'If today ends like this, tomorrow') + '</span><b class="' + dirCls(ps) + '">' + (ps == null ? '–' : dirTxt(ps)) + '</b>';
+  h += '</div></div></div>';
+  h += '<div class="card"><h3>' + LL('180일 z (전체 계정 롱숏)', '180-day z (global account L/S)') + '</h3>' + chart(rows, P) + '<div class="small dim">' + LL('초록 칸(−1 아래) = 다음 날 롱, 빨강 칸(+1 위) = 다음 날 숏, 노란 원 = 오늘 진행 중', 'Green band (below −1) = long next day, red band (above +1) = short next day, yellow ring = today so far') + '</div></div>';
+  if (state.px){
+    var pf = perf(rows, state.px), show = function(n){ var a = pf.slice(-n); if (!a.length) return '–'; var s = a.reduce(function(x, r){ return x * (1 + r.net); }, 1) - 1, b = a.reduce(function(x, r){ return x * (1 + r.r); }, 1) - 1, d = a.filter(function(r){ return r.pos; }).length; return '<b>' + sg(s * 100, 1) + '%</b> <span class="dim">' + LL('보유 ', 'hold ') + sg(b * 100, 1) + '% · ' + d + '/' + a.length + LL('일 포지션', ' days in') + '</span>'; };
+    h += '<div class="card"><h3>' + LL('최근 성적 (규칙대로, 수수료 뒤)', 'Recent results (rule, after fees)') + '</h3><div class="kv">';
+    h += '<span>' + LL('최근 30일', 'Last 30 days') + '</span><span>' + show(30) + '</span><span>' + LL('최근 90일', 'Last 90 days') + '</span><span>' + show(90) + '</span><span>' + LL('기록 있는 전체', 'All with data') + '</span><span>' + show(9999) + '</span></div>';
+    h += '<div class="scroll"><table><tr><th>' + LL('날짜(UTC)', 'Date (UTC)') + '</th><th class="n">' + LL('전날 z', 'Prior z') + '</th><th>' + LL('포지션', 'Pos.') + '</th><th class="n">BTC</th><th class="n">' + LL('결과', 'Result') + '</th></tr>';
+    var zBy = {}; rows.forEach(function(r){ zBy[r.d] = r.zg; });
+    pf.slice(-14).reverse().forEach(function(r){ h += '<tr><td>' + r.d + '</td><td class="n">' + sg(zBy[dkey(dms(r.d) - DAY)], 2) + '</td><td class="' + dirCls(r.pos) + '">' + dirTxt(r.pos) + '</td><td class="n">' + sg(r.r * 100, 2) + '%</td><td class="n ' + (!r.pos ? 'dim' : r.net > 0 ? 'long' : r.net < 0 ? 'short' : 'dim') + '">' + (r.pos ? sg(r.net * 100, 2) + '%' : '–') + '</td></tr>'; });
+    h += '</table></div></div>';
+  }
+  h += '<div class="card small"><h3>' + LL('규칙과 과거 검증', 'Rule and backtest') + '</h3><ul>';
+  h += '<li>' + LL('바이낸스 BTCUSDT 선물 전체 계정 롱숏 비율의 하루(UTC) 평균을 최근 180일과 비교한 z. z가 −1 아래(평소보다 숏 쏠림)면 다음 날 롱, +1 위(롱 쏠림)면 다음 날 숏, 그 사이는 쉼. 하루 보유, 매일 한국 시간 09시에 다시 판단', 'Daily (UTC) average of the Binance BTCUSDT perp global account long/short ratio, as a z-score against the last 180 days. Below −1 (crowd unusually short): long the next day; above +1 (crowd long): short; otherwise flat. Hold one day, re-check daily at 00:00 UTC') + '</li>';
+  h += '<li>' + LL('2023.3~2026.11 검증(테이커 수수료 0.036% 포함): 연 +45%, 샤프 1.4 (그냥 보유 0.36), 2023~2026 네 해 모두 플러스, 롱·숏 양쪽 다 이익. 다음 30일 순위 상관이 해마다 −0.15~−0.33으로 같은 방향', 'Backtest Mar 2023–Nov 2026 (0.036% taker fee): +45%/yr, Sharpe 1.4 (buy-and-hold 0.36), positive in each of 2023–2026, both long and short sides profitable. 30-day rank correlation −0.15 to −0.33 every year') + '</li>';
+  h += '<li>' + LL('확정된 우위는 아니에요: 데이터가 4년이 안 되고, 121개 후보를 시험한 뒤 고른 것이라 실제보다 좋게 나왔을 수 있어요. 바이낸스가 비율 계산 방식을 바꾸면 깨질 수 있어요.', 'Not a proven edge: under four years of data, and picked after testing 121 candidates, so results may be flattering. It can break if Binance changes how the ratio is computed.') + '</li></ul>';
+  h += '<div class="dim" style="margin-top:6px">' + LL('기록 ', 'History ') + (state.hist ? state.hist.rows.length + LL('일, 갱신 ', ' days, updated ') + state.hist.updated : '–') + '</div></div>';
+  m.innerHTML = h;
+  if (EMBED && window.parent !== window){ try { window.parent.postMessage({ ls: { dir: sig || 0, active: !!sig, t: Date.now() } }, location.origin); } catch (e){} }
+}
+async function load(){
+  setSt('', LL('받는 중…', 'Loading…'));
+  try { state.hist = await getHist(); state.err = ''; } catch (e){ state.err = e.message; }
+  try { state.live = await getLive(); state.apiErr = ''; setSt('live', 'Binance'); } catch (e){ state.apiErr = e.message; setSt('bad', LL('바이낸스 못 받음', 'Binance failed')); }
+  try { state.px = await getPx(); } catch (e){}
+  render();
+}
+$('langBtn').onclick = function(){ LANG = LANG === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('btcLang', LANG); } catch (e){} document.documentElement.lang = LANG; render(); };
+$('themeBtn').onclick = function(){ var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('btcTheme', t); } catch (e){} render(); };
+if (!window.__TEST__){
+  render(); load();
+  setInterval(function(){ if (!document.hidden) load(); }, 300000);   // 5분마다(바이낸스 5분 값)
+  // UTC 0시(한국 9시) 1분 뒤 다시 판단
+  (function sched(){ var now = Date.now(), nx = Math.floor(now / DAY) * DAY + DAY + 60000; setTimeout(function(){ load(); sched(); }, nx - now); })();
+}
+</script>
+</body>
+</html>
