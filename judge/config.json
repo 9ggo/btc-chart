@@ -1,0 +1,21 @@
+{
+  "_설명": "여기 값만 바꾸면 돼요. 밑줄(_)로 시작하는 항목은 메모라서 무시돼요. 지우면 기본값을 써요.",
+  "risk_pct": 1.0,
+  "_risk_pct": "1번 손절될 때 잃는 최대 비율(자본 대비 %, 수수료 포함). 켈리 기준으로 더 줄어들 수는 있어도 넘지는 않아요.",
+  "max_leverage": 10,
+  "max_margin_pct": 35.0,
+  "fee_slip_pct": 0.1,
+  "_fee_slip_pct": "왕복 수수료+슬리피지(%). 시장가 0.05%x2 기준. 지정가 위주면 0.06 정도로 낮춰도 돼요.",
+  "max_alerts_day": 4,
+  "cooldown_min": 60,
+  "allow_short": true,
+  "ev_min_fixed": null,
+  "_ev_min_fixed": "null이면 알림 기준(기대값)을 기록으로 자동 조정. 0.15처럼 숫자를 넣으면 고정.",
+  "retrain_hour_kst": 6,
+  "email_alerts": false,
+  "_email_alerts": "true로 바꾸면 알림·재학습 결과·주간 성적표를 네이버 메일로도 보내요 (NAVER_USER, NAVER_PASS 필요). 기본은 판단 페이지에서만 봐요.",
+  "weekly_report": true,
+  "web_port": 8765,
+  "web_host": "127.0.0.1",
+  "_web_host": "127.0.0.1이면 이 컴퓨터에서만 열려요. 휴대폰에서도 보려면 0.0.0.0 (같은 와이파이 안, 휴대폰 주소창에 http://이PC의IP:8765)."
+}

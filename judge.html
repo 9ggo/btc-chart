@@ -221,7 +221,7 @@ function draw(forceSet){
     $('when').textContent = v.live ? LL(`${v.time} 마감 봉 요인 + 현재가로 다시 계산 · ${upd}`, `Bar ${v.time} factors + live price · ${upd} KST`) : LL(`기준 봉 ${v.time} 마감 · ${upd}`, `Bar ${v.time} close · ${upd} KST`);
   }
   s += history(DATA.history) + report(DATA.report);
-  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 요인은 15분봉 마감마다, 진입가·손절·확률은 20초마다 현재가로 다시 계산해요. 알림은 15분봉 마감 때만 내요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Factors update every 15m bar close; entry, stop and probabilities are recomputed with the live price every 20 s. Alerts only at bar close. No orders are placed.')}</div>`;
+  s += `<div class="dim small" style="text-align:center">${LL('판단 내용은 PC 프로그램이 만든 한국어 설명이에요. 요인은 15분봉 마감마다, 진입가·손절·확률은 20초마다 현재가로 다시 계산해요. 알림은 15분봉 마감 때만 내요. 주문은 내지 않아요.', 'Judgment text is generated in Korean by the PC program. Factors update every 15m bar close; entry, stop and probabilities are recomputed with the live price every 20 s. Alerts only at bar close. No orders are placed.')}${DATA.version ? ' · PC ' + esc(DATA.version) : ''}</div>`;
   m.innerHTML = s;
   if (LIVE) liveDiff(LIVE);
 }

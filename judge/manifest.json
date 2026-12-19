@@ -1,0 +1,110 @@
+{
+ "version": "2026.12.19.3",
+ "files": [
+  {
+   "path": "README.md",
+   "src": "judge/README.md",
+   "sha256": "920054a0598987ccd6ad11178ae82f311ee25cc1cca9ddcac7b4fb6dcba13c10"
+  },
+  {
+   "path": "RESEARCH.md",
+   "src": "judge/RESEARCH.md",
+   "sha256": "872a8921f2ab8831427cf1449eb60e39549f8c074e18699c4207cde03f5d2306"
+  },
+  {
+   "path": "connect_site_windows.bat",
+   "src": "judge/connect_site_windows.bat",
+   "sha256": "a5011e13b473659823535e8e1cb3c08f7f1d841df27cf82a15a33272f3d158a8"
+  },
+  {
+   "path": "install_mac.sh",
+   "src": "judge/install_mac.sh",
+   "sha256": "22b0ccb4f387195575ee2b39ca7a7ffd1334cbced33b70aa4e0833bea3cf0b48"
+  },
+  {
+   "path": "install_windows.bat",
+   "src": "judge/install_windows.bat",
+   "sha256": "0552d91dd38f035ca4f7baa10a83f0b27c20433b707aa98aeb812eef76af142d"
+  },
+  {
+   "path": "judge.py",
+   "src": "judge/judge.py",
+   "sha256": "b69fd3ce0aa656b5caeb47ed03ef1d6ec3a8034c439000f28f3cd7e702d07640"
+  },
+  {
+   "path": "run_windows.bat",
+   "src": "judge/run_windows.bat",
+   "sha256": "4cd9c600cb6a75824334ec70d73454eedd25756d95910ff856254b1a437c9a6e"
+  },
+  {
+   "path": "stop_windows.bat",
+   "src": "judge/stop_windows.bat",
+   "sha256": "6fe5b6727f516e13db882f37d2cf5fc25e195345812541d52a10c6d977aa7ef8"
+  },
+  {
+   "path": "btcjudge/__init__.py",
+   "src": "judge/btcjudge/__init__.py",
+   "sha256": "f4f8645491a70552b5a4d8994be312ec37a47f108847ae44f854cf2012eed7fb"
+  },
+  {
+   "path": "btcjudge/data.py",
+   "src": "judge/btcjudge/data.py",
+   "sha256": "e595565a23bc176344745c196695168896e46270696529f36168625794cd8f40"
+  },
+  {
+   "path": "btcjudge/engine.py",
+   "src": "judge/btcjudge/engine.py",
+   "sha256": "5d95b379880adfdda188bfe05d67e0d18694b2c380ef72cacd422b8bf9a6dc1e"
+  },
+  {
+   "path": "btcjudge/explain.py",
+   "src": "judge/btcjudge/explain.py",
+   "sha256": "2e0e7b77883cffae37aa1082c1ac31357afb046ec944ce97a93b4231394c457a"
+  },
+  {
+   "path": "btcjudge/features.py",
+   "src": "judge/btcjudge/features.py",
+   "sha256": "36d99a023d6df0496aaf6979ad9d14669de5e288da43c63084afe098abe23d09"
+  },
+  {
+   "path": "btcjudge/knowledge.py",
+   "src": "judge/btcjudge/knowledge.py",
+   "sha256": "3523390e18e764fd2dce2285c53bb944811871600aa23f83a6db36d01780fa46"
+  },
+  {
+   "path": "btcjudge/model.py",
+   "src": "judge/btcjudge/model.py",
+   "sha256": "17e282ea31ea46fb5b8c9fc3199f3bcba09bbcac55d764fde51785156d95f24b"
+  },
+  {
+   "path": "btcjudge/notify.py",
+   "src": "judge/btcjudge/notify.py",
+   "sha256": "e990e4d0ddacf199556add4ac78ad0fcd9ea31e62e874336c7bcb6115fcef8c1"
+  },
+  {
+   "path": "btcjudge/store.py",
+   "src": "judge/btcjudge/store.py",
+   "sha256": "55034674945810eb0f512af970ffcf20f1052f629d9fe30e127234751966f0ec"
+  },
+  {
+   "path": "btcjudge/update.py",
+   "src": "judge/btcjudge/update.py",
+   "sha256": "f69b900e474af402966f871a30aa7b108dd42e2f5dcf9cd5a5ec3157769914f1"
+  },
+  {
+   "path": "btcjudge/web.py",
+   "src": "judge/btcjudge/web.py",
+   "sha256": "03c588d80dcfc28c07d30e1760735bd646b3a76243b90389a250ca0a430119b9"
+  },
+  {
+   "path": "tests/synth_test.py",
+   "src": "judge/tests/synth_test.py",
+   "sha256": "4f90c6173090fa9ad44c29dd100c22fe65387d2a713bc687c7318d663960446d"
+  },
+  {
+   "path": "collector/journal-collector.js",
+   "src": "collector/journal-collector.js",
+   "sha256": "e72de827a6db1f7e3020d116c60ca318c28a9e8bf90bba86413a22de9907a16b"
+  }
+ ]
+}
